@@ -1,0 +1,71 @@
+// ใช้เมนูรูปแบบเดียวกันทั้งตัวกรองและฟอร์มแชร์ โดยเก็บค่าไว้ใน select เดิม
+(function () {
+  const dropdowns = document.querySelectorAll('.portfolio-dropdown');
+
+  dropdowns.forEach((dropdown) => {
+    const select = document.getElementById(dropdown.dataset.select);
+    const summary = dropdown.querySelector('summary');
+    const title = summary.querySelector('span');
+    const list = dropdown.querySelector('.portfolio-dropdown-options');
+
+    // อัปเดตชื่อบนปุ่มและเครื่องหมายว่ารายการใดถูกเลือก
+    function updateSelection() {
+      title.textContent = select.selectedOptions[0].textContent;
+      dropdown.classList.toggle('has-selection', Boolean(select.value));
+      list.querySelectorAll('button').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
+      });
+    }
+
+    Array.from(select.options).forEach((option) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = option.value || select.required ? option.textContent : 'ทั้งหมด';
+      button.dataset.value = option.value;
+      button.addEventListener('click', () => {
+        if (select.disabled) return;
+        select.value = option.value;
+        select.dispatchEvent(new Event('change'));
+        dropdown.open = false;
+        summary.focus();
+      });
+      list.append(button);
+    });
+
+    select.addEventListener('change', updateSelection);
+    document.querySelector('#portfolio-filter-all').addEventListener('click', () => {
+      if (select.form) return;
+      updateSelection();
+      dropdown.open = false;
+    });
+
+    // เมื่อยกเลิกหรือแชร์สำเร็จ ให้ชื่อบนเมนูกลับไปตรงกับค่าในฟอร์ม
+    if (select.form) {
+      select.form.addEventListener('reset', () => {
+        dropdown.open = false;
+        queueMicrotask(updateSelection);
+      });
+    }
+    summary.addEventListener('click', (event) => {
+      if (select.disabled) event.preventDefault();
+    });
+
+    // เปิดได้ครั้งละหนึ่งเมนู และปิดเมื่อคลิกนอกเมนูหรือกด Escape
+    dropdown.addEventListener('toggle', () => {
+      if (!dropdown.open) return;
+      dropdowns.forEach((other) => { if (other !== dropdown) other.open = false; });
+    });
+    dropdown.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && dropdown.open) {
+        event.preventDefault();
+        event.stopPropagation();
+        dropdown.open = false;
+        summary.focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (!dropdown.contains(event.target)) dropdown.open = false;
+    });
+    updateSelection();
+  });
+}());

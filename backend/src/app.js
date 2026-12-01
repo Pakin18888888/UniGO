@@ -10,6 +10,9 @@ const healthRoutes = require('./routes/health.routes');
 // Import Auth Routes
 const authRoutes = require('./routes/auth.routes');
 
+// Import Session Middleware
+const { sessionMiddleware } = require('./config/session');
+
 // Create Express Application
 const app = express();
 
@@ -28,6 +31,9 @@ app.get('/', (req, res) => {
         version: '1.0.0'
     });
 });
+
+// Session Middleware
+app.use(sessionMiddleware);
 
 // Auth Routes
 app.use('/api/auth', authRoutes);

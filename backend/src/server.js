@@ -8,7 +8,12 @@ if (typeof app !== 'function') {
         'Express app is missing. Check src/app.js'
     );
 }
+
+// Import Database Pool
 const { pool } = require('./config/database');
+
+// Import Session Store
+const { sessionStore } = require('./config/session');
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.APP_PORT || 3000);
@@ -29,6 +34,9 @@ async function startServer() {
         console.log('Database connection: READY');
 
         const server = http.createServer(app);
+
+        await sessionStore.onReady();
+        console.log('Session Store: READY');
 
         server.listen(PORT, HOST, () => {
             console.log('UniGO! Backend is running');

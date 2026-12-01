@@ -54,4 +54,49 @@ async function registerUser(data) {
     }
 }
 
-module.exports = { registerUser };
+
+async function loginUser(identifier, password) {
+    const [rows] = await pool.execute(
+        `SELECT
+       id,
+       username,
+       email,
+       password_hash,
+       role,
+       is_active,
+       session_version
+     FROM users
+     WHERE username = ? OR email = ?
+     LIMIT 1`,
+        [identifier, identifier]
+    );
+
+    const user = rows[0];
+
+    if (!user || Number(user.is_active) !== 1) {
+        return null;
+    }
+
+    const validPassword = await bcrypt.compare(
+        password,
+        user.password_hash
+    );
+
+    if (!validPassword) {
+        return null;
+    }
+
+    return {
+        id: String(user.id),
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        sessionVersion: Number(user.session_version)
+    };
+}
+
+
+module.exports = {
+    registerUser,
+    loginUser
+};

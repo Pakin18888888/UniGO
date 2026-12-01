@@ -1610,38 +1610,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .login-status:not(:empty) {
   margin-top: 10px;
 }
-.login-register-page {
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
-.login-register-card {
-  width: min(520px, 100%);
-  min-height: 0;
-  margin: 0;
-  padding: 40px;
-}
-.login-register-card .login-brand {
-  margin-bottom: 28px;
-}
-.login-register-card h1 {
-  margin: 0;
-  color: #0878ff;
-  font-size: 26px;
-  line-height: 1.5;
-}
-.login-register-card p {
-  margin: 20px 0 0;
-}
-.login-register-card a:not(.login-brand) {
-  color: var(--blue);
-  font-weight: 600;
-}
-.login-register-card a:not(.login-brand):focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-
 @media (max-width: 1100px) and (min-width: 761px) {
   .login-hero {
     padding-inline: 28px;
@@ -1713,11 +1681,193 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .login-submit {
     margin-top: 30px;
   }
-  .login-register-page {
-    padding: 16px;
+}
+
+/* Register: หน้าและฟอร์มสมัครสมาชิก */
+.register-page {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+  align-items: center;
+  padding: 35px 50px 40px;
+  background: #eef3fa;
+  color: var(--ink);
+  font-family: "IBM Plex Sans Thai", sans-serif;
+}
+.register-brand {
+  align-self: flex-start;
+  margin-bottom: 24px;
+  color: var(--blue);
+  font: 900 30px/1.2 Inter, sans-serif;
+  letter-spacing: -1.3px;
+}
+.register-card {
+  display: flex;
+  width: min(580px, 100%);
+  min-height: 800px;
+  flex-direction: column;
+  padding: 37px 45px 40px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px #2e4a7a0f;
+}
+.register-heading h1 {
+  margin: 0;
+  color: #0878ff;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.register-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  margin-top: 20px;
+}
+.register-name-row {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+  gap: 25px;
+}
+.register-field {
+  display: block;
+  min-width: 0;
+}
+.register-field > label {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.register-input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 7px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+.register-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.register-input[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+.register-page .register-input:focus-visible,
+.register-page .register-consent input:focus-visible,
+.register-page .register-submit:focus-visible,
+.register-page .register-signin a:focus-visible,
+.register-page .register-brand:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.register-error {
+  margin: 5px 0 0;
+  color: #b3261e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.register-consent-group {
+  margin-top: 4px;
+}
+.register-consent {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.register-consent input {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--blue);
+}
+.register-consent input[aria-invalid="true"] {
+  outline: 1px solid #b3261e;
+  outline-offset: 2px;
+}
+.register-submit {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 15px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.register-submit:hover {
+  background: #006be6;
+}
+.register-signin {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+}
+.register-signin a {
+  color: var(--blue);
+  font-weight: 600;
+}
+.register-signin a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .register-page {
+    padding-right: 28px;
+    padding-left: 28px;
   }
-  .login-register-card {
+}
+
+@media (max-width: 760px) {
+  .register-page {
+    padding: 24px 16px 32px;
+  }
+  .register-brand {
+    margin-bottom: 18px;
+    font-size: 28px;
+  }
+  .register-card {
     min-height: 0;
-    padding: 28px 24px;
+    padding: 28px 22px 30px;
+  }
+  .register-heading h1 {
+    font-size: 25px;
+  }
+  .register-name-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 19px;
+  }
+  .register-consent {
+    gap: 9px;
+    font-size: 12px;
   }
 }

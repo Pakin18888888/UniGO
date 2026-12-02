@@ -1,50 +1,75 @@
-// ข้อมูลหัวข้อและสมาชิกเป็นตัวอย่าง จนกว่าจะเชื่อมข้อมูลจริงจากระบบ
-const trendingTags = ['พอร์ตโฟลิโอ', 'ชีวิตมหาวิทยาลัย', 'เทคนิคการเรียน', 'การสอบเข้า'];
 const tagsContainer = document.querySelector('#trending-tags');
-trendingTags.forEach((tag) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = `#${tag}`; tagsContainer.append(button); });
-const users = [{ name: 'พิม อาร์.', username: 'pimlRearns' }, { name: 'พิม เค.', username: 'pimlearns' }, { name: 'ไบรท์', username: 'bright' }, { name: 'นีน่า', username: 'nina' }];
-const usersContainer = document.querySelector('#suggested-users');
-// สุ่มลำดับสมาชิกตัวอย่างทุกครั้งที่เปิดหน้า
-users.sort(() => Math.random() - 0.5).forEach((user) => {
-  const row = document.createElement('div'); row.className = 'suggestion';
-  row.innerHTML = '<div class="avatar"></div><span><strong></strong><small></small></span><button type="button" class="follow-button" aria-pressed="false">ติดตาม</button>';
-  row.querySelector('strong').textContent = user.name; row.querySelector('small').textContent = `@${user.username}`; usersContainer.append(row);
-});
-usersContainer.addEventListener('click', (event) => {
-  const button = event.target.closest('.follow-button'); if (!button) return;
-  const following = button.getAttribute('aria-pressed') !== 'true';
-  button.setAttribute('aria-pressed', String(following)); button.textContent = following ? 'กำลังติดตาม' : 'ติดตาม';
-});
-
-// ค้นหาโพสต์จากข้อความ ชื่อ และ hashtag ในฟีดที่แสดงอยู่
+const feedPosts = document.querySelector('#posts');
 const feedSearch = document.querySelector('#feed-search');
+
+// นับแท็กจากโพสต์ที่ผู้ใช้กดโพสต์แล้วเท่านั้น
+function updateTrendingTags() {
+  const counts = new Map();
+  feedPosts.querySelectorAll('.tag').forEach((tag) => {
+    const name = tag.textContent;
+    counts.set(name, (counts.get(name) || 0) + 1);
+  });
+  tagsContainer.replaceChildren();
+  [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([name]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    tagsContainer.append(button);
+  });
+  document.querySelector('#tags-empty').hidden = counts.size > 0;
+}
+document.addEventListener('social:post-created', updateTrendingTags);
+
+// ค้นหาเฉพาะโพสต์ที่มีอยู่ในฟีด
 function filterPosts() {
-  const query = feedSearch.value.trim().toLocaleLowerCase(); let count = 0;
-  postsContainer.querySelectorAll('.post').forEach((post) => { const matches = post.textContent.toLocaleLowerCase().includes(query); post.hidden = !matches; if (matches) count++; });
-  document.querySelector('#no-results').hidden = count > 0;
+  const query = feedSearch.value.trim().toLocaleLowerCase();
+  let count = 0;
+  feedPosts.querySelectorAll('.post').forEach((post) => {
+    const matches = post.textContent.toLocaleLowerCase().includes(query);
+    post.hidden = !matches;
+    if (matches) count++;
+  });
+  const hasPosts = feedPosts.childElementCount > 0;
+  document.querySelector('#posts-empty').hidden = hasPosts || Boolean(query);
+  document.querySelector('#no-results').hidden = !query || count > 0;
 }
 feedSearch.addEventListener('input', filterPosts);
 document.addEventListener('click', (event) => {
   const tag = event.target.closest('.tag, #trending-tags button');
-  if (tag) { feedSearch.value = tag.textContent; filterPosts(); }
+  if (tag) {
+    feedSearch.value = tag.textContent;
+    filterPosts();
+  }
 });
 
-// กดถูกใจ แสดงความคิดเห็น และคัดลอกลิงก์หน้าโพสต์ (ข้อมูลจำลองในหน้านี้)
-postsContainer.addEventListener('click', async (event) => {
-  const post = event.target.closest('.post'); if (!post) return;
-  if (event.target.closest('.like-button')) {
-    const button = event.target.closest('.like-button'); const liked = button.getAttribute('aria-pressed') !== 'true';
-    button.setAttribute('aria-pressed', String(liked)); button.textContent = `${liked ? '♥' : '♡'} ${Number(post.dataset.likes) + (liked ? 1 : 0)}`;
+// ถูกใจและแสดงความคิดเห็นในโพสต์ที่ผู้ใช้สร้างในหน้านี้
+feedPosts.addEventListener('click', (event) => {
+  const post = event.target.closest('.post');
+  if (!post) return;
+  const likeButton = event.target.closest('.like-button');
+  if (likeButton) {
+    const liked = likeButton.getAttribute('aria-pressed') !== 'true';
+    likeButton.setAttribute('aria-pressed', String(liked));
+    likeButton.textContent = `${liked ? '♥' : '♡'} ${Number(post.dataset.likes) + (liked ? 1 : 0)}`;
   }
-  if (event.target.closest('.comment-toggle')) { const comments = post.querySelector('.comments'); comments.hidden = !comments.hidden; }
-  if (event.target.closest('.share-button')) {
-    try { await navigator.clipboard.writeText(location.href); event.target.textContent = 'คัดลอกแล้ว'; } catch { event.target.textContent = 'คัดลอก URL จากแถบที่อยู่'; }
+  if (event.target.closest('.comment-toggle')) {
+    const comments = post.querySelector('.comments');
+    comments.hidden = !comments.hidden;
   }
 });
-postsContainer.addEventListener('submit', (event) => {
+
+// เพิ่มความคิดเห็นที่ผู้ใช้พิมพ์เองลงใต้โพสต์
+feedPosts.addEventListener('submit', (event) => {
   if (!event.target.matches('.comment-form')) return;
-  event.preventDefault(); const input = event.target.querySelector('input'); const text = input.value.trim(); if (!text) return;
-  const post = event.target.closest('.post'); const comment = document.createElement('p'); comment.textContent = `คุณ: ${text}`;
-  post.querySelector('.comment-list').append(comment); post.dataset.comments = Number(post.dataset.comments) + 1;
-  post.querySelector('.comment-toggle').textContent = `◌ ${post.dataset.comments}`; input.value = '';
+  event.preventDefault();
+  const input = event.target.querySelector('input');
+  const text = input.value.trim();
+  if (!text) return;
+  const post = event.target.closest('.post');
+  const comment = document.createElement('p');
+  comment.textContent = `คุณ: ${text}`;
+  post.querySelector('.comment-list').append(comment);
+  post.dataset.comments = Number(post.dataset.comments) + 1;
+  post.querySelector('.comment-toggle').textContent = `◌ ${post.dataset.comments}`;
+  input.value = '';
 });

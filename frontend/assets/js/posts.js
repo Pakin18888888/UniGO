@@ -1,10 +1,3 @@
-// ข้อมูลจำลองสำหรับทดลองหน้าฟีด ระหว่างรอเชื่อมต่อ Backend
-const samplePosts = [
-  { name: 'พิม เค.', username: 'pimlearns', role: 'นักเรียน', time: '1 ชั่วโมงที่แล้ว', text: 'ปีนี้ทุกคนเตรียมพอร์ตโฟลิโอกันอย่างไรบ้าง?\nมาแบ่งปันไอเดียที่ช่วยให้เริ่มต้นกันนะ', tags: ['พอร์ตโฟลิโอ'], likes: 128, comments: 24 },
-  { name: 'พิม ที.', username: 'pimTearns', role: 'บุคคลทั่วไป', time: '1 ชั่วโมงที่แล้ว', text: 'ปีนี้ทุกคนเตรียมพอร์ตโฟลิโอกันอย่างไรบ้าง?\nมาแบ่งปันไอเดียที่ช่วยให้เริ่มต้นกันนะ', tags: ['พอร์ตโฟลิโอ'], likes: 128, comments: 24 },
-  { name: 'พิม อาร์.', username: 'pimlRearns', role: 'นักศึกษา', time: '2 ชั่วโมงที่แล้ว', text: 'ปีนี้ทุกคนเตรียมพอร์ตโฟลิโอกันอย่างไรบ้าง?\nมาแบ่งปันไอเดียที่ช่วยให้เริ่มต้นกันนะ', tags: ['พอร์ตโฟลิโอ'], likes: 128, comments: 24 },
-  { name: 'พิม อาร์.', username: 'pimlRearns', role: 'นักศึกษา', time: '2 ชั่วโมงที่แล้ว', text: 'ปีนี้ทุกคนเตรียมพอร์ตโฟลิโอกันอย่างไรบ้าง?\nมาแบ่งปันไอเดียที่ช่วยให้เริ่มต้นกันนะ', tags: ['พอร์ตโฟลิโอ'], likes: 128, comments: 24 }
-];
 const postsContainer = document.querySelector('#posts');
 const overlay = document.querySelector('#composer-overlay');
 const postText = document.querySelector('#post-text');
@@ -15,15 +8,8 @@ let selectedImage = '';
 function createPost(post) {
   const article = document.createElement('article');
   article.className = 'post card';
-  article.innerHTML = '<div class="post-header"><span class="avatar"></span><span class="post-author"></span><span class="post-role"></span><span class="post-time"></span></div><p class="post-content"></p><div class="tags"></div><div class="post-actions"><button class="like-button" type="button" aria-pressed="false"></button><button class="comment-toggle" type="button"></button><button class="share-button" type="button" aria-label="แชร์โพสต์">↗</button></div><div class="comments" hidden><div class="comment-list"></div><form class="comment-form"><input aria-label="เขียนความคิดเห็น" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form></div>';
-  article.querySelector('.post-author').textContent = `${post.name}  @${post.username} ·`;
-  article.querySelector('.post-role').textContent = post.role;
-  article.querySelector('.post-role').dataset.role = post.role;
-  if (post.username === 'you') {
-    const avatar = article.querySelector('.avatar');
-    avatar.classList.add('avatar-user');
-    avatar.textContent = 'N';
-  }
+  article.innerHTML = '<div class="post-header"><span class="avatar avatar-user"></span><span class="post-author"></span><span class="post-time"></span></div><p class="post-content"></p><div class="tags"></div><div class="post-actions"><button class="like-button" type="button" aria-pressed="false"></button><button class="comment-toggle" type="button"></button></div><div class="comments" hidden><div class="comment-list"></div><form class="comment-form"><input aria-label="เขียนความคิดเห็น" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form></div>';
+  article.querySelector('.post-author').textContent = post.name;
   article.querySelector('.post-time').textContent = post.time;
   const content = article.querySelector('.post-content');
   const lines = post.text.split('\n');
@@ -49,7 +35,6 @@ function createPost(post) {
   });
   return article;
 }
-samplePosts.forEach((post) => postsContainer.append(createPost(post)));
 
 // เปิดหน้าต่างสร้างโพสต์และคืนโฟกัสเมื่อปิด
 function closeComposer() { overlay.hidden = true; document.querySelector('#open-composer').focus(); }
@@ -74,11 +59,13 @@ imageInput.addEventListener('change', () => {
 });
 
 // เพิ่มโพสต์ใหม่ไว้บนสุดและดึง hashtag จากข้อความเป็นป้ายใต้โพสต์
- document.querySelector('#submit-post').addEventListener('click', () => {
+document.querySelector('#submit-post').addEventListener('click', () => {
   const text = postText.value.trim();
   if (!text && !selectedImage) { document.querySelector('#post-error').hidden = false; return; }
   const tags = [...new Set((text.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).map((tag) => tag.slice(1)))];
-  postsContainer.prepend(createPost({ name: 'คุณ', username: 'you', role: 'สมาชิก', time: 'เมื่อสักครู่', text, tags, likes: 0, comments: 0, image: selectedImage }));
+  postsContainer.prepend(createPost({ name: 'คุณ', time: 'เมื่อสักครู่', text, tags, likes: 0, comments: 0, image: selectedImage }));
+  document.querySelector('#posts-empty').hidden = true;
+  document.dispatchEvent(new Event('social:post-created'));
   postText.value = ''; selectedImage = ''; imageInput.value = '';
   document.querySelector('#attachment-preview').hidden = true;
   document.querySelector('#gif-panel').hidden = true;

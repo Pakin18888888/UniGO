@@ -95,7 +95,6 @@ async function loginUser(identifier, password) {
     };
 }
 
-
 module.exports = {
     registerUser,
     loginUser

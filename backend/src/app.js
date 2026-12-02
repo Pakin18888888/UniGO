@@ -38,6 +38,9 @@ app.use(sessionMiddleware);
 // Auth Routes
 app.use('/api/auth', authRoutes);
 
+// API Version 1 Routes
+app.use('/api/v1/auth', authRoutes);
+
 // 404 - Route Not Found
 app.use((req, res) => {
     return res.status(404).json({

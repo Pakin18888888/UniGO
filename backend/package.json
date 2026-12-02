@@ -17,8 +17,10 @@
     "express-mysql-session": "^3.0.3",
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
+    "multer": "^2.5.0",
     "mysql2": "^3.24.6",
-    "nodemailer": "^10.6.3"
+    "nodemailer": "^10.6.3",
+    "sharp": "^0.35.6"
   },
   "overrides": {
     "express-mysql-session": {

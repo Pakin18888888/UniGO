@@ -16,6 +16,14 @@ const { sessionMiddleware } = require('./config/session');
 // Create Express Application
 const app = express();
 
+// Import Profile Routes
+const profileRoutes = require('./routes/profile.routes');
+
+// Import Avatar Service
+const {
+    AVATAR_DIR
+} = require('./services/avatar.service');
+
 // Middleware
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
@@ -40,6 +48,24 @@ app.use('/api/auth', authRoutes);
 
 // API Version 1 Routes
 app.use('/api/v1/auth', authRoutes);
+
+// Profile Routes
+app.use('/api/v1/profiles', profileRoutes);
+
+// Serve Avatar Files
+app.use(
+    '/uploads/avatars',
+    express.static(AVATAR_DIR, {
+        index: false,
+        dotfiles: 'deny',
+        setHeaders(res) {
+            res.setHeader(
+                'X-Content-Type-Options',
+                'nosniff'
+            );
+        }
+    })
+);
 
 // 404 - Route Not Found
 app.use((req, res) => {

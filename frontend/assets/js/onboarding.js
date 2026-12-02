@@ -1,0 +1,458 @@
+const onboardingState = {
+  step: 1,
+  role: "student",
+  education: {
+    student: { level: "", grade: "", gradeOther: "", school: "" },
+    university: { level: "", year: "", school: "" },
+    general: { education: "", status: "", school: "" },
+  },
+  intro: { bio: "", interests: [], photoUrl: "" },
+};
+
+const rolePanels = {
+  student: document.querySelector("#student-fields"),
+  university: document.querySelector("#university-fields"),
+  general: document.querySelector("#general-fields"),
+};
+const roleQuestion = document.querySelector("#onboarding-question");
+const progressBars = [...document.querySelectorAll(".onboarding-progress")];
+const progressCopies = [...document.querySelectorAll(".onboarding-progress-copy")];
+const stepSections = [1, 2, 3].map((step) => document.querySelector(`#onboarding-step-${step}`));
+const educationForm = document.querySelector("#education-form");
+const introForm = document.querySelector("#intro-form");
+const confirmForm = document.querySelector("#confirm-form");
+const studentLevel = document.querySelector("#student-level");
+const studentGrade = document.querySelector("#student-grade");
+const studentGradeOther = document.querySelector("#student-grade-other");
+const studentGradeSelectWrap = document.querySelector("#student-grade-select-wrap");
+const studentGradeOtherWrap = document.querySelector("#student-grade-other-wrap");
+const profileInput = document.querySelector("#profile-photo");
+const profileImage = document.querySelector("#profile-preview");
+const profileAvatar = document.querySelector("#profile-avatar");
+const profileChooseButton = document.querySelector("#profile-choose");
+const profileRemoveButton = document.querySelector("#profile-remove");
+const bioInput = document.querySelector("#profile-bio");
+const interestInputs = [...document.querySelectorAll('input[name="interest"]')];
+const interestsError = document.querySelector("#interests-error");
+const objectUrls = new Set();
+let photoRequestNumber = 0;
+
+const stepNames = { 1: "ข้อมูลการศึกษา", 2: "แนะนำตัวและความสนใจ", 3: "ตรวจสอบและยืนยัน" };
+const gradeOptions = {
+  ประถมศึกษา: ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"],
+  มัธยมศึกษาตอนต้น: ["ม.1", "ม.2", "ม.3"],
+  มัธยมศึกษาตอนปลาย: ["ม.4", "ม.5", "ม.6"],
+  "ประกาศนียบัตรวิชาชีพ (ปวช.)": ["ปวช.1", "ปวช.2", "ปวช.3"],
+};
+
+// บันทึกค่าจากฟอร์มตามบทบาทที่กำลังเลือก
+function saveActiveRoleValues() {
+  if (onboardingState.role === "student") {
+    onboardingState.education.student = {
+      level: studentLevel.value,
+      grade: studentGrade.value,
+      gradeOther: studentGradeOther.value,
+      school: document.querySelector("#student-school").value,
+    };
+  } else if (onboardingState.role === "university") {
+    onboardingState.education.university = {
+      level: document.querySelector("#university-level").value,
+      year: document.querySelector("#university-year").value,
+      school: document.querySelector("#university-school").value,
+    };
+  } else {
+    onboardingState.education.general = {
+      education: document.querySelector("#general-education").value,
+      status: document.querySelector("#general-status").value,
+      school: document.querySelector("#general-school").value,
+    };
+  }
+}
+
+// เติมค่าของบทบาทกลับลงฟอร์มเมื่อสลับบทบาท
+function restoreRoleValues(role) {
+  const values = onboardingState.education[role];
+  if (role === "student") {
+    studentLevel.value = values.level;
+    updateStudentGradeOptions(false);
+    studentGrade.value = values.grade;
+    studentGradeOther.value = values.gradeOther;
+    document.querySelector("#student-school").value = values.school;
+  } else if (role === "university") {
+    document.querySelector("#university-level").value = values.level;
+    document.querySelector("#university-year").value = values.year;
+    document.querySelector("#university-school").value = values.school;
+  } else {
+    document.querySelector("#general-education").value = values.education;
+    document.querySelector("#general-status").value = values.status;
+    document.querySelector("#general-school").value = values.school;
+  }
+  saveActiveRoleValues();
+}
+
+// ปรับตัวเลือกระดับชั้นให้สัมพันธ์กับระดับการศึกษาที่เลือก
+function updateStudentGradeOptions(clearSelection = true) {
+  const level = studentLevel.value;
+  const options = gradeOptions[level] || [];
+  const previousGrade = clearSelection ? "" : studentGrade.value;
+  studentGrade.replaceChildren(new Option("เลือกระดับชั้น", ""));
+  options.forEach((grade) => studentGrade.add(new Option(grade, grade)));
+  studentGradeSelectWrap.hidden = level === "อื่น ๆ";
+  studentGradeOtherWrap.hidden = level !== "อื่น ๆ";
+  studentGrade.required = level !== "อื่น ๆ";
+  studentGradeOther.required = level === "อื่น ๆ";
+  if (level === "อื่น ๆ") {
+    studentGrade.value = "";
+  } else {
+    studentGrade.value = options.includes(previousGrade) ? previousGrade : "";
+    if (previousGrade && !options.includes(previousGrade)) {
+      document.querySelector("#student-grade-error").textContent = "";
+      document.querySelector("#student-grade-error").hidden = true;
+      studentGrade.removeAttribute("aria-invalid");
+    }
+  }
+}
+
+// เปลี่ยนบทบาทพร้อมรักษาค่าที่กรอกไว้แยกตามบทบาท
+function handleRoleChange(event) {
+  const selectedRole = event.target.value;
+  if (!rolePanels[selectedRole]) return;
+  saveActiveRoleValues();
+  onboardingState.role = selectedRole;
+  Object.entries(rolePanels).forEach(([role, panel]) => {
+    panel.hidden = role !== selectedRole;
+  });
+  document.querySelectorAll(".onboarding-role-option").forEach((option) => {
+    option.classList.toggle("is-selected", option.querySelector("input").checked);
+  });
+  roleQuestion.classList.toggle("is-general", selectedRole === "general");
+  roleQuestion.textContent = selectedRole === "general"
+    ? "บอกเราเกี่ยวกับพื้นฐานและสถานะปัจจุบันของคุณ"
+    : selectedRole === "university"
+      ? "คุณกำลังศึกษาอยู่ในระดับใด?"
+      : "คุณกำลังศึกษาอยู่ในระดับใด?";
+  restoreRoleValues(selectedRole);
+}
+
+// แสดง error ใกล้ช่องและอัปเดตสถานะสำหรับ screen reader
+function setFieldError(input, message, errorId) {
+  const error = document.querySelector(`#${errorId}`);
+  error.textContent = message;
+  error.hidden = message.length === 0;
+  if (message) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+}
+
+// ตรวจข้อมูลการศึกษาของบทบาทปัจจุบันและคืนช่องผิดช่องแรก
+function validateEducationStep() {
+  saveActiveRoleValues();
+  const values = onboardingState.education[onboardingState.role];
+  let fields;
+  if (onboardingState.role === "student") {
+    const gradeInput = values.level === "อื่น ๆ" ? studentGradeOther : studentGrade;
+    fields = [
+      [studentLevel, values.level, "กรุณาเลือกระดับการศึกษา", "student-level-error"],
+      [gradeInput, values.level === "อื่น ๆ" ? values.gradeOther : values.grade, "กรุณากรอกระดับชั้น", values.level === "อื่น ๆ" ? "student-grade-other-error" : "student-grade-error"],
+      [document.querySelector("#student-school"), values.school, "กรุณากรอกโรงเรียนหรือสถานศึกษา", "student-school-error"],
+    ];
+  } else if (onboardingState.role === "university") {
+    fields = [
+      [document.querySelector("#university-level"), values.level, "กรุณาเลือกระดับการศึกษา", "university-level-error"],
+      [document.querySelector("#university-year"), values.year, "กรุณากรอกระดับชั้นหรือชั้นปี", "university-year-error"],
+      [document.querySelector("#university-school"), values.school, "กรุณากรอกโรงเรียนหรือสถานศึกษา", "university-school-error"],
+    ];
+  } else {
+    fields = [[document.querySelector("#general-status"), values.status, "กรุณาเลือกสถานะปัจจุบัน", "general-status-error"]];
+  }
+  let firstInvalid = null;
+  fields.forEach(([input, value, message, errorId]) => {
+    const error = value.trim().length === 0 ? message : "";
+    setFieldError(input, error, errorId);
+    if (error && !firstInvalid) firstInvalid = input;
+  });
+  return firstInvalid;
+}
+
+// อัปเดตตัวนับข้อความแนะนำตัว
+function updateBioCounter() {
+  document.querySelector("#bio-counter").textContent = `${bioInput.value.length}/200`;
+  onboardingState.intro.bio = bioInput.value;
+}
+
+// แสดง error ของกลุ่มความสนใจเมื่อยังไม่ได้เลือกหัวข้อ
+function validateIntroStep() {
+  onboardingState.intro.bio = bioInput.value;
+  onboardingState.intro.interests = interestInputs.filter((input) => input.checked).map((input) => input.value);
+  const invalid = onboardingState.intro.interests.length === 0;
+  interestsError.textContent = invalid ? "กรุณาเลือกความสนใจอย่างน้อย 1 รายการ" : "";
+  interestsError.hidden = !invalid;
+  interestInputs.forEach((input) => {
+    if (invalid) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  });
+  return invalid ? interestInputs[0] : null;
+}
+
+// เปลี่ยนขั้น อัปเดต progress และนำ focus ไปยังหัวข้อใหม่
+function goToStep(step, focusTarget = null) {
+  onboardingState.step = step;
+  stepSections.forEach((section, index) => {
+    section.hidden = index + 1 !== step;
+  });
+  const description = `ขั้นตอนที่ ${step} จาก 3 · ${stepNames[step]}`;
+  progressBars.forEach((progressBar) => {
+    progressBar.setAttribute("aria-valuenow", String(step));
+    progressBar.setAttribute("aria-valuetext", description);
+    progressBar.querySelector(".onboarding-progress-fill").dataset.step = String(step);
+  });
+  progressCopies.forEach((copy) => { copy.textContent = description; });
+  if (step === 3) updateSummary();
+  const heading = stepSections[step - 1].querySelector(".onboarding-heading");
+  document.querySelector(".onboarding-card").setAttribute("aria-labelledby", heading.id);
+  requestAnimationFrame(() => {
+    (focusTarget || heading).focus();
+    heading.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+}
+
+// เพิ่มแถวสรุปด้วย textContent เพื่อไม่ตีความข้อความที่ผู้ใช้กรอกเป็น HTML
+function appendSummaryRows(container, entries) {
+  const list = document.createElement("dl");
+  list.className = "onboarding-summary-list";
+  entries.forEach(([label, value]) => {
+    const row = document.createElement("div");
+    row.className = "onboarding-summary-row";
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const detail = document.createElement("dd");
+    detail.textContent = value || "ไม่ได้ระบุ";
+    row.append(term, detail);
+    list.append(row);
+  });
+  container.append(list);
+}
+
+// สร้างสรุปข้อมูลปัจจุบันทั้งหมดก่อนแสดงขั้นยืนยัน
+function updateSummary() {
+  saveActiveRoleValues();
+  onboardingState.intro.bio = bioInput.value;
+  onboardingState.intro.interests = interestInputs.filter((input) => input.checked).map((input) => input.value);
+  const container = document.querySelector("#onboarding-summary");
+  container.replaceChildren();
+  const profile = document.createElement("div");
+  profile.className = "onboarding-summary-profile";
+  if (onboardingState.intro.photoUrl) {
+    const image = document.createElement("img");
+    image.src = onboardingState.intro.photoUrl;
+    image.alt = "รูปโปรไฟล์ที่เลือก";
+    profile.append(image);
+  } else {
+    const avatar = document.createElement("span");
+    avatar.className = "onboarding-summary-avatar";
+    avatar.textContent = "U";
+    avatar.setAttribute("aria-label", "รูปโปรไฟล์เริ่มต้น");
+    profile.append(avatar);
+  }
+  const profileText = document.createElement("p");
+  profileText.textContent = onboardingState.intro.bio || "ไม่ได้ระบุข้อความแนะนำตัว";
+  profile.append(profileText);
+  container.append(profile);
+
+  const roleNames = { student: "นักเรียน", university: "นักศึกษา", general: "บุคคลทั่วไป" };
+  const education = onboardingState.education[onboardingState.role];
+  let educationRows;
+  if (onboardingState.role === "student") {
+    educationRows = [
+      ["บทบาท", roleNames.student],
+      ["ระดับการศึกษา", education.level],
+      ["ระดับชั้น", education.level === "อื่น ๆ" ? education.gradeOther : education.grade],
+      ["โรงเรียนหรือสถานศึกษา", education.school],
+    ];
+  } else if (onboardingState.role === "university") {
+    educationRows = [
+      ["บทบาท", roleNames.university],
+      ["ระดับการศึกษา", education.level],
+      ["ระดับชั้นหรือชั้นปี", education.year],
+      ["โรงเรียนหรือสถานศึกษา", education.school],
+    ];
+  } else {
+    educationRows = [
+      ["บทบาท", roleNames.general],
+      ["ระดับการศึกษาสูงสุด", education.education],
+      ["สถานะปัจจุบัน", education.status],
+      ["สถานศึกษาล่าสุด", education.school],
+    ];
+  }
+  const educationSection = document.createElement("section");
+  educationSection.className = "onboarding-summary-section";
+  const educationHeading = document.createElement("h2");
+  educationHeading.textContent = "ข้อมูลการศึกษา";
+  educationSection.append(educationHeading);
+  appendSummaryRows(educationSection, educationRows);
+  container.append(educationSection);
+
+  const interestSection = document.createElement("section");
+  interestSection.className = "onboarding-summary-section";
+  const interestHeading = document.createElement("h2");
+  interestHeading.textContent = "ความสนใจ";
+  interestSection.append(interestHeading);
+  appendSummaryRows(interestSection, [["หัวข้อที่สนใจ", onboardingState.intro.interests.join(", ")]]);
+  container.append(interestSection);
+}
+
+// แสดงหรือล้างข้อผิดพลาดของไฟล์รูปโปรไฟล์
+function setPhotoError(message) {
+  const error = document.querySelector("#profile-photo-error");
+  error.textContent = message;
+  error.hidden = message.length === 0;
+  if (message) profileInput.setAttribute("aria-invalid", "true");
+  else profileInput.removeAttribute("aria-invalid");
+}
+
+// ลบ URL ของรูปที่ไม่ถูกใช้งานอีกต่อไป
+function revokePhotoUrl(url) {
+  if (!url || !objectUrls.has(url)) return;
+  URL.revokeObjectURL(url);
+  objectUrls.delete(url);
+}
+
+// ตรวจไฟล์และรอให้รูปใหม่โหลดก่อนสลับ preview แล้วจึงคืน URL เก่า
+async function handleProfilePhotoChange() {
+  const file = profileInput.files[0];
+  if (!file) return;
+  const requestNumber = ++photoRequestNumber;
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    setPhotoError("กรุณาเลือกไฟล์ JPEG, PNG หรือ WebP");
+    profileInput.value = "";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    setPhotoError("รูปโปรไฟล์ต้องมีขนาดไม่เกิน 5 MB");
+    profileInput.value = "";
+    return;
+  }
+  const nextUrl = URL.createObjectURL(file);
+  objectUrls.add(nextUrl);
+  try {
+    const probe = new Image();
+    probe.src = nextUrl;
+    if (probe.decode) await probe.decode();
+    else await new Promise((resolve, reject) => {
+      probe.onload = resolve;
+      probe.onerror = reject;
+    });
+    if (requestNumber !== photoRequestNumber) {
+      revokePhotoUrl(nextUrl);
+      return;
+    }
+    const previousUrl = onboardingState.intro.photoUrl;
+    profileImage.src = nextUrl;
+    profileImage.hidden = false;
+    profileAvatar.hidden = true;
+    profileChooseButton.textContent = "เปลี่ยนรูป";
+    profileRemoveButton.hidden = false;
+    onboardingState.intro.photoUrl = nextUrl;
+    setPhotoError("");
+    revokePhotoUrl(previousUrl);
+  } catch {
+    revokePhotoUrl(nextUrl);
+    if (requestNumber === photoRequestNumber) setPhotoError("ไม่สามารถเปิดรูปนี้ได้ กรุณาเลือกไฟล์รูปภาพอีกครั้ง");
+  } finally {
+    profileInput.value = "";
+  }
+}
+
+// ลบรูปปัจจุบันและคืนหน่วยความจำที่ URL ใช้
+function removeProfilePhoto() {
+  photoRequestNumber += 1;
+  const previousUrl = onboardingState.intro.photoUrl;
+  onboardingState.intro.photoUrl = "";
+  profileImage.removeAttribute("src");
+  profileImage.hidden = true;
+  profileAvatar.hidden = false;
+  profileChooseButton.textContent = "เลือกรูป";
+  profileRemoveButton.hidden = true;
+  profileInput.value = "";
+  setPhotoError("");
+  revokePhotoUrl(previousUrl);
+}
+
+// ตรวจข้อมูลทุกขั้นก่อนพาไปหน้าชุมชน
+function handleConfirmSubmit(event) {
+  event.preventDefault();
+  const educationError = validateEducationStep();
+  if (educationError) {
+    goToStep(1, educationError);
+    return;
+  }
+  const introError = validateIntroStep();
+  if (introError) {
+    goToStep(2, introError);
+    return;
+  }
+  // เดโมนี้เก็บข้อมูลไว้ในหน่วยความจำหน้านี้เท่านั้น ไม่มี Backend หรือบัญชีจริง
+  window.location.assign("Social%20Community.html");
+}
+
+// คืน Object URL เมื่อผู้ใช้ออกจากหน้าเพื่อไม่ให้ค้างในหน่วยความจำ
+function cleanUpPhotoUrls() {
+  objectUrls.forEach((url) => URL.revokeObjectURL(url));
+  objectUrls.clear();
+}
+
+// ล้างระดับชั้นและข้อความผิดพลาดเมื่อเปลี่ยนระดับการศึกษา
+function handleStudentLevelChange() {
+  studentGradeOther.value = "";
+  setFieldError(studentGrade, "", "student-grade-error");
+  setFieldError(studentGradeOther, "", "student-grade-other-error");
+  updateStudentGradeOptions(true);
+  saveActiveRoleValues();
+}
+
+// ตรวจข้อมูลการศึกษาก่อนเปิดขั้นแนะนำตัว
+function handleEducationSubmit(event) {
+  event.preventDefault();
+  const firstInvalid = validateEducationStep();
+  if (firstInvalid) firstInvalid.focus();
+  else goToStep(2);
+}
+
+// ตรวจความสนใจก่อนเปิดขั้นตรวจสอบ
+function handleIntroSubmit(event) {
+  event.preventDefault();
+  const firstInvalid = validateIntroStep();
+  if (firstInvalid) firstInvalid.focus();
+  else goToStep(3);
+}
+
+// อัปเดตรายการความสนใจและล้าง error เมื่อมีการเลือก
+function handleInterestChange() {
+  onboardingState.intro.interests = interestInputs.filter((interest) => interest.checked).map((interest) => interest.value);
+  if (onboardingState.intro.interests.length > 0) validateIntroStep();
+}
+
+// ไปยังขั้นที่ระบุจากปุ่มย้อนกลับหรือแก้ไข
+function handleStepButtonClick(event) {
+  goToStep(Number(event.currentTarget.dataset.goStep));
+}
+
+// เปิดตัวเลือกรูปจากปุ่มที่มองเห็นได้
+function handleProfileChooseClick() {
+  profileInput.click();
+}
+
+document.querySelectorAll('input[name="onboarding-role"]').forEach((input) => input.addEventListener("change", handleRoleChange));
+studentLevel.addEventListener("change", handleStudentLevelChange);
+educationForm.addEventListener("input", saveActiveRoleValues);
+educationForm.addEventListener("change", saveActiveRoleValues);
+educationForm.addEventListener("submit", handleEducationSubmit);
+introForm.addEventListener("submit", handleIntroSubmit);
+confirmForm.addEventListener("submit", handleConfirmSubmit);
+document.querySelectorAll("[data-go-step]").forEach((button) => button.addEventListener("click", handleStepButtonClick));
+bioInput.addEventListener("input", updateBioCounter);
+interestInputs.forEach((input) => input.addEventListener("change", handleInterestChange));
+profileChooseButton.addEventListener("click", handleProfileChooseClick);
+profileInput.addEventListener("change", handleProfilePhotoChange);
+profileRemoveButton.addEventListener("click", removeProfilePhoto);
+window.addEventListener("pagehide", cleanUpPhotoUrls);

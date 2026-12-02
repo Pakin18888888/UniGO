@@ -110,7 +110,7 @@ function handleRegisterInput(event) {
   }
 }
 
-// เดโม Frontend: ตรวจฟอร์มแล้วกลับหน้า Login โดยยังไม่ได้สร้างบัญชีจริง
+// เดโม Frontend: ตรวจฟอร์มแล้วไปตั้งค่าบัญชี โดยยังไม่ได้สร้างบัญชีจริง
 function handleRegisterSubmit(event) {
   event.preventDefault();
   hasAttemptedSubmit = true;
@@ -121,7 +121,8 @@ function handleRegisterSubmit(event) {
     return;
   }
 
-  window.location.assign("index.html");
+  // เดโม Frontend: ข้อมูลสมัครสมาชิกยังไม่ถูกสร้างบัญชีจริง
+  window.location.assign("onboarding.html");
 }
 
 registerForm.addEventListener("submit", handleRegisterSubmit);

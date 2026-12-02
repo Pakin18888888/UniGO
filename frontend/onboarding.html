@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#eef3fa" />
+    <title>ตั้งค่าบัญชีของคุณ | UniGO</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/global.css" />
+    <script src="assets/js/onboarding.js" defer></script>
+  </head>
+  <body class="onboarding-page">
+    <main class="onboarding-shell">
+      <a class="onboarding-brand" href="index.html" aria-label="UniGO กลับหน้าเข้าสู่ระบบ">UNIGo!</a>
+
+      <section class="onboarding-card" aria-labelledby="onboarding-heading">
+        <section class="onboarding-step" id="onboarding-step-1" aria-labelledby="onboarding-heading">
+          <h1 class="onboarding-heading" id="onboarding-heading" tabindex="-1">ตั้งค่าบัญชีของคุณ</h1>
+          <div class="onboarding-progress-copy">ขั้นตอนที่ 1 จาก 3 · ข้อมูลการศึกษา</div>
+          <div class="onboarding-progress" role="progressbar" aria-label="ความคืบหน้าการตั้งค่าบัญชี" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" aria-valuetext="ขั้นตอนที่ 1 จาก 3 · ข้อมูลการศึกษา">
+            <span class="onboarding-progress-fill" data-step="1"></span>
+          </div>
+
+          <form class="onboarding-form" id="education-form" novalidate>
+            <fieldset class="onboarding-role-group">
+              <legend class="onboarding-question" id="onboarding-question">คุณกำลังศึกษาอยู่ในระดับใด?</legend>
+              <div class="onboarding-role-options">
+                <label class="onboarding-role-option is-selected"><input type="radio" name="onboarding-role" value="student" checked /><span>นักเรียน</span></label>
+                <label class="onboarding-role-option"><input type="radio" name="onboarding-role" value="university" /><span>นักศึกษา</span></label>
+                <label class="onboarding-role-option"><input type="radio" name="onboarding-role" value="general" /><span>บุคคลทั่วไป</span></label>
+              </div>
+            </fieldset>
+
+            <div class="onboarding-role-fields" id="student-fields">
+              <div class="onboarding-field-grid">
+                <div class="onboarding-field">
+                  <label for="student-level">ระดับการศึกษา</label>
+                  <select id="student-level" autocomplete="off" required aria-describedby="student-level-error">
+                    <option value="">เลือกระดับการศึกษา</option>
+                    <option value="ประถมศึกษา">ประถมศึกษา</option>
+                    <option value="มัธยมศึกษาตอนต้น">มัธยมศึกษาตอนต้น</option>
+                    <option value="มัธยมศึกษาตอนปลาย">มัธยมศึกษาตอนปลาย</option>
+                    <option value="ประกาศนียบัตรวิชาชีพ (ปวช.)">ประกาศนียบัตรวิชาชีพ (ปวช.)</option>
+                    <option value="อื่น ๆ">อื่น ๆ</option>
+                  </select>
+                  <span class="onboarding-error" id="student-level-error" hidden></span>
+                </div>
+                <div class="onboarding-field" id="student-grade-select-wrap">
+                  <label for="student-grade">ระดับชั้น</label>
+                  <select id="student-grade" autocomplete="off" required aria-describedby="student-grade-error">
+                    <option value="">เลือกระดับชั้น</option>
+                  </select>
+                  <span class="onboarding-error" id="student-grade-error" hidden></span>
+                </div>
+                <div class="onboarding-field" id="student-grade-other-wrap" hidden>
+                  <label for="student-grade-other">ระดับชั้น</label>
+                  <input id="student-grade-other" type="text" placeholder="กรอกระดับชั้น" autocomplete="off" aria-describedby="student-grade-other-error" />
+                  <span class="onboarding-error" id="student-grade-other-error" hidden></span>
+                </div>
+              </div>
+              <div class="onboarding-field onboarding-field-full">
+                <label for="student-school">โรงเรียนหรือสถานศึกษา</label>
+                <input id="student-school" type="text" required placeholder="กรอกชื่อโรงเรียนหรือสถานศึกษา" autocomplete="organization" aria-describedby="student-school-error" />
+                <span class="onboarding-error" id="student-school-error" hidden></span>
+              </div>
+            </div>
+
+            <div class="onboarding-role-fields" id="university-fields" hidden>
+              <div class="onboarding-field-grid">
+                <div class="onboarding-field">
+                  <label for="university-level">ระดับการศึกษา</label>
+                  <select id="university-level" autocomplete="off" required aria-describedby="university-level-error">
+                    <option value="">เลือกระดับการศึกษา</option>
+                    <option value="ปวส./อนุปริญญา">ปวส./อนุปริญญา</option>
+                    <option value="ปริญญาตรี">ปริญญาตรี</option>
+                    <option value="ปริญญาโท">ปริญญาโท</option>
+                    <option value="ปริญญาเอก">ปริญญาเอก</option>
+                    <option value="อื่น ๆ">อื่น ๆ</option>
+                  </select>
+                  <span class="onboarding-error" id="university-level-error" hidden></span>
+                </div>
+                <div class="onboarding-field">
+                  <label for="university-year">ระดับชั้นหรือชั้นปี</label>
+                  <input id="university-year" type="text" required placeholder="เช่น ปี 1 หรือ ปี 5" autocomplete="off" aria-describedby="university-year-error" />
+                  <span class="onboarding-error" id="university-year-error" hidden></span>
+                </div>
+              </div>
+              <div class="onboarding-field onboarding-field-full">
+                <label for="university-school">โรงเรียนหรือสถานศึกษา</label>
+                <input id="university-school" type="text" required placeholder="กรอกชื่อโรงเรียนหรือสถานศึกษา" autocomplete="organization" aria-describedby="university-school-error" />
+                <span class="onboarding-error" id="university-school-error" hidden></span>
+              </div>
+            </div>
+
+            <div class="onboarding-role-fields" id="general-fields" hidden>
+              <div class="onboarding-field-grid">
+                <div class="onboarding-field">
+                  <label for="general-education">ระดับการศึกษาสูงสุด</label>
+                  <select id="general-education" autocomplete="off">
+                    <option value="">ไม่ระบุ</option>
+                    <option value="ประถมศึกษา">ประถมศึกษา</option>
+                    <option value="มัธยมศึกษาตอนต้น">มัธยมศึกษาตอนต้น</option>
+                    <option value="มัธยมศึกษาตอนปลาย">มัธยมศึกษาตอนปลาย</option>
+                    <option value="ปวช.">ปวช.</option>
+                    <option value="ปวส./อนุปริญญา">ปวส./อนุปริญญา</option>
+                    <option value="ปริญญาตรี">ปริญญาตรี</option>
+                    <option value="ปริญญาโท">ปริญญาโท</option>
+                    <option value="ปริญญาเอก">ปริญญาเอก</option>
+                    <option value="อื่น ๆ">อื่น ๆ</option>
+                  </select>
+                </div>
+                <div class="onboarding-field">
+                  <label for="general-status">สถานะปัจจุบัน</label>
+                  <select id="general-status" autocomplete="off" required aria-describedby="general-status-error">
+                    <option value="">เลือกสถานะปัจจุบัน</option>
+                    <option value="ทำงานแล้ว">ทำงานแล้ว</option>
+                    <option value="กำลังเตรียมศึกษาต่อ">กำลังเตรียมศึกษาต่อ</option>
+                    <option value="อยู่ระหว่างหางาน">อยู่ระหว่างหางาน</option>
+                    <option value="อื่น ๆ">อื่น ๆ</option>
+                  </select>
+                  <span class="onboarding-error" id="general-status-error" hidden></span>
+                </div>
+              </div>
+              <div class="onboarding-field onboarding-field-full">
+                <label for="general-school">สถานศึกษาล่าสุด</label>
+                <input id="general-school" type="text" placeholder="กรอกสถานศึกษาล่าสุด (ถ้ามี)" autocomplete="organization" />
+              </div>
+            </div>
+
+            <div class="onboarding-footer onboarding-footer-step-one">
+              <p class="onboarding-privacy-note">ข้อมูลการศึกษาของคุณตั้งค่าเป็นส่วนตัวโดยเริ่มต้น</p>
+              <button class="onboarding-button onboarding-button-primary" type="submit">ดำเนินการต่อ</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="onboarding-step" id="onboarding-step-2" aria-labelledby="onboarding-step-2-heading" hidden>
+          <h1 class="onboarding-heading" id="onboarding-step-2-heading" tabindex="-1">แนะนำตัวและความสนใจ</h1>
+          <div class="onboarding-progress-copy">ขั้นตอนที่ 2 จาก 3 · แนะนำตัวและความสนใจ</div>
+          <div class="onboarding-progress" role="progressbar" aria-label="ความคืบหน้าการตั้งค่าบัญชี" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2" aria-valuetext="ขั้นตอนที่ 2 จาก 3 · แนะนำตัว">
+            <span class="onboarding-progress-fill" data-step="2"></span>
+          </div>
+          <p class="onboarding-step-description">แบ่งปันเรื่องราวของคุณให้ชุมชนได้รู้จักมากขึ้น</p>
+          <form class="onboarding-form onboarding-form-step-two" id="intro-form" novalidate>
+            <div class="onboarding-field onboarding-profile-field">
+              <label class="onboarding-field-label" id="profile-photo-label" for="profile-photo">รูปโปรไฟล์ <span class="onboarding-optional">(ไม่บังคับ)</span></label>
+              <div class="onboarding-profile-picker" aria-labelledby="profile-photo-label">
+                <div class="onboarding-avatar" id="profile-avatar" aria-hidden="true">U</div>
+                <img class="onboarding-avatar-image" id="profile-preview" alt="ตัวอย่างรูปโปรไฟล์" hidden />
+                <div class="onboarding-profile-actions">
+                  <input class="onboarding-file-input" id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-help profile-photo-error" />
+                  <button class="onboarding-button onboarding-button-secondary" id="profile-choose" type="button">เลือกรูป</button>
+                  <button class="onboarding-text-button" id="profile-remove" type="button" hidden>ลบรูป</button>
+                  <span class="onboarding-hint" id="profile-photo-help">JPEG, PNG หรือ WebP ขนาดไม่เกิน 5 MB</span>
+                </div>
+              </div>
+              <span class="onboarding-error" id="profile-photo-error" role="alert" hidden></span>
+            </div>
+
+            <div class="onboarding-field onboarding-bio-field">
+              <label for="profile-bio">แนะนำตัว <span class="onboarding-optional">(ไม่บังคับ)</span></label>
+              <textarea id="profile-bio" maxlength="200" rows="3" placeholder="เล่าเกี่ยวกับตัวคุณสั้น ๆ" aria-describedby="bio-counter"></textarea>
+              <span class="onboarding-character-count" id="bio-counter" aria-live="polite">0/200</span>
+            </div>
+
+            <fieldset class="onboarding-interest-group" aria-describedby="interests-error">
+              <legend>ความสนใจ <span class="onboarding-required-note">เลือกอย่างน้อย 1 รายการ</span></legend>
+              <div class="onboarding-interest-options">
+                <label class="onboarding-interest-option"><input type="checkbox" name="interest" value="เตรียมสอบ" /><span>เตรียมสอบ</span></label>
+                <label class="onboarding-interest-option"><input type="checkbox" name="interest" value="พอร์ตโฟลิโอ" /><span>พอร์ตโฟลิโอ</span></label>
+                <label class="onboarding-interest-option"><input type="checkbox" name="interest" value="ค้นหามหาวิทยาลัย" /><span>ค้นหามหาวิทยาลัย</span></label>
+                <label class="onboarding-interest-option"><input type="checkbox" name="interest" value="แนะแนวการศึกษา" /><span>แนะแนวการศึกษา</span></label>
+                <label class="onboarding-interest-option"><input type="checkbox" name="interest" value="ชีวิตมหาวิทยาลัย" /><span>ชีวิตมหาวิทยาลัย</span></label>
+                <label class="onboarding-interest-option"><input type="checkbox" name="interest" value="แบ่งปันประสบการณ์" /><span>แบ่งปันประสบการณ์</span></label>
+              </div>
+              <span class="onboarding-error" id="interests-error" hidden></span>
+            </fieldset>
+
+            <div class="onboarding-footer">
+              <button class="onboarding-button onboarding-button-secondary" type="button" data-go-step="1">ย้อนกลับ</button>
+              <button class="onboarding-button onboarding-button-primary" type="submit">ดำเนินการต่อ</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="onboarding-step" id="onboarding-step-3" aria-labelledby="onboarding-step-3-heading" hidden>
+          <h1 class="onboarding-heading" id="onboarding-step-3-heading" tabindex="-1">ตรวจสอบข้อมูลของคุณ</h1>
+          <div class="onboarding-progress-copy">ขั้นตอนที่ 3 จาก 3 · ตรวจสอบและยืนยัน</div>
+          <div class="onboarding-progress" role="progressbar" aria-label="ความคืบหน้าการตั้งค่าบัญชี" aria-valuemin="1" aria-valuemax="3" aria-valuenow="3" aria-valuetext="ขั้นตอนที่ 3 จาก 3 · ตรวจสอบข้อมูล">
+            <span class="onboarding-progress-fill" data-step="3"></span>
+          </div>
+          <p class="onboarding-step-description">ตรวจสอบข้อมูลก่อนเข้าสู่ชุมชน UniGO</p>
+          <div class="onboarding-summary" id="onboarding-summary" aria-live="polite"></div>
+          <div class="onboarding-edit-actions">
+            <button class="onboarding-text-button" type="button" data-go-step="1">แก้ไขข้อมูลการศึกษา</button>
+            <button class="onboarding-text-button" type="button" data-go-step="2">แก้ไขข้อมูลแนะนำตัว</button>
+          </div>
+          <form class="onboarding-form onboarding-confirm-form" id="confirm-form" novalidate>
+            <div class="onboarding-footer">
+              <button class="onboarding-button onboarding-button-secondary" type="button" data-go-step="2">ย้อนกลับ</button>
+              <button class="onboarding-button onboarding-button-primary" type="submit">ยืนยันข้อมูล</button>
+            </div>
+          </form>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

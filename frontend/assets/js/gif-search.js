@@ -42,7 +42,7 @@ async function searchGifs() {
       image.loading = 'lazy';
       button.append(image);
       button.addEventListener('click', () => {
-        selectAttachment(gif.url);
+        selectAttachment(gif.url, null, 'gif');
         gifPanel.hidden = true;
       });
       gifResults.append(button);

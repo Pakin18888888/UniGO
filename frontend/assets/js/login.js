@@ -1,7 +1,6 @@
 const loginForm = document.querySelector("#login-form");
 const identifierInput = document.querySelector("#login-identifier");
 const passwordInput = document.querySelector("#login-password");
-const loginStatus = document.querySelector("#login-status");
 
 // แสดงหรือล้างข้อความผิดพลาดของช่องกรอก
 function setFieldError(input, message) {
@@ -43,11 +42,6 @@ function handleLoginSubmit(event) {
   window.location.assign("Social%20Community.html");
 }
 
-// แจ้งสถานะฟังก์ชันลืมรหัสผ่านที่ยังไม่พร้อมใช้งาน
-function showForgotPasswordStatus() {
-  loginStatus.textContent = "ฟังก์ชันลืมรหัสผ่านยังไม่พร้อมใช้งาน";
-}
-
 // ล้างข้อความผิดพลาดเมื่อแก้ช่องนั้นจนถูกต้อง
 function clearResolvedFieldError(input) {
   const isValid = input === identifierInput
@@ -60,6 +54,5 @@ function clearResolvedFieldError(input) {
 }
 
 loginForm.addEventListener("submit", handleLoginSubmit);
-document.querySelector("#login-forgot").addEventListener("click", showForgotPasswordStatus);
 identifierInput.addEventListener("input", () => clearResolvedFieldError(identifierInput));
 passwordInput.addEventListener("input", () => clearResolvedFieldError(passwordInput));

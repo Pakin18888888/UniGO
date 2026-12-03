@@ -1,6 +1,7 @@
 // วาดอันดับ ตัวกรอง และการ์ดจากข้อมูลพอร์ตจริงที่อ่านได้จาก IndexedDB
 (function () {
   const options = window.UniGoPortfolio.options;
+  const profileStore = window.UniGoProfileStore;
   const cards = document.querySelector('#portfolio-cards');
   const empty = document.querySelector('#portfolio-empty');
   const loadError = document.querySelector('#portfolio-load-error');
@@ -91,10 +92,13 @@
       const university = options.universities.find((item) => item.id === portfolio.universityId);
       const faculty = options.faculties.find((item) => item.id === portfolio.facultyId);
       if (!university || !faculty || !portfolio.cover) return;
-      const card = document.createElement('button');
-      card.type = 'button';
+      const card = document.createElement('article');
       card.className = 'portfolio-card';
-      card.setAttribute('aria-label', `เปิดพอร์ต ${university.name} คณะ${faculty.name}`);
+      card.dataset.portfolioId = portfolio.id;
+      const openButton = document.createElement('button');
+      openButton.type = 'button';
+      openButton.className = 'portfolio-card-open';
+      openButton.setAttribute('aria-label', `เปิดพอร์ต ${university.name} คณะ${faculty.name}`);
       const cover = document.createElement('img');
       cover.className = 'portfolio-card-cover';
       cover.src = URL.createObjectURL(portfolio.cover);
@@ -113,8 +117,16 @@
         author.textContent = portfolio.author.displayName;
         details.append(author);
       }
-      card.append(cover, details);
-      card.addEventListener('click', () => window.UniGoPortfolio.viewer.open(portfolio, card));
+      openButton.append(cover, details);
+      const likeButton = document.createElement('button');
+      likeButton.type = 'button';
+      likeButton.className = 'portfolio-like-button';
+      const isLiked = profileStore.getState().likedPortfolioIds.includes(portfolio.id);
+      likeButton.setAttribute('aria-pressed', String(isLiked));
+      likeButton.setAttribute('aria-label', `${isLiked ? 'เลิกถูกใจ' : 'ถูกใจ'}พอร์ต ${university.name} คณะ${faculty.name}`);
+      likeButton.textContent = isLiked ? '♥' : '♡';
+      openButton.addEventListener('click', () => window.UniGoPortfolio.viewer.open(portfolio, openButton));
+      card.append(openButton, likeButton);
       cards.append(card);
     });
     empty.hidden = cards.childElementCount > 0;
@@ -146,6 +158,20 @@
     allButton.classList.add('is-selected');
     allButton.setAttribute('aria-pressed', 'true');
     renderCards();
+  });
+  cards.addEventListener('click', (event) => {
+    const button = event.target.closest('.portfolio-like-button');
+    if (!button) return;
+    const card = button.closest('.portfolio-card');
+    const portfolio = portfolios.find((item) => item.id === card.dataset.portfolioId);
+    if (!portfolio) return;
+    try {
+      profileStore.toggleLikedPortfolio(portfolio.id);
+      renderCards();
+    } catch {
+      loadError.textContent = 'บันทึกรายการพอร์ตที่ถูกใจในอุปกรณ์นี้ไม่สำเร็จ';
+      loadError.hidden = false;
+    }
   });
 
   const menuButton = document.querySelector('#portfolio-menu-toggle');

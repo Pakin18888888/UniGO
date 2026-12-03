@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>โปรไฟล์ของฉัน | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/portfolio-options.js" defer></script>
+  <script src="assets/js/portfolio-storage.js" defer></script>
+  <script src="assets/js/portfolio-viewer.js" defer></script>
+  <script src="assets/js/navigation.js" defer></script>
+  <script src="assets/js/profile.js" defer></script>
+  <script src="assets/js/settings.js" defer></script>
+  <script src="assets/js/account-actions.js" defer></script>
+</head>
+<body class="profile-body">
+  <header class="topbar">
+    <a class="logo" href="Social%20Community.html">UNIGo!</a>
+    <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="ค้นหา" aria-label="ค้นหาใน UniGO"></label>
+  </header>
+
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <nav class="navigation">
+      <a class="nav-link" href="Social%20Community.html"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></span>
+      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></span>
+      <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat.svg" alt=""></span><span class="nav-label">แชท</span></a>
+      <a class="nav-link active" href="profile.html" aria-current="page" aria-label="โปรไฟล์ของฉัน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></a>
+    </nav>
+    <div class="menu-area">
+      <div id="settings-menu" class="settings-menu" hidden><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จัดการบัญชีตัวอย่าง</small></div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+    </div>
+  </aside>
+
+  <main class="page-layout profile-layout">
+    <section class="profile-column" aria-label="เนื้อหาโปรไฟล์">
+      <article class="profile-card">
+        <div class="profile-cover" aria-hidden="true"></div>
+        <div class="profile-card-content">
+          <div class="profile-heading-row">
+            <span class="profile-avatar" id="profile-avatar" aria-hidden="true">N</span>
+            <button class="profile-edit-button" id="open-settings" type="button">แก้ไขโปรไฟล์</button>
+          </div>
+          <h1 class="profile-name-line"><span id="profile-display-name">นีน่า เอส.</span><span class="profile-role-separator" aria-hidden="true">·</span><span class="profile-role" id="profile-role">นักเรียน</span></h1>
+          <p class="profile-username" id="profile-username">@nina</p>
+          <p class="profile-bio" id="profile-bio">นักเรียนที่สนใจงานออกแบบและเทคโนโลยี</p>
+          <p class="profile-education" id="profile-education" hidden></p>
+          <p class="profile-connections" id="profile-connections"><span><strong id="profile-following">128</strong> กำลังติดตาม</span><span><strong id="profile-followers">86</strong> ผู้ติดตาม</span></p>
+        </div>
+        <div class="profile-tabs" role="tablist" aria-label="เนื้อหาโปรไฟล์">
+          <button class="profile-tab is-active" id="profile-tab-posts" type="button" role="tab" aria-selected="true" aria-controls="profile-panel-posts" tabindex="0" data-profile-tab="posts">โพสต์</button>
+          <button class="profile-tab" id="profile-tab-portfolios" type="button" role="tab" aria-selected="false" aria-controls="profile-panel-portfolios" tabindex="-1" data-profile-tab="portfolios">พอร์ตโฟลิโอ</button>
+          <button class="profile-tab" id="profile-tab-media" type="button" role="tab" aria-selected="false" aria-controls="profile-panel-media" tabindex="-1" data-profile-tab="media">สื่อ</button>
+        </div>
+        <div class="profile-panels">
+          <section class="profile-panel" id="profile-panel-posts" role="tabpanel" aria-labelledby="profile-tab-posts" tabindex="0">
+            <div class="profile-post-list" id="profile-post-list"></div>
+            <p class="profile-empty" id="profile-posts-empty" hidden>ยังไม่มีโพสต์ของคุณ</p>
+          </section>
+          <section class="profile-panel" id="profile-panel-portfolios" role="tabpanel" aria-labelledby="profile-tab-portfolios" tabindex="0" hidden>
+            <div class="profile-portfolio-grid" id="profile-portfolio-list"></div>
+            <p class="profile-empty" id="profile-portfolios-empty" hidden>ยังไม่มีพอร์ตที่คุณกดถูกใจไว้</p>
+            <p class="profile-load-error" id="profile-portfolios-error" role="alert" hidden>โหลดพอร์ตที่ถูกใจไม่สำเร็จ</p>
+          </section>
+          <section class="profile-panel" id="profile-panel-media" role="tabpanel" aria-labelledby="profile-tab-media" tabindex="0" hidden>
+            <div class="profile-media-grid" id="profile-media-list"></div>
+            <p class="profile-empty" id="profile-media-empty" hidden>ยังไม่มีสื่อที่คุณโพสต์หรือแนบไว้</p>
+          </section>
+        </div>
+      </article>
+      <p class="profile-status" id="profile-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <aside class="discover profile-discover" aria-label="สำรวจชุมชน">
+      <section class="card panel"><h2>สำรวจหัวข้อ</h2><div class="topic-list"><button type="button">#พอร์ตโฟลิโอ</button><button type="button">#ชีวิตมหาวิทยาลัย</button><button type="button">#เทคนิคการเรียน</button><button type="button">#การสอบเข้า</button></div></section>
+      <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p class="panel-subtitle">อันดับตามจำนวนพอร์ตที่แชร์</p><ol class="university-list"><li><b>1</b><span>จุฬาลงกรณ์มหาวิทยาลัย</span><small>8 พอร์ต</small></li><li><b>2</b><span>มหาวิทยาลัยธรรมศาสตร์</span><small>4 พอร์ต</small></li><li><b>3</b><span>มหาวิทยาลัยเกษตรศาสตร์</span><small>3 พอร์ต</small></li><li><b>4</b><span>มหาวิทยาลัยเชียงใหม่</span><small>2 พอร์ต</small></li><li><b>5</b><span>มหาวิทยาลัยมหิดล</span><small>1 พอร์ต</small></li></ol></section>
+      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">คุณอาจชื่นชอบ</p><div class="suggested-users"><div class="suggestion"><span class="avatar">P</span><span><strong>พิม เค.</strong><small>@pimlearns</small></span><button class="follow-button" type="button" aria-pressed="false">ติดตาม</button></div><div class="suggestion"><span class="avatar">B</span><span><strong>ไบรท์ เอส.</strong><small>@bright</small></span><button class="follow-button" type="button" aria-pressed="false">ติดตาม</button></div><div class="suggestion"><span class="avatar">M</span><span><strong>มินท์</strong><small>@mintstudy</small></span><button class="follow-button" type="button" aria-pressed="false">ติดตาม</button></div></div></section>
+    </aside>
+  </main>
+
+  <dialog class="settings-dialog" id="settings-dialog" aria-modal="true" aria-labelledby="settings-title" aria-describedby="settings-description">
+    <header class="settings-header">
+      <div><h2 id="settings-title">ตั้งค่าบัญชี</h2><p id="settings-description">จัดการข้อมูล ความเป็นส่วนตัว และความปลอดภัย</p></div>
+      <button class="settings-close" id="close-settings" type="button" aria-label="ปิดการตั้งค่า">×</button>
+    </header>
+    <div class="settings-layout">
+      <nav class="settings-navigation" role="tablist" aria-label="หมวดการตั้งค่า" aria-orientation="vertical">
+        <button class="settings-nav-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="settings-panel-personal" tabindex="0" data-settings-tab="personal">ข้อมูลส่วนตัว</button>
+        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-security" tabindex="-1" data-settings-tab="security">ความปลอดภัย</button>
+        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-privacy" tabindex="-1" data-settings-tab="privacy">ความเป็นส่วนตัว</button>
+      </nav>
+      <form class="settings-form" id="settings-form" novalidate>
+        <div class="settings-panels">
+          <section class="settings-panel" id="settings-panel-personal" role="tabpanel" aria-labelledby="settings-personal-heading" data-settings-panel="personal">
+            <h3 id="settings-personal-heading">ข้อมูลส่วนตัว</h3><p class="settings-panel-intro">แก้ไขข้อมูลที่แสดงในบัญชีของคุณ</p>
+            <div class="settings-name-row">
+              <div class="settings-field"><label for="settings-first-name">ชื่อ</label><input id="settings-first-name" type="text" autocomplete="given-name" required aria-describedby="settings-first-name-error"><span class="settings-error" id="settings-first-name-error" hidden></span></div>
+              <div class="settings-field"><label for="settings-last-name">นามสกุล</label><input id="settings-last-name" type="text" autocomplete="family-name" required aria-describedby="settings-last-name-error"><span class="settings-error" id="settings-last-name-error" hidden></span></div>
+            </div>
+            <div class="settings-field"><label for="settings-username">ชื่อผู้ใช้</label><input id="settings-username" type="text" autocomplete="username" required aria-describedby="settings-username-help settings-username-error"><span class="settings-help" id="settings-username-help">สามารถเปลี่ยนชื่อผู้ใช้ได้ 3 ครั้งต่อเดือน · เหลือ <strong id="settings-username-remaining">3</strong> ครั้งในเดือนนี้</span><span class="settings-error" id="settings-username-error" hidden></span></div>
+            <div class="settings-field"><label for="settings-email">อีเมล</label><input id="settings-email" type="email" autocomplete="email" required aria-describedby="settings-email-help settings-email-error"><span class="settings-help" id="settings-email-help">หากเปลี่ยนอีเมล ต้องยืนยันอีเมลใหม่ก่อน</span><button class="settings-verify-email" id="verify-new-email" type="button" hidden>จำลองการยืนยันอีเมล</button><p class="settings-email-status" id="settings-email-status" role="status" aria-live="polite"></p><span class="settings-error" id="settings-email-error" hidden></span></div>
+          </section>
+
+          <section class="settings-panel" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-security-heading" data-settings-panel="security" hidden>
+            <h3 id="settings-security-heading">ความปลอดภัย</h3><p class="settings-panel-intro">ตั้งค่าการแจ้งเตือนและเปลี่ยนรหัสผ่าน</p>
+            <label class="settings-toggle-row" for="settings-new-device"><input id="settings-new-device" type="checkbox" aria-describedby="settings-new-device-help"><span>แจ้งเตือนเมื่อมีการเข้าสู่ระบบจากอุปกรณ์ใหม่</span></label><p class="settings-help" id="settings-new-device-help">เป็น preference demo และไม่มีการส่งแจ้งเตือนจริง</p>
+            <fieldset class="settings-password-group"><legend>เปลี่ยนรหัสผ่าน</legend><p class="settings-help">การเปลี่ยนรหัสผ่านในหน้านี้เป็นเพียงสถานะจำลอง ไม่ได้ตรวจรหัสผ่านหรือเปลี่ยนข้อมูลบัญชีจริง</p>
+              <div class="settings-field"><label for="settings-current-password">รหัสผ่านปัจจุบัน</label><input id="settings-current-password" type="password" autocomplete="current-password" aria-describedby="settings-current-password-error"><span class="settings-error" id="settings-current-password-error" hidden></span></div>
+              <div class="settings-field"><label for="settings-new-password">รหัสผ่านใหม่</label><input id="settings-new-password" type="password" autocomplete="new-password" aria-describedby="settings-new-password-error"><span class="settings-error" id="settings-new-password-error" hidden></span></div>
+              <div class="settings-field"><label for="settings-confirm-password">ยืนยันรหัสผ่านใหม่</label><input id="settings-confirm-password" type="password" autocomplete="new-password" aria-describedby="settings-confirm-password-error"><span class="settings-error" id="settings-confirm-password-error" hidden></span></div>
+            </fieldset>
+          </section>
+
+          <section class="settings-panel" id="settings-panel-privacy" role="tabpanel" aria-labelledby="settings-privacy-heading" data-settings-panel="privacy" hidden>
+            <h3 id="settings-privacy-heading">ความเป็นส่วนตัว</h3><p class="settings-panel-intro">เลือกข้อมูลที่ต้องการแสดงบนโปรไฟล์</p>
+            <label class="settings-toggle-row" for="settings-show-education"><input id="settings-show-education" type="checkbox"><span>แสดงข้อมูลการศึกษาบนโปรไฟล์</span><small>ปิดไว้เป็นค่าเริ่มต้น</small></label>
+            <label class="settings-toggle-row" for="settings-show-connections"><input id="settings-show-connections" type="checkbox"><span>แสดงรายชื่อผู้ติดตามและกำลังติดตาม</span></label>
+            <div class="settings-field"><label for="settings-message-permission">ผู้ที่ส่งข้อความถึงฉันได้</label><select id="settings-message-permission"><option value="everyone">ทุกคน</option><option value="following">เฉพาะคนที่ติดตาม</option><option value="nobody">ไม่มีใคร</option></select><span class="settings-help">ตัวเลือกนี้เป็น preference demo ยังไม่ได้จำกัดสิทธิ์การส่งข้อความจริง</span></div>
+            <section class="account-actions-section" aria-labelledby="account-actions-title">
+              <h4 id="account-actions-title">จัดการบัญชี</h4><p>การออกจากระบบและคำขอลบบัญชีเป็นการทำงานจำลอง</p>
+              <div class="account-actions-buttons"><button class="account-logout-button" id="open-logout-dialog" type="button">ออกจากระบบ</button><button class="account-delete-button" id="open-delete-dialog" type="button">ลบบัญชี</button></div>
+            </section>
+          </section>
+        </div>
+        <p class="settings-form-status" id="settings-form-status" role="alert" aria-live="assertive"></p>
+        <footer class="settings-footer"><button class="settings-save-button" type="submit">บันทึกการเปลี่ยนแปลง</button><button class="settings-cancel-button" id="cancel-settings" type="button">ยกเลิก</button></footer>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="account-dialog" id="logout-dialog" aria-modal="true" aria-labelledby="logout-title" aria-describedby="logout-description">
+    <h2 id="logout-title">ต้องการออกจากระบบหรือไม่?</h2><p id="logout-description">การออกจากระบบนี้เป็นการจำลองฝั่ง Frontend ไม่มีการเพิกถอน session บนเซิร์ฟเวอร์</p><p class="account-draft-note" id="logout-draft-note" hidden>มีข้อมูลร่างที่ยังไม่บันทึก ข้อมูลร่างเหล่านั้นจะไม่ถูกบันทึก</p>
+    <div class="account-dialog-actions"><button class="settings-cancel-button" id="cancel-logout" type="button">ยกเลิก</button><button class="account-logout-button" id="confirm-logout" type="button">ออกจากระบบ</button></div>
+  </dialog>
+
+  <dialog class="account-dialog account-delete-dialog" id="delete-dialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <h2 id="delete-title">ขอลบบัญชี</h2><p id="delete-description">คำขอนี้จะกำหนดวันลบบัญชีจำลองหลังจาก 30 วัน และไม่มีการลบบัญชีจริงในงาน Frontend นี้</p>
+    <form id="delete-account-form" novalidate>
+      <fieldset class="account-reason-group" aria-describedby="delete-reasons-error"><legend>เหตุผลที่ขอลบบัญชี (เลือกได้หลายข้อ)</legend>
+        <label><input type="checkbox" name="delete-reason" value="ไม่ได้ใช้งานแล้ว"> ไม่ได้ใช้งานแล้ว</label>
+        <label><input type="checkbox" name="delete-reason" value="กังวลเรื่องความเป็นส่วนตัว"> กังวลเรื่องความเป็นส่วนตัว</label>
+        <label><input type="checkbox" name="delete-reason" value="พบปัญหาการใช้งาน"> พบปัญหาการใช้งาน</label>
+        <label><input type="checkbox" name="delete-reason" value="มีบัญชีอื่น"> มีบัญชีอื่น</label>
+        <label><input type="checkbox" id="delete-reason-other" name="delete-reason" value="อื่น ๆ"> อื่น ๆ</label>
+        <label class="account-other-reason" id="delete-other-reason-wrap" for="delete-other-reason-detail" hidden>รายละเอียดเพิ่มเติม (ไม่บังคับ)<textarea id="delete-other-reason-detail" rows="2"></textarea></label>
+        <span class="account-error" id="delete-reasons-error" hidden></span>
+      </fieldset>
+      <label class="account-consent" for="delete-consent"><input id="delete-consent" type="checkbox" aria-describedby="delete-consent-error"><span>ฉันรับทราบว่าบัญชีจะถูกลบเมื่อครบ 30 วัน</span></label>
+      <span class="account-error" id="delete-consent-error" hidden></span>
+      <p class="account-form-status" id="delete-form-status" role="alert" aria-live="assertive"></p>
+      <div class="account-dialog-actions"><button class="settings-cancel-button" id="cancel-delete" type="button">ยกเลิก</button><button class="account-delete-button" id="confirm-delete" type="submit">ยืนยันคำขอลบบัญชี</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="profile-media-viewer" id="profile-media-viewer" aria-modal="true" aria-labelledby="profile-media-title" aria-describedby="profile-media-source">
+    <header><div><h2 id="profile-media-title">สื่อในโปรไฟล์</h2><p id="profile-media-source"></p></div><button id="close-profile-media" class="portfolio-close" type="button" aria-label="ปิดสื่อ">×</button></header>
+    <img id="profile-media-viewer-image" alt="">
+    <button id="profile-media-source-post" type="button">ดูโพสต์ต้นทาง</button>
+  </dialog>
+
+  <div id="portfolio-viewer-overlay" class="portfolio-overlay portfolio-viewer-overlay" hidden>
+    <section id="portfolio-viewer" class="portfolio-modal portfolio-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-viewer-title" tabindex="-1">
+      <header class="portfolio-viewer-heading"><div><h2 id="portfolio-viewer-title">รายละเอียดพอร์ต</h2><p id="portfolio-viewer-category"></p></div><button id="close-portfolio-viewer" class="portfolio-close" type="button" aria-label="ปิดรายละเอียดพอร์ต">×</button></header>
+      <p id="portfolio-viewer-caption" class="portfolio-viewer-caption" hidden></p>
+      <div id="portfolio-viewer-images" class="portfolio-viewer-images"></div>
+    </section>
+  </div>
+</body>
+</html>

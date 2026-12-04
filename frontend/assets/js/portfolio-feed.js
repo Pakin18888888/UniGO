@@ -9,6 +9,7 @@
   const universityFilter = document.querySelector('#portfolio-filter-university');
   const facultyFilter = document.querySelector('#portfolio-filter-faculty');
   const allButton = document.querySelector('#portfolio-filter-all');
+  const bookmarkStatus = document.querySelector('#portfolio-bookmark-status');
   let portfolios = [];
   let cardUrls = [];
 
@@ -125,8 +126,15 @@
       likeButton.setAttribute('aria-pressed', String(isLiked));
       likeButton.setAttribute('aria-label', `${isLiked ? 'เลิกถูกใจ' : 'ถูกใจ'}พอร์ต ${university.name} คณะ${faculty.name}`);
       likeButton.textContent = isLiked ? '♥' : '♡';
+      const bookmarkButton = document.createElement('button');
+      bookmarkButton.type = 'button';
+      bookmarkButton.className = 'saved-portfolio-bookmark-button';
+      bookmarkButton.setAttribute('aria-pressed', String(profileStore.hasSavedItem('portfolio', portfolio.id)));
+      bookmarkButton.setAttribute('aria-label', `${profileStore.hasSavedItem('portfolio', portfolio.id) ? 'ยกเลิกบันทึก' : 'บันทึก'}พอร์ต`);
+      bookmarkButton.append(Object.assign(document.createElement('span'), { className: 'saved-bookmark-icon' }));
+      bookmarkButton.firstElementChild.setAttribute('aria-hidden', 'true');
       openButton.addEventListener('click', () => window.UniGoPortfolio.viewer.open(portfolio, openButton));
-      card.append(openButton, likeButton);
+      card.append(openButton, likeButton, bookmarkButton);
       cards.append(card);
     });
     empty.hidden = cards.childElementCount > 0;
@@ -160,6 +168,17 @@
     renderCards();
   });
   cards.addEventListener('click', (event) => {
+    const bookmarkButton = event.target.closest('.saved-portfolio-bookmark-button');
+    if (bookmarkButton) {
+      const card = bookmarkButton.closest('.portfolio-card');
+      try {
+        const saved = profileStore.toggleSavedItem('portfolio', card.dataset.portfolioId);
+        bookmarkStatus.textContent = saved ? 'บันทึกพอร์ตไว้แล้ว' : 'ยกเลิกบันทึกพอร์ตแล้ว';
+      } catch {
+        bookmarkStatus.textContent = 'บันทึกการเปลี่ยนแปลงไม่สำเร็จ กรุณาลองอีกครั้ง';
+      }
+      return;
+    }
     const button = event.target.closest('.portfolio-like-button');
     if (!button) return;
     const card = button.closest('.portfolio-card');
@@ -172,6 +191,21 @@
       loadError.textContent = 'บันทึกรายการพอร์ตที่ถูกใจในอุปกรณ์นี้ไม่สำเร็จ';
       loadError.hidden = false;
     }
+  });
+
+  // อัปเดต bookmark โดยไม่เปลี่ยนปุ่ม Like หรือเปิดตัวดูพอร์ต
+  function syncPortfolioBookmarks() {
+    cards.querySelectorAll('.portfolio-card').forEach((card) => {
+      const button = card.querySelector('.saved-portfolio-bookmark-button');
+      if (!button) return;
+      const saved = profileStore.hasSavedItem('portfolio', card.dataset.portfolioId);
+      button.setAttribute('aria-pressed', String(saved));
+      button.setAttribute('aria-label', `${saved ? 'ยกเลิกบันทึก' : 'บันทึก'}พอร์ต`);
+    });
+  }
+  window.addEventListener('unigo-saved-items-change', syncPortfolioBookmarks);
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'unigo-profile-demo-v1') syncPortfolioBookmarks();
   });
 
   const menuButton = document.querySelector('#portfolio-menu-toggle');

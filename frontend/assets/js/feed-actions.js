@@ -18,6 +18,7 @@ usersContainer.addEventListener('click', (event) => {
 
 // ค้นหาโพสต์จากข้อความ ชื่อ และ hashtag ในฟีดที่แสดงอยู่
 const feedSearch = document.querySelector('#feed-search');
+const bookmarkStatus = document.querySelector('#bookmark-status');
 function filterPosts() {
   const query = feedSearch.value.trim().toLocaleLowerCase(); let count = 0;
   postsContainer.querySelectorAll('.post').forEach((post) => { const matches = post.textContent.toLocaleLowerCase().includes(query); post.hidden = !matches; if (matches) count++; });
@@ -32,6 +33,16 @@ document.addEventListener('click', (event) => {
 // กดถูกใจ แสดงความคิดเห็น และคัดลอกลิงก์หน้าโพสต์ (ข้อมูลจำลองในหน้านี้)
 postsContainer.addEventListener('click', async (event) => {
   const post = event.target.closest('.post'); if (!post) return;
+  const bookmarkButton = event.target.closest('.saved-post-bookmark-button');
+  if (bookmarkButton) {
+    try {
+      const saved = profileStore.toggleSavedItem('post', post.dataset.postId);
+      bookmarkStatus.textContent = saved ? 'บันทึกโพสต์ไว้แล้ว' : 'ยกเลิกบันทึกโพสต์แล้ว';
+    } catch {
+      bookmarkStatus.textContent = 'บันทึกการเปลี่ยนแปลงไม่สำเร็จ กรุณาลองอีกครั้ง';
+    }
+    return;
+  }
   if (event.target.closest('.like-button')) {
     const button = event.target.closest('.like-button'); const liked = button.getAttribute('aria-pressed') !== 'true';
     button.setAttribute('aria-pressed', String(liked)); button.textContent = `${liked ? '♥' : '♡'} ${Number(post.dataset.likes) + (liked ? 1 : 0)}`;

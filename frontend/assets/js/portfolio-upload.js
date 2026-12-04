@@ -15,6 +15,7 @@
   const facultySelect = document.querySelector('#portfolio-faculty');
   const status = document.querySelector('#portfolio-form-status');
   const options = window.UniGoPortfolio.options;
+  const profileStore = window.UniGoProfileStore;
   window.UniGoPortfolio.fillSelect(universitySelect, options.universities, 'เลือกมหาวิทยาลัย');
   window.UniGoPortfolio.fillSelect(facultySelect, options.faculties, 'เลือกคณะ');
   const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -213,9 +214,15 @@
     setSaving(true);
     showStatus('กำลังบันทึกพอร์ตในอุปกรณ์นี้…', false);
     try {
+      const profile = profileStore.getState().profile;
       const portfolio = {
         id: crypto.randomUUID(),
         caption: document.querySelector('#portfolio-caption').value.trim(),
+        authorId: profileStore.currentUserId,
+        author: {
+          userId: profileStore.currentUserId,
+          displayName: `${profile.firstName} ${profile.lastName}`.trim(),
+        },
         cover: coverFile,
         images: imageFiles.slice(),
         universityId: universitySelect.value,

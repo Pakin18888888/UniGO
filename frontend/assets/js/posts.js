@@ -18,6 +18,21 @@ function getPostAuthor(post) {
   return { ...post, name: `${profile.firstName} ${profile.lastName}`.trim(), username: profile.username, role: profile.role };
 }
 
+// อัปเดตปุ่ม bookmark จาก store โดยไม่แตะสถานะถูกใจ
+function updatePostBookmarkButton(button, postId) {
+  const saved = profileStore.hasSavedItem('post', postId);
+  button.setAttribute('aria-pressed', String(saved));
+  button.setAttribute('aria-label', `${saved ? 'ยกเลิกบันทึก' : 'บันทึก'}โพสต์`);
+}
+
+// ซิงก์ปุ่มโพสต์เมื่อรายการบันทึกเปลี่ยนจากแท็บอื่น
+function syncPostBookmarks() {
+  postsContainer.querySelectorAll('.saved-post-bookmark-button').forEach((button) => {
+    const post = button.closest('.post');
+    if (post) updatePostBookmarkButton(button, post.dataset.postId);
+  });
+}
+
 // สร้างการ์ดโพสต์และเก็บไฟล์แนบเป็น Blob ในหน่วยความจำของหน้านี้
 function createPost(post) {
   const author = getPostAuthor(post);
@@ -25,7 +40,7 @@ function createPost(post) {
   article.className = 'post card';
   article.dataset.postId = post.id || '';
   article.dataset.authorId = post.authorId || '';
-  article.innerHTML = '<div class="post-header"><span class="avatar"></span><span class="post-author"></span><span class="post-role"></span><span class="post-time"></span></div><p class="post-content"></p><div class="tags"></div><div class="post-actions"><button class="like-button" type="button" aria-pressed="false"></button><button class="comment-toggle" type="button"></button><button class="share-button" type="button" aria-label="แชร์โพสต์">↗</button></div><div class="comments" hidden><div class="comment-list"></div><form class="comment-form"><input aria-label="เขียนความคิดเห็น" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form></div>';
+  article.innerHTML = '<div class="post-header"><span class="avatar"></span><span class="post-author"></span><span class="post-role"></span><span class="post-time"></span></div><p class="post-content"></p><div class="tags"></div><div class="post-actions"><button class="like-button" type="button" aria-pressed="false"></button><button class="comment-toggle" type="button"></button><button class="share-button" type="button" aria-label="แชร์โพสต์">↗</button><button class="saved-post-bookmark-button" type="button" aria-pressed="false"><span class="saved-bookmark-icon" aria-hidden="true"></span></button></div><div class="comments" hidden><div class="comment-list"></div><form class="comment-form"><input aria-label="เขียนความคิดเห็น" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form></div>';
   article.querySelector('.post-author').textContent = `${author.name}  @${author.username} ·`;
   article.querySelector('.post-role').textContent = author.role;
   article.querySelector('.post-role').dataset.role = author.role;
@@ -56,6 +71,7 @@ function createPost(post) {
   }
   article.querySelector('.like-button').textContent = `♡ ${post.likes || 0}`;
   article.querySelector('.comment-toggle').textContent = `◌ ${post.comments || 0}`;
+  updatePostBookmarkButton(article.querySelector('.saved-post-bookmark-button'), post.id || '');
   article.dataset.likes = String(post.likes || 0);
   article.dataset.comments = String(post.comments || 0);
   (Array.isArray(post.tags) ? post.tags : []).forEach((tag) => {
@@ -81,6 +97,10 @@ async function renderInitialPosts() {
   }
 }
 renderInitialPosts();
+window.addEventListener('unigo-saved-items-change', syncPostBookmarks);
+window.addEventListener('storage', (event) => {
+  if (event.key === 'unigo-profile-demo-v1') syncPostBookmarks();
+});
 
 // เปิดหน้าต่างสร้างโพสต์และคืนโฟกัสเมื่อปิด
 function closeComposer() {

@@ -12,8 +12,24 @@
   const mediaDialog = document.querySelector('#profile-media-viewer');
   const mediaViewerImage = document.querySelector('#profile-media-viewer-image');
   const mediaViewerSource = document.querySelector('#profile-media-source');
+  const savedList = document.querySelector('#saved-items-list');
+  const savedFilters = [...document.querySelectorAll('[data-saved-filter]')];
+  const savedCount = document.querySelector('#saved-count');
+  const savedEmpty = document.querySelector('#saved-empty');
+  const savedError = document.querySelector('#saved-error');
+  const profileStatus = document.querySelector('#profile-status');
+  const savedPostDialog = document.querySelector('#saved-post-viewer');
+  const savedPostContent = document.querySelector('#saved-post-viewer-content');
+  const savedPostClose = document.querySelector('#close-saved-post-viewer');
   let currentPosts = store.getDemoPosts();
   let portfolios = [];
+  let postsReadFailed = false;
+  let portfoliosReadFailed = false;
+  let profileContentLoaded = false;
+  let savedFilter = 'all';
+  let savedPostOpener = null;
+  let savedPostObjectUrls = [];
+  let updatingSavedItems = false;
   let postImageUrls = [];
   let mediaImageUrls = [];
   let portfolioCoverUrls = [];
@@ -42,6 +58,27 @@
       postInteractions.set(post.id, { likes: Number(post.likes) || 0, liked: false, comments: Number(post.comments) || 0, replies: [] });
     }
     return postInteractions.get(post.id);
+  }
+
+  // ตั้งสถานะปุ่ม bookmark ให้ตรงกับ store กลาง
+  function updatePostBookmarkState(button, postId) {
+    const saved = store.hasSavedItem('post', postId);
+    button.setAttribute('aria-pressed', String(saved));
+    button.setAttribute('aria-label', `${saved ? 'ยกเลิกบันทึก' : 'บันทึก'}โพสต์`);
+  }
+
+  // ซิงก์ปุ่ม bookmark ของโพสต์และพอร์ตโดยไม่วาดการ์ดซ้ำ
+  function syncProfileBookmarkButtons() {
+    postList.querySelectorAll('.saved-post-bookmark-button').forEach((button) => {
+      const article = button.closest('.profile-post');
+      if (article) updatePostBookmarkState(button, article.dataset.postId);
+    });
+    portfolioList.querySelectorAll('.saved-portfolio-bookmark-button').forEach((button) => {
+      const card = button.closest('.portfolio-card');
+      const saved = card && store.hasSavedItem('portfolio', card.dataset.portfolioId);
+      button.setAttribute('aria-pressed', String(Boolean(saved)));
+      button.setAttribute('aria-label', `${saved ? 'ยกเลิกบันทึก' : 'บันทึก'}พอร์ต`);
+    });
   }
 
   // อัปเดตชื่อ โปรไฟล์ และค่าที่อนุญาตให้แสดงตาม preferences
@@ -124,7 +161,13 @@
     share.className = 'share-button';
     share.setAttribute('aria-label', 'แชร์โพสต์');
     share.textContent = '↗';
-    actions.append(like, comment, share);
+    const bookmark = document.createElement('button');
+    bookmark.type = 'button';
+    bookmark.className = 'saved-post-bookmark-button';
+    bookmark.append(Object.assign(document.createElement('span'), { className: 'saved-bookmark-icon' }));
+    bookmark.firstElementChild.setAttribute('aria-hidden', 'true');
+    updatePostBookmarkState(bookmark, post.id);
+    actions.append(like, comment, share, bookmark);
     article.append(actions);
 
     const comments = document.createElement('div');
@@ -151,29 +194,40 @@
     document.querySelector('#profile-posts-empty').hidden = ownPosts.length > 0;
   }
 
-  // สร้างการ์ดพอร์ตที่กดถูกใจไว้โดยใช้ตัวดูพอร์ตเดิม
-  function createLikedPortfolio(portfolio) {
+  // สร้างการ์ดพอร์ตที่ authorId ตรงกับบัญชีปัจจุบัน
+  function createOwnedPortfolio(portfolio) {
+    if (!portfolio || typeof portfolio.id !== 'string') return null;
     const university = portfolioOptions.universities.find((item) => item.id === portfolio.universityId);
     const faculty = portfolioOptions.faculties.find((item) => item.id === portfolio.facultyId);
-    if (!university || !faculty || !portfolio.cover) return null;
     const card = document.createElement('article');
     card.className = 'portfolio-card';
     card.dataset.portfolioId = portfolio.id;
     const open = document.createElement('button');
     open.type = 'button';
     open.className = 'portfolio-card-open';
-    open.setAttribute('aria-label', `เปิดพอร์ต ${university.name} คณะ${faculty.name}`);
-    const cover = document.createElement('img');
-    cover.className = 'portfolio-card-cover';
-    cover.src = URL.createObjectURL(portfolio.cover);
-    portfolioCoverUrls.push(cover.src);
-    cover.alt = 'หน้าปกพอร์ต';
+    const fallbackTitle = typeof portfolio.caption === 'string' && portfolio.caption.trim()
+      ? portfolio.caption.trim() : faculty && faculty.name || university && university.name || 'พอร์ตโฟลิโอ';
+    open.setAttribute('aria-label', `เปิดพอร์ต ${fallbackTitle}`);
+    if (portfolio.cover) {
+      try {
+        const cover = document.createElement('img');
+        cover.className = 'portfolio-card-cover';
+        cover.src = URL.createObjectURL(portfolio.cover);
+        portfolioCoverUrls.push(cover.src);
+        cover.alt = 'หน้าปกพอร์ต';
+        open.append(cover);
+      } catch {
+        open.append(createPortfolioCoverFallback());
+      }
+    } else {
+      open.append(createPortfolioCoverFallback());
+    }
     const details = document.createElement('span');
     details.className = 'portfolio-card-details';
     const facultyName = document.createElement('strong');
-    facultyName.textContent = faculty.name;
+    facultyName.textContent = faculty ? faculty.name : fallbackTitle;
     const universityName = document.createElement('span');
-    universityName.textContent = university.name;
+    universityName.textContent = university ? university.name : 'มหาวิทยาลัยยังไม่ระบุ';
     details.append(facultyName, universityName);
     if (portfolio.author && portfolio.author.displayName) {
       const author = document.createElement('span');
@@ -181,26 +235,242 @@
       author.textContent = portfolio.author.displayName;
       details.append(author);
     }
-    open.append(cover, details);
+    open.append(details);
     open.addEventListener('click', () => window.UniGoPortfolio.viewer.open(portfolio, open));
-    const unlike = document.createElement('button');
-    unlike.type = 'button';
-    unlike.className = 'portfolio-like-button is-liked';
-    unlike.setAttribute('aria-pressed', 'true');
-    unlike.setAttribute('aria-label', `เลิกถูกใจพอร์ต ${university.name} คณะ${faculty.name}`);
-    unlike.textContent = '♥';
-    card.append(open, unlike);
+    const bookmark = document.createElement('button');
+    bookmark.type = 'button';
+    bookmark.className = 'saved-portfolio-bookmark-button';
+    bookmark.append(createBookmarkIcon());
+    const saved = store.hasSavedItem('portfolio', portfolio.id);
+    bookmark.setAttribute('aria-pressed', String(saved));
+    bookmark.setAttribute('aria-label', `${saved ? 'ยกเลิกบันทึก' : 'บันทึก'}พอร์ต`);
+    card.append(open, bookmark);
     return card;
   }
 
-  // แสดงรายการพอร์ตตาม liked IDs ที่บันทึกไว้เท่านั้น
-  function renderLikedPortfolios() {
+  // สร้าง placeholder เมื่อพอร์ตเดิมไม่มีหน้าปกที่อ่านได้
+  function createPortfolioCoverFallback() {
+    const cover = document.createElement('span');
+    cover.className = 'portfolio-card-cover-placeholder';
+    cover.textContent = 'พอร์ตโฟลิโอ';
+    return cover;
+  }
+
+  // สร้างไอคอน bookmark ที่แยกจากปุ่มหัวใจ
+  function createBookmarkIcon() {
+    const icon = document.createElement('span');
+    icon.className = 'saved-bookmark-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    return icon;
+  }
+
+  // แสดงพอร์ตของบัญชีปัจจุบันโดยดูจาก authorId และวันที่สร้าง
+  function renderOwnedPortfolios() {
     revokeUrls(portfolioCoverUrls);
-    const likedIds = new Set(store.getState().likedPortfolioIds);
-    const likedItems = portfolios.filter((portfolio) => likedIds.has(portfolio.id));
-    const cards = likedItems.map(createLikedPortfolio).filter(Boolean);
+    const userId = store.currentUserId;
+    const ownedItems = portfolios.filter((portfolio) => portfolio && portfolio.authorId === userId)
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    const cards = ownedItems.map(createOwnedPortfolio).filter(Boolean);
     portfolioList.replaceChildren(...cards);
     portfolioEmpty.hidden = cards.length > 0;
+    if (!portfoliosReadFailed) portfolioError.hidden = true;
+  }
+
+  // คืนข้อความและต้นฉบับจากรายการตามชนิดกับ stable ID
+  function getSavedItemInfo(item) {
+    const typeLabels = { post: 'โพสต์', portfolio: 'พอร์ตโฟลิโอ', exam: 'ข้อสอบ' };
+    const sources = { post: 'Social Feed', portfolio: 'Portfolio Hub', exam: 'Exam Library' };
+    let source = null;
+    let title = '';
+    let summary = '';
+
+    if (item.type === 'post') {
+      source = currentPosts.find((post) => post.id === item.itemId) || null;
+      if (source) {
+        title = source.text && source.text.trim()
+          ? source.text.trim()
+          : (source.imageBlob || source.image ? 'โพสต์รูปภาพ' : 'โพสต์');
+        summary = `${source.name || source.username || 'ไม่ระบุผู้เขียน'} · ${sources.post}`;
+      }
+    } else if (item.type === 'portfolio') {
+      source = portfolios.find((portfolio) => portfolio && portfolio.id === item.itemId) || null;
+      if (source) {
+        const university = portfolioOptions.universities.find((entry) => entry.id === source.universityId);
+        const faculty = portfolioOptions.faculties.find((entry) => entry.id === source.facultyId);
+        const profile = store.getState().profile;
+        const owner = source.author && typeof source.author.displayName === 'string' && source.author.displayName.trim()
+          ? source.author.displayName.trim()
+          : source.authorId === store.currentUserId ? `${profile.firstName} ${profile.lastName}`.trim() : 'ผู้สร้างไม่ระบุชื่อ';
+        title = typeof source.caption === 'string' && source.caption.trim()
+          ? source.caption.trim()
+          : faculty ? `ผลงาน ${faculty.name}` : university ? `ผลงาน ${university.name}` : 'พอร์ตโฟลิโอ';
+        summary = [owner, university && university.name, faculty && faculty.name, sources.portfolio].filter(Boolean).join(' · ');
+      }
+    }
+
+    const unavailableReason = source ? '' : item.type === 'post' && postsReadFailed
+      ? 'ยังอ่านโพสต์ต้นฉบับไม่สำเร็จ'
+      : item.type === 'portfolio' && portfoliosReadFailed
+        ? 'ยังอ่านพอร์ตต้นฉบับไม่สำเร็จ'
+        : `เนื้อหา ${typeLabels[item.type] || 'รายการ'} ไม่พร้อมใช้งาน`;
+    if (!source) {
+      title = unavailableReason;
+      summary = sources[item.type] || 'แหล่งข้อมูล';
+    }
+    return { source, title, summary, sourceLabel: sources[item.type] || 'แหล่งข้อมูล', typeLabel: typeLabels[item.type] || 'รายการ', unavailableReason };
+  }
+
+  // สร้างแถวรายการที่บันทึกโดยแยกปุ่มเปิดและปุ่มยกเลิก bookmark
+  function createSavedItemRow(item) {
+    const info = getSavedItemInfo(item);
+    const row = document.createElement('article');
+    row.className = 'saved-row';
+    row.dataset.savedType = item.type;
+    row.dataset.savedItemId = item.itemId;
+    const icon = document.createElement('span');
+    icon.className = 'saved-item-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const iconImage = document.createElement('img');
+    iconImage.alt = '';
+    iconImage.src = item.type === 'post' ? 'assets/icons/home-outline.svg'
+      : item.type === 'portfolio' ? 'assets/icons/portfolio.svg' : 'assets/icons/exam.svg';
+    icon.append(iconImage);
+
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'saved-open-button';
+    open.disabled = !info.source;
+    open.setAttribute('aria-label', info.source ? `เปิด${info.typeLabel} ${info.title}` : info.unavailableReason);
+    const title = document.createElement('strong');
+    title.className = 'saved-item-title';
+    title.textContent = info.title;
+    const summary = document.createElement('span');
+    summary.className = 'saved-item-summary';
+    summary.textContent = info.summary;
+    const sourceLabel = document.createElement('span');
+    sourceLabel.className = 'saved-item-source';
+    sourceLabel.textContent = info.sourceLabel;
+    open.append(title, summary, sourceLabel);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'saved-remove-button';
+    remove.setAttribute('aria-pressed', 'true');
+    remove.setAttribute('aria-label', `ยกเลิกบันทึก${info.typeLabel} ${info.source ? info.title : 'ที่ไม่พร้อมใช้งาน'}`);
+    remove.append(createBookmarkIcon());
+    row.append(icon, open, remove);
+    return row;
+  }
+
+  // วาดรายการตามตัวกรองและเรียงด้วยเวลาที่บันทึกล่าสุด
+  function renderSavedItems() {
+    savedList.replaceChildren();
+    savedError.hidden = true;
+    if (!profileContentLoaded) {
+      savedCount.textContent = 'กำลังโหลดรายการที่บันทึก…';
+      savedEmpty.hidden = true;
+      return;
+    }
+    let items;
+    try {
+      items = store.getSavedItems().sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
+    } catch {
+      savedCount.textContent = '';
+      savedEmpty.hidden = true;
+      savedError.textContent = 'อ่านรายการที่บันทึกไม่สำเร็จ';
+      savedError.hidden = false;
+      return;
+    }
+    const visible = savedFilter === 'all' ? items : items.filter((item) => item.type === savedFilter);
+    visible.forEach((item) => savedList.append(createSavedItemRow(item)));
+    savedCount.textContent = `${visible.length} รายการ`;
+    savedEmpty.textContent = ({
+      all: 'ยังไม่มีรายการที่บันทึก',
+      post: 'ยังไม่มีโพสต์ที่บันทึก',
+      portfolio: 'ยังไม่มีพอร์ตโฟลิโอที่บันทึก',
+      exam: 'ยังไม่มีข้อสอบที่บันทึก',
+    })[savedFilter];
+    savedEmpty.hidden = visible.length > 0;
+    const hasContentReadError = visible.some((item) => (
+      (item.type === 'post' && postsReadFailed) || (item.type === 'portfolio' && portfoliosReadFailed)
+    ));
+    if (hasContentReadError) {
+      savedError.textContent = 'อ่านเนื้อหาต้นฉบับบางรายการไม่สำเร็จ แต่ยังยกเลิกบันทึกได้';
+      savedError.hidden = false;
+    }
+  }
+
+  // เปิดโพสต์ต้นฉบับในตัวดูของ Profile และคืนโฟกัสเมื่อปิด
+  function openSavedPost(post, opener) {
+    revokeUrls(savedPostObjectUrls);
+    savedPostContent.replaceChildren();
+    savedPostOpener = opener;
+    const profile = store.getState().profile;
+    const author = document.createElement('p');
+    author.className = 'saved-post-viewer-author';
+    author.textContent = `${post.authorId === profile.userId ? `${profile.firstName} ${profile.lastName}`.trim() : post.name || post.username || 'ไม่ระบุผู้เขียน'} · ${post.time || post.createdAt || ''}`;
+    const text = document.createElement('p');
+    text.className = 'saved-post-viewer-text';
+    text.textContent = post.text || (post.imageBlob || post.image ? 'โพสต์รูปภาพ' : 'โพสต์ที่ไม่มีข้อความ');
+    savedPostContent.append(author, text);
+    const imageUrl = post.imageBlob ? URL.createObjectURL(post.imageBlob) : post.image;
+    if (imageUrl) {
+      const image = document.createElement('img');
+      image.className = 'saved-post-viewer-image';
+      image.src = imageUrl;
+      image.alt = post.mediaKind === 'gif' ? 'GIF ในโพสต์ที่บันทึก' : 'รูปภาพในโพสต์ที่บันทึก';
+      if (post.imageBlob) savedPostObjectUrls.push(imageUrl);
+      savedPostContent.append(image);
+    }
+    (Array.isArray(post.tags) ? post.tags : []).forEach((tag) => {
+      const chip = document.createElement('span');
+      chip.className = 'tag profile-tag';
+      chip.textContent = `#${tag}`;
+      savedPostContent.append(chip);
+    });
+    savedPostDialog.showModal();
+    savedPostClose.focus();
+  }
+
+  // ยกเลิกบันทึกแล้วโฟกัสรายการข้างเคียงหรือปุ่มตัวกรอง
+  function handleSavedItemRemoval(event) {
+    const button = event.target.closest('.saved-remove-button');
+    if (!button) return;
+    const row = button.closest('.saved-row');
+    const rows = [...savedList.querySelectorAll('.saved-row')];
+    const rowIndex = rows.indexOf(row);
+    const { savedType: type, savedItemId: itemId } = row.dataset;
+    updatingSavedItems = true;
+    try {
+      store.removeSavedItem(type, itemId);
+    } catch {
+      savedError.textContent = 'ยกเลิกบันทึกไม่สำเร็จ กรุณาลองอีกครั้ง';
+      savedError.hidden = false;
+      updatingSavedItems = false;
+      return;
+    }
+    updatingSavedItems = false;
+    renderSavedItems();
+    profileStatus.textContent = `ยกเลิกบันทึก${type === 'post' ? 'โพสต์' : type === 'portfolio' ? 'พอร์ตโฟลิโอ' : 'ข้อสอบ'}แล้ว`;
+    requestAnimationFrame(() => {
+      const remainingRows = [...savedList.querySelectorAll('.saved-row')];
+      const focusRow = remainingRows[Math.min(Math.max(rowIndex, 0), remainingRows.length - 1)];
+      const focusTarget = focusRow && focusRow.querySelector('.saved-remove-button');
+      if (focusTarget) focusTarget.focus();
+      else savedFilters.find((filter) => filter.dataset.savedFilter === savedFilter)?.focus();
+    });
+  }
+
+  // เปิดเนื้อหาต้นฉบับตามชนิดโดยคงตัวกรองรายการบันทึกไว้
+  function handleSavedItemOpen(event) {
+    const button = event.target.closest('.saved-open-button');
+    if (!button || button.disabled) return;
+    const row = button.closest('.saved-row');
+    const item = { type: row.dataset.savedType, itemId: row.dataset.savedItemId };
+    const info = getSavedItemInfo(item);
+    if (!info.source) return;
+    if (item.type === 'post') openSavedPost(info.source, button);
+    else if (item.type === 'portfolio') window.UniGoPortfolio.viewer.open(info.source, button);
   }
 
   // แสดงรายการสื่อของโพสต์เจ้าของบัญชีและตัวอย่างสื่อจากการตอบกลับ
@@ -275,10 +545,20 @@
     activateProfileTab(name, true);
   }
 
-  // เปิดหรือปิด like และ comment ในการ์ดโพสต์ของ Profile
+  // เปิดหรือปิด like, bookmark และ comment ในการ์ดโพสต์ของ Profile
   function handleProfilePostClick(event) {
     const article = event.target.closest('.profile-post');
     if (!article) return;
+    const bookmarkButton = event.target.closest('.saved-post-bookmark-button');
+    if (bookmarkButton) {
+      try {
+        const saved = store.toggleSavedItem('post', article.dataset.postId);
+        profileStatus.textContent = saved ? 'บันทึกโพสต์ไว้แล้ว' : 'ยกเลิกบันทึกโพสต์แล้ว';
+      } catch {
+        profileStatus.textContent = 'บันทึกการเปลี่ยนแปลงไม่สำเร็จ กรุณาลองอีกครั้ง';
+      }
+      return;
+    }
     const likeButton = event.target.closest('.like-button');
     if (likeButton) {
       const post = currentPosts.find((item) => item.id === article.dataset.postId);
@@ -329,18 +609,24 @@
     try {
       const savedPosts = await store.getCommunityPosts();
       currentPosts = [...store.getDemoPosts(), ...savedPosts];
+      postsReadFailed = false;
       renderProfilePosts();
       renderProfileMedia();
     } catch {
-      document.querySelector('#profile-status').textContent = 'โหลดโพสต์ที่สร้างในอุปกรณ์นี้ไม่สำเร็จ';
+      postsReadFailed = true;
+      profileStatus.textContent = 'โหลดโพสต์ที่สร้างในอุปกรณ์นี้ไม่สำเร็จ';
     }
     try {
       portfolios = await window.UniGoPortfolio.storage.getAll();
-      renderLikedPortfolios();
+      portfoliosReadFailed = false;
+      renderOwnedPortfolios();
     } catch {
+      portfoliosReadFailed = true;
       portfolioError.textContent = 'อ่านพอร์ตจาก IndexedDB ไม่สำเร็จ';
       portfolioError.hidden = false;
     }
+    profileContentLoaded = true;
+    renderSavedItems();
   }
 
   // คืน Object URL ที่ใช้ในรายการสื่อและโพสต์เมื่อออกจากหน้า
@@ -348,6 +634,7 @@
     revokeUrls(postImageUrls);
     revokeUrls(mediaImageUrls);
     revokeUrls(portfolioCoverUrls);
+    revokeUrls(savedPostObjectUrls);
   }
 
   tabButtons.forEach((button) => {
@@ -370,28 +657,63 @@
   });
   document.querySelector('#close-profile-media').addEventListener('click', () => mediaDialog.close());
   mediaDialog.addEventListener('close', () => { if (mediaOpener && document.contains(mediaOpener)) mediaOpener.focus(); mediaOpener = null; });
-  document.querySelector('#profile-portfolio-list').addEventListener('click', (event) => {
-    const unlikeButton = event.target.closest('.portfolio-like-button');
-    if (!unlikeButton) return;
+  portfolioList.addEventListener('click', (event) => {
+    const bookmarkButton = event.target.closest('.saved-portfolio-bookmark-button');
+    if (!bookmarkButton) return;
+    const card = bookmarkButton.closest('.portfolio-card');
     try {
-      store.toggleLikedPortfolio(unlikeButton.closest('.portfolio-card').dataset.portfolioId);
+      const saved = store.toggleSavedItem('portfolio', card.dataset.portfolioId);
+      profileStatus.textContent = saved ? 'บันทึกพอร์ตไว้แล้ว' : 'ยกเลิกบันทึกพอร์ตแล้ว';
     } catch {
-      portfolioError.textContent = 'บันทึกการเปลี่ยนรายการถูกใจไม่สำเร็จ';
-      portfolioError.hidden = false;
+      profileStatus.textContent = 'บันทึกการเปลี่ยนแปลงไม่สำเร็จ กรุณาลองอีกครั้ง';
     }
+  });
+  savedList.addEventListener('click', (event) => {
+    if (event.target.closest('.saved-remove-button')) handleSavedItemRemoval(event);
+    else handleSavedItemOpen(event);
+  });
+  savedFilters.forEach((button) => button.addEventListener('click', () => {
+    savedFilter = button.dataset.savedFilter;
+    savedFilters.forEach((filter) => {
+      const active = filter === button;
+      filter.classList.toggle('is-active', active);
+      filter.setAttribute('aria-pressed', String(active));
+    });
+    renderSavedItems();
+  }));
+  savedPostClose.addEventListener('click', () => savedPostDialog.close());
+  savedPostDialog.addEventListener('click', (event) => {
+    if (event.target === savedPostDialog) savedPostDialog.close();
+  });
+  savedPostDialog.addEventListener('close', () => {
+    revokeUrls(savedPostObjectUrls);
+    savedPostContent.replaceChildren();
+    if (savedPostOpener && document.contains(savedPostOpener)) savedPostOpener.focus();
+    else if (document.querySelector('#profile-tab-saved').getAttribute('aria-selected') === 'true') {
+      savedFilters.find((filter) => filter.dataset.savedFilter === savedFilter)?.focus();
+    }
+    savedPostOpener = null;
   });
   window.addEventListener('unigo-profile-state-change', (event) => {
     updateProfileHeader(event.detail);
     renderProfilePosts();
     renderProfileMedia();
-    renderLikedPortfolios();
+    renderOwnedPortfolios();
+    renderSavedItems();
+    syncProfileBookmarkButtons();
+  });
+  window.addEventListener('unigo-saved-items-change', () => {
+    syncProfileBookmarkButtons();
+    if (!updatingSavedItems && document.querySelector('#profile-tab-saved').getAttribute('aria-selected') === 'true') renderSavedItems();
   });
   window.addEventListener('storage', (event) => {
     if (event.key !== 'unigo-profile-demo-v1') return;
     updateProfileHeader();
     renderProfilePosts();
     renderProfileMedia();
-    renderLikedPortfolios();
+    renderOwnedPortfolios();
+    renderSavedItems();
+    syncProfileBookmarkButtons();
   });
   window.addEventListener('pagehide', cleanUpProfileUrls);
   window.UniGoProfile = {

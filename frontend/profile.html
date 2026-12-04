@@ -57,6 +57,7 @@
           <button class="profile-tab is-active" id="profile-tab-posts" type="button" role="tab" aria-selected="true" aria-controls="profile-panel-posts" tabindex="0" data-profile-tab="posts">โพสต์</button>
           <button class="profile-tab" id="profile-tab-portfolios" type="button" role="tab" aria-selected="false" aria-controls="profile-panel-portfolios" tabindex="-1" data-profile-tab="portfolios">พอร์ตโฟลิโอ</button>
           <button class="profile-tab" id="profile-tab-media" type="button" role="tab" aria-selected="false" aria-controls="profile-panel-media" tabindex="-1" data-profile-tab="media">สื่อ</button>
+          <button class="profile-tab" id="profile-tab-saved" type="button" role="tab" aria-selected="false" aria-controls="profile-panel-saved" tabindex="-1" data-profile-tab="saved">รายการที่บันทึก</button>
         </div>
         <div class="profile-panels">
           <section class="profile-panel" id="profile-panel-posts" role="tabpanel" aria-labelledby="profile-tab-posts" tabindex="0">
@@ -65,12 +66,28 @@
           </section>
           <section class="profile-panel" id="profile-panel-portfolios" role="tabpanel" aria-labelledby="profile-tab-portfolios" tabindex="0" hidden>
             <div class="profile-portfolio-grid" id="profile-portfolio-list"></div>
-            <p class="profile-empty" id="profile-portfolios-empty" hidden>ยังไม่มีพอร์ตที่คุณกดถูกใจไว้</p>
-            <p class="profile-load-error" id="profile-portfolios-error" role="alert" hidden>โหลดพอร์ตที่ถูกใจไม่สำเร็จ</p>
+            <p class="profile-empty" id="profile-portfolios-empty" hidden>คุณยังไม่ได้โพสต์พอร์ตโฟลิโอ<br><a href="Portfolio.html">ไปที่ Portfolio Hub</a></p>
+            <p class="profile-load-error" id="profile-portfolios-error" role="alert" hidden>โหลดพอร์ตของคุณไม่สำเร็จ</p>
           </section>
           <section class="profile-panel" id="profile-panel-media" role="tabpanel" aria-labelledby="profile-tab-media" tabindex="0" hidden>
             <div class="profile-media-grid" id="profile-media-list"></div>
             <p class="profile-empty" id="profile-media-empty" hidden>ยังไม่มีสื่อที่คุณโพสต์หรือแนบไว้</p>
+          </section>
+          <section class="profile-panel saved-panel" id="profile-panel-saved" role="tabpanel" aria-labelledby="profile-tab-saved" tabindex="0" hidden>
+            <header class="saved-heading">
+              <h2>รายการที่บันทึก</h2>
+              <p>รายการที่คุณบันทึกไว้</p>
+            </header>
+            <div class="saved-filters" role="group" aria-label="กรองรายการที่บันทึก">
+              <button class="saved-filter is-active" type="button" aria-pressed="true" data-saved-filter="all">ทั้งหมด</button>
+              <button class="saved-filter" type="button" aria-pressed="false" data-saved-filter="post">โพสต์</button>
+              <button class="saved-filter" type="button" aria-pressed="false" data-saved-filter="portfolio">พอร์ตโฟลิโอ</button>
+              <button class="saved-filter" type="button" aria-pressed="false" data-saved-filter="exam">ข้อสอบ</button>
+            </div>
+            <p class="saved-count" id="saved-count" role="status" aria-live="polite"></p>
+            <p class="saved-error" id="saved-error" role="alert" hidden></p>
+            <div class="saved-list" id="saved-items-list"></div>
+            <p class="saved-empty" id="saved-empty" hidden></p>
           </section>
         </div>
       </article>
@@ -162,6 +179,14 @@
     <header><div><h2 id="profile-media-title">สื่อในโปรไฟล์</h2><p id="profile-media-source"></p></div><button id="close-profile-media" class="portfolio-close" type="button" aria-label="ปิดสื่อ">×</button></header>
     <img id="profile-media-viewer-image" alt="">
     <button id="profile-media-source-post" type="button">ดูโพสต์ต้นทาง</button>
+  </dialog>
+
+  <dialog class="saved-post-viewer" id="saved-post-viewer" aria-modal="true" aria-labelledby="saved-post-viewer-title">
+    <header class="saved-post-viewer-header">
+      <h2 id="saved-post-viewer-title">โพสต์ที่บันทึก</h2>
+      <button id="close-saved-post-viewer" type="button" aria-label="ปิดโพสต์">×</button>
+    </header>
+    <div class="saved-post-viewer-content" id="saved-post-viewer-content"></div>
   </dialog>
 
   <div id="portfolio-viewer-overlay" class="portfolio-overlay portfolio-viewer-overlay" hidden>

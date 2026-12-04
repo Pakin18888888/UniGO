@@ -27,6 +27,7 @@
     usernameUsage: { monthKey: '', used: 0 },
     securityDemo: { lastPasswordChangeAt: '' },
     likedPortfolioIds: [],
+    savedItems: [],
     accountDeletionRequest: null,
   };
 
@@ -91,6 +92,20 @@
     if (Array.isArray(value.likedPortfolioIds)) {
       state.likedPortfolioIds = [...new Set(value.likedPortfolioIds.filter((id) => typeof id === 'string'))];
     }
+    if (Array.isArray(value.savedItems)) {
+      const savedKeys = new Set();
+      state.savedItems = value.savedItems.flatMap((item) => {
+        if (!item || !['post', 'portfolio', 'exam'].includes(item.type)
+          || typeof item.itemId !== 'string' || !item.itemId.trim()
+          || typeof item.userId !== 'string' || !item.userId.trim()
+          || typeof item.savedAt !== 'string' || Number.isNaN(Date.parse(item.savedAt))) return [];
+        const savedAt = new Date(item.savedAt).toISOString();
+        const key = `${item.userId}\u0000${item.type}\u0000${item.itemId}`;
+        if (savedKeys.has(key)) return [];
+        savedKeys.add(key);
+        return [{ type: item.type, itemId: item.itemId, savedAt, userId: item.userId }];
+      });
+    }
     if (value.accountDeletionRequest && typeof value.accountDeletionRequest === 'object') {
       const request = value.accountDeletionRequest;
       state.accountDeletionRequest = {
@@ -114,11 +129,62 @@
   }
 
   // บันทึก snapshot ทั้งชุดในคำสั่งเดียวเพื่อไม่ให้ Settings commit ได้บางหมวด
-  function saveState(nextState) {
+  function saveState(nextState, eventName = 'unigo-profile-state-change') {
     const cleanState = normalizeState(nextState);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanState));
-    window.dispatchEvent(new CustomEvent('unigo-profile-state-change', { detail: cleanState }));
+    window.dispatchEvent(new CustomEvent(eventName, { detail: cleanState }));
     return cleanState;
+  }
+
+  // อ่านรายการบันทึกโดยแยกข้อผิดพลาด storage ออกจากรายการว่าง
+  function getSavedItems() {
+    let rawState;
+    try {
+      rawState = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      throw new Error('อ่านรายการที่บันทึกไม่สำเร็จ');
+    }
+    if (!rawState) return [];
+    try {
+      const state = normalizeState(JSON.parse(rawState));
+      return state.savedItems.filter((item) => item.userId === state.profile.userId);
+    } catch {
+      throw new Error('อ่านรายการที่บันทึกไม่สำเร็จ');
+    }
+  }
+
+  // ตรวจ bookmark จากชนิดและ ID โดยไม่อ่านข้อมูลจาก DOM
+  function hasSavedItem(type, itemId) {
+    if (!['post', 'portfolio', 'exam'].includes(type) || typeof itemId !== 'string') return false;
+    const state = getState();
+    return state.savedItems.some((item) => item.userId === state.profile.userId && item.type === type && item.itemId === itemId);
+  }
+
+  // เพิ่มหรือนำ bookmark ออกพร้อมบันทึกแยกจากข้อมูล Like
+  function toggleSavedItem(type, itemId) {
+    if (!['post', 'portfolio', 'exam'].includes(type) || typeof itemId !== 'string' || !itemId.trim()) {
+      throw new Error('ข้อมูลรายการที่บันทึกไม่ถูกต้อง');
+    }
+    const state = getState();
+    const exists = state.savedItems.some((item) => item.userId === state.profile.userId && item.type === type && item.itemId === itemId);
+    state.savedItems = exists
+      ? state.savedItems.filter((item) => !(item.userId === state.profile.userId && item.type === type && item.itemId === itemId))
+      : [...state.savedItems, { type, itemId, savedAt: new Date().toISOString(), userId: state.profile.userId }];
+    saveState(state, 'unigo-saved-items-change');
+    return !exists;
+  }
+
+  // ยกเลิก bookmark แบบทำซ้ำได้โดยไม่แตะข้อมูลต้นฉบับ
+  function removeSavedItem(type, itemId) {
+    if (!['post', 'portfolio', 'exam'].includes(type) || typeof itemId !== 'string' || !itemId.trim()) {
+      throw new Error('ข้อมูลรายการที่บันทึกไม่ถูกต้อง');
+    }
+    const state = getState();
+    const nextItems = state.savedItems.filter((item) => !(item.userId === state.profile.userId && item.type === type && item.itemId === itemId));
+    if (nextItems.length === state.savedItems.length) return false;
+    state.savedItems = nextItems;
+    saveState(state, 'unigo-saved-items-change');
+    return true;
   }
 
   // เปิด IndexedDB แยกสำหรับโพสต์ที่ผู้ใช้สร้างและ Blob ของสื่อแนบ
@@ -193,6 +259,10 @@
     getCommunityPosts,
     saveCommunityPost,
     toggleLikedPortfolio,
+    getSavedItems,
+    hasSavedItem,
+    toggleSavedItem,
+    removeSavedItem,
     currentUserId: defaultState.profile.userId,
   };
 }());

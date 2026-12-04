@@ -24,6 +24,14 @@ const {
     AVATAR_DIR
 } = require('./services/avatar.service');
 
+// Import Post Routes
+const postRoutes = require('./routes/post.routes');
+
+// Import Post Controller
+const {
+    servePostImage
+} = require('./controllers/post.controller');
+
 // Middleware
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
@@ -65,6 +73,15 @@ app.use(
             );
         }
     })
+);
+
+// Serve Post Files
+app.use('/api/v1/posts', postRoutes);
+
+// Serve Post Images
+app.get(
+    '/uploads/posts/:filename',
+    servePostImage
 );
 
 // 404 - Route Not Found

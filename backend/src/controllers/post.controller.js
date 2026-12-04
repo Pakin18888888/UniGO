@@ -1,0 +1,228 @@
+'use strict';
+
+const {
+    createPost,
+    findVisiblePostImage,
+    getPostDetail,
+    getFeed
+} = require('../services/post.service');
+
+const {
+    validateCreatePost,
+    validatePostId,
+    validateFeedQuery
+} = require('../validators/post.validator');
+
+async function create(req, res) {
+    const files = req.files || [];
+
+    const validation = validateCreatePost(
+        req.body,
+        files
+    );
+
+    if (!validation.valid) {
+        return res.status(validation.status).json({
+            success: false,
+            message: validation.message
+        });
+    }
+
+    try {
+        const post = await createPost(
+            req.authUser.id,
+            validation.data,
+            files
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: 'Post created successfully.',
+            data: {
+                post
+            }
+        });
+
+    } catch (error) {
+        if (
+            [400, 401, 413, 415, 422]
+                .includes(error.status)
+        ) {
+            return res.status(error.status).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error(
+            'Create post failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
+async function servePostImage(req, res, next) {
+    try {
+        const filePath =
+            await findVisiblePostImage(
+                req.params.filename
+            );
+
+        if (!filePath) {
+            return res.status(404).json({
+                success: false,
+                message: 'Image not found.'
+            });
+        }
+
+        res.setHeader(
+            'X-Content-Type-Options',
+            'nosniff'
+        );
+
+        res.setHeader(
+            'Cache-Control',
+            'no-store'
+        );
+
+        return res.sendFile(
+            filePath,
+            {
+                cacheControl: false,
+                lastModified: false
+            },
+            (error) => {
+                if (!error) return;
+
+                if (res.headersSent) {
+                    return next(error);
+                }
+
+                if (
+                    error.code === 'ENOENT' ||
+                    error.status === 404
+                ) {
+                    return res.status(404).json({
+                        success: false,
+                        message: 'Image not found.'
+                    });
+                }
+
+                return res.status(500).json({
+                    success: false,
+                    message: 'Internal server error.'
+                });
+            }
+        );
+
+    } catch (error) {
+        console.error(
+            'Serve post image failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
+async function getDetail(req, res) {
+    const postId = req.params.postId;
+
+    if (!validatePostId(postId)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid postId.'
+        });
+    }
+
+    try {
+        const viewerId =
+            req.authUser?.id ?? null;
+
+        const post = await getPostDetail(
+            postId,
+            viewerId
+        );
+
+        if (!post) {
+            return res.status(404).json({
+                success: false,
+                message: 'Post not found or unavailable.'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Post retrieved successfully.',
+            data: {
+                post
+            }
+        });
+
+    } catch (error) {
+        console.error(
+            'Get post detail failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
+async function getList(req, res) {
+    const validation = validateFeedQuery(
+        req.query
+    );
+
+    if (!validation.valid) {
+        return res.status(validation.status).json({
+            success: false,
+            message: validation.message
+        });
+    }
+
+    try {
+        const viewerId =
+            req.authUser?.id ?? null;
+
+        const data = await getFeed(
+            validation.data,
+            viewerId
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: 'Posts retrieved successfully.',
+            data
+        });
+
+    } catch (error) {
+        console.error(
+            'Get feed failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
+module.exports = {
+    create,
+    servePostImage,
+    getDetail,
+    getList
+};

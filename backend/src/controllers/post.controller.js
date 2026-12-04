@@ -4,13 +4,16 @@ const {
     createPost,
     findVisiblePostImage,
     getPostDetail,
-    getFeed
+    getFeed,
+    updatePost,
+    deletePost
 } = require('../services/post.service');
 
 const {
     validateCreatePost,
     validatePostId,
-    validateFeedQuery
+    validateFeedQuery,
+    validateUpdatePost
 } = require('../validators/post.validator');
 
 async function create(req, res) {
@@ -220,9 +223,124 @@ async function getList(req, res) {
     }
 }
 
+async function update(req, res) {
+    const postId = req.params.postId;
+
+    if (!validatePostId(postId)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid postId.'
+        });
+    }
+
+    if (!req.is('application/json')) {
+        return res.status(400).json({
+            success: false,
+            message: 'Use application/json.'
+        });
+    }
+
+    const validation = validateUpdatePost(
+        req.body
+    );
+
+    if (!validation.valid) {
+        return res.status(validation.status).json({
+            success: false,
+            message: validation.message
+        });
+    }
+
+    try {
+        const post = await updatePost(
+            req.authUser.id,
+            req.session.sessionVersion,
+            postId,
+            validation.data
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: 'Post updated successfully.',
+            data: {
+                post
+            }
+        });
+
+    } catch (error) {
+        if (
+            [400, 401, 403, 404, 409, 422]
+                .includes(error.status)
+        ) {
+            return res.status(error.status).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error(
+            'Update post failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
+async function remove(req, res) {
+    const postId = req.params.postId;
+
+    if (!validatePostId(postId)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid postId.'
+        });
+    }
+
+    try {
+        await deletePost(
+            req.authUser.id,
+            req.session.sessionVersion,
+            postId
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: 'Post deleted successfully.',
+            data: null
+        });
+
+    } catch (error) {
+        if (
+            [400, 401, 403, 404]
+                .includes(error.status)
+        ) {
+            return res.status(error.status).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error(
+            'Delete post failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
 module.exports = {
     create,
     servePostImage,
     getDetail,
-    getList
+    getList,
+    update,
+    remove
 };

@@ -862,9 +862,289 @@ async function getFeed(options, viewerId = null) {
     }
 }
 
+async function withPostWriteTransaction(
+    userId,
+    sessionVersion,
+    operation
+) {
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.query(
+            "SET time_zone = '+00:00'"
+        );
+
+        await connection.beginTransaction();
+
+        const [users] = await connection.execute(
+            `SELECT
+                is_active,
+                session_version
+             FROM users
+             WHERE id = ?
+             FOR UPDATE`,
+            [String(userId)]
+        );
+
+        const user = users[0];
+
+        if (
+            !user ||
+            Number(user.is_active) !== 1 ||
+            Number(user.session_version) !==
+            Number(sessionVersion)
+        ) {
+            throw createError(
+                401,
+                'Account or session is unavailable.'
+            );
+        }
+
+        const result = await operation(connection);
+
+        await connection.commit();
+
+        return result;
+
+    } catch (error) {
+        try {
+            await connection.rollback();
+        } catch {
+            connection.destroy();
+        }
+
+        throw error;
+
+    } finally {
+        connection.release();
+    }
+}
+
+async function lockOwnedPost(
+    connection,
+    userId,
+    postId
+) {
+    const [rows] = await connection.execute(
+        `SELECT
+            CAST(id AS CHAR) AS id,
+            CAST(user_id AS CHAR) AS userId,
+            content,
+            moderation_status,
+            deleted_at
+         FROM posts
+         WHERE id = ?
+         FOR UPDATE`,
+        [String(postId)]
+    );
+
+    const post = rows[0];
+
+    if (!post) {
+        throw createError(
+            404,
+            'Post not found.'
+        );
+    }
+
+    if (post.userId !== String(userId)) {
+        throw createError(
+            403,
+            'You are not the post owner.'
+        );
+    }
+
+    return post;
+}
+
+async function synchronizePostHashtags(
+    connection,
+    postId,
+    hashtags
+) {
+    await connection.execute(
+        `DELETE FROM post_hashtags
+         WHERE post_id = ?`,
+        [String(postId)]
+    );
+
+    const sortedHashtags =
+        [...new Set(hashtags)].sort();
+
+    for (const tag of sortedHashtags) {
+        await connection.execute(
+            `INSERT INTO hashtags (name)
+             VALUES (?)
+             ON DUPLICATE KEY UPDATE
+                id = LAST_INSERT_ID(id)`,
+            [tag]
+        );
+
+        const [rows] = await connection.query(
+            `SELECT
+                CAST(LAST_INSERT_ID() AS CHAR) AS id`
+        );
+
+        const hashtagId = rows[0].id;
+
+        await connection.execute(
+            `INSERT INTO post_hashtags (
+                post_id,
+                hashtag_id
+             )
+             VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE
+                hashtag_id = VALUES(hashtag_id)`,
+            [
+                String(postId),
+                hashtagId
+            ]
+        );
+    }
+
+    const [rows] = await connection.execute(
+        `SELECT h.name
+         FROM hashtags AS h
+         INNER JOIN post_hashtags AS ph
+            ON ph.hashtag_id = h.id
+         WHERE ph.post_id = ?
+         ORDER BY h.name`,
+        [String(postId)]
+    );
+
+    return rows.map(row => row.name);
+}
+
+async function updatePost(
+    userId,
+    sessionVersion,
+    postId,
+    data
+) {
+    return withPostWriteTransaction(
+        userId,
+        sessionVersion,
+        async connection => {
+            const post = await lockOwnedPost(
+                connection,
+                userId,
+                postId
+            );
+
+            if (post.deleted_at !== null) {
+                throw createError(
+                    404,
+                    'Post not found or unavailable.'
+                );
+            }
+
+            if (post.moderation_status !== 'visible') {
+                throw createError(
+                    409,
+                    'Hidden posts cannot be edited.'
+                );
+            }
+
+            if (data.content === null) {
+                const [mediaRows] =
+                    await connection.execute(
+                        `SELECT id
+                         FROM post_media
+                         WHERE post_id = ?
+                         LIMIT 1`,
+                        [String(postId)]
+                    );
+
+                if (mediaRows.length === 0) {
+                    throw createError(
+                        422,
+                        'Post must contain text or images.'
+                    );
+                }
+            }
+
+            await connection.execute(
+                `UPDATE posts
+                 SET
+                    content = ?,
+                    updated_at = CURRENT_TIMESTAMP()
+                 WHERE id = ?`,
+                [
+                    data.content,
+                    String(postId)
+                ]
+            );
+
+            const hashtags =
+                await synchronizePostHashtags(
+                    connection,
+                    postId,
+                    data.hashtags
+                );
+
+            const [rows] = await connection.execute(
+                `SELECT
+                    CAST(id AS CHAR) AS id,
+                    content,
+                    DATE_FORMAT(
+                        updated_at,
+                        '%Y-%m-%dT%H:%i:%sZ'
+                    ) AS updatedAt
+                 FROM posts
+                 WHERE id = ?`,
+                [String(postId)]
+            );
+
+            return {
+                id: rows[0].id,
+                content: rows[0].content,
+                hashtags,
+                updatedAt: rows[0].updatedAt
+            };
+        }
+    );
+}
+
+async function deletePost(
+    userId,
+    sessionVersion,
+    postId
+) {
+    return withPostWriteTransaction(
+        userId,
+        sessionVersion,
+        async connection => {
+            const post = await lockOwnedPost(
+                connection,
+                userId,
+                postId
+            );
+
+            // Repeated deletion is a no-op.
+            if (post.deleted_at !== null) {
+                return null;
+            }
+
+            await connection.execute(
+                `UPDATE posts
+                 SET
+                    deleted_at = UTC_TIMESTAMP(),
+                    updated_at = CURRENT_TIMESTAMP()
+                 WHERE id = ?
+                   AND deleted_at IS NULL`,
+                [String(postId)]
+            );
+
+            return null;
+        }
+    );
+}
+
 module.exports = {
     createPost,
     findVisiblePostImage,
     getPostDetail,
-    getFeed
+    getFeed,
+    updatePost,
+    deletePost
 };

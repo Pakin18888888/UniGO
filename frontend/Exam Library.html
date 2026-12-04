@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="คลังลิงก์ข้อสอบ TGAT, TPAT และ A-Level ของ UniGO">
+  <title>คลังข้อสอบ | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/navigation.js" defer></script>
+  <script src="assets/js/exam-data.js" defer></script>
+  <script src="assets/js/exam-countdown.js" defer></script>
+  <script src="assets/js/exam-service.js" defer></script>
+  <script src="assets/js/demo-data.js" defer></script>
+  <script src="assets/js/saved-storage.js" defer></script>
+  <script src="assets/js/saved-button.js" defer></script>
+  <script src="assets/js/exam-library.js" defer></script>
+  <script src="assets/js/exam-subject-dropdown.js" defer></script>
+</head>
+<body class="exam-body">
+  <header class="topbar">
+    <a class="logo" href="Social%20Community.html">UNIGo!</a>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="exam-search" type="search" placeholder="ค้นหา" aria-label="ค้นหาในคลังข้อสอบ" autocomplete="off"></label></div>
+  </header>
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <nav class="navigation">
+      <a class="nav-link" href="Social%20Community.html"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></span>
+      <a class="nav-link active" href="Exam%20Library.html" aria-current="page"><span class="nav-icon"><img src="assets/icons/exam-active.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
+      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></span>
+    </nav>
+    <div class="menu-area">
+      <div id="settings-menu" class="settings-menu" hidden><a href="Saved%20Items.html">บันทึกไว้</a><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+    </div>
+  </aside>
+
+  <main class="exam-shell">
+    <section class="exam-page" aria-labelledby="exam-title">
+      <header class="exam-heading">
+        <h1 id="exam-title">คลังข้อสอบ</h1>
+        <p>รวมลิงก์ข้อสอบและแนวทางเตรียมสอบเข้ามหาวิทยาลัย</p>
+      </header>
+
+      <section class="exam-countdowns" aria-label="กำหนดการสอบครั้งถัดไป">
+        <article class="exam-countdown-card" data-exam-countdown="TGAT">
+          <h2>การสอบถัดไป <span>·</span> TGAT</h2>
+          <p class="exam-countdown-subject" data-countdown-subject></p>
+          <div class="exam-countdown-units" data-countdown-units>
+            <div><strong data-days>—</strong><span>วัน</span></div><div><strong data-hours>—</strong><span>ชั่วโมง</span></div><div><strong data-minutes>—</strong><span>นาที</span></div>
+          </div>
+          <p class="exam-countdown-status" data-countdown-status role="status"></p>
+        </article>
+        <article class="exam-countdown-card" data-exam-countdown="TPAT">
+          <h2>การสอบถัดไป <span>·</span> TPAT</h2>
+          <p class="exam-countdown-subject" data-countdown-subject></p>
+          <div class="exam-countdown-units" data-countdown-units>
+            <div><strong data-days>—</strong><span>วัน</span></div><div><strong data-hours>—</strong><span>ชั่วโมง</span></div><div><strong data-minutes>—</strong><span>นาที</span></div>
+          </div>
+          <p class="exam-countdown-status" data-countdown-status role="status"></p>
+        </article>
+        <article class="exam-countdown-card" data-exam-countdown="A-Level">
+          <h2>การสอบถัดไป <span>·</span> A-Level</h2>
+          <p class="exam-countdown-subject" data-countdown-subject></p>
+          <div class="exam-countdown-units" data-countdown-units>
+            <div><strong data-days>—</strong><span>วัน</span></div><div><strong data-hours>—</strong><span>ชั่วโมง</span></div><div><strong data-minutes>—</strong><span>นาที</span></div>
+          </div>
+          <p class="exam-countdown-status" data-countdown-status role="status"></p>
+        </article>
+      </section>
+
+      <div class="exam-tabs" role="tablist" aria-label="ประเภทข้อสอบ">
+        <button class="exam-tab is-selected" id="exam-tab-tgat" type="button" role="tab" aria-selected="true" aria-controls="exam-panel" tabindex="0" data-exam-tab="TGAT">TGAT</button>
+        <button class="exam-tab" id="exam-tab-tpat" type="button" role="tab" aria-selected="false" aria-controls="exam-panel" tabindex="-1" data-exam-tab="TPAT">TPAT</button>
+        <button class="exam-tab" id="exam-tab-alevel" type="button" role="tab" aria-selected="false" aria-controls="exam-panel" tabindex="-1" data-exam-tab="A-Level">A-Level</button>
+      </div>
+
+      <section class="exam-panel" id="exam-panel" role="tabpanel" aria-labelledby="exam-tab-tgat" tabindex="0">
+        <header class="exam-panel-heading">
+          <h2 id="exam-list-title">TGAT <span>·</span> ข้อสอบแยกตามปี</h2>
+          <div class="exam-subject-field" id="exam-subject-field" hidden>
+            <select id="exam-subject-select" aria-label="เลือกวิชาสอบ" hidden></select>
+            <details id="exam-subject-dropdown" class="portfolio-dropdown exam-subject-dropdown">
+              <summary aria-label="เลือกวิชาสอบ"><span>เลือกวิชาสอบ</span><span aria-hidden="true">▾</span></summary>
+              <div class="portfolio-dropdown-options" aria-label="รายวิชาสอบ"></div>
+            </details>
+          </div>
+        </header>
+        <div id="exam-records" class="exam-records" aria-live="polite"></div>
+        <p id="exam-demo-note" class="demo-note" hidden>รายการด้านล่างเป็นแนวข้อสอบตัวอย่างสำหรับทดลองหน้าเว็บ</p>
+        <p id="exam-empty" class="exam-empty" role="status"></p>
+      </section>
+      <p class="exam-source-note">กำหนดการสอบอ้างอิงจากแหล่งทางการ ตรวจวัน เวลา และสนามสอบของตนเองอีกครั้งก่อนวันสอบ</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -10,7 +10,11 @@
   <link rel="stylesheet" href="assets/css/global.css">
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
+  <script src="assets/js/demo-data.js" defer></script>
+  <script src="assets/js/saved-storage.js" defer></script>
+  <script src="assets/js/saved-button.js" defer></script>
   <script src="assets/js/portfolio-viewer.js" defer></script>
+  <script src="assets/js/portfolio-engagement.js" defer></script>
   <script src="assets/js/portfolio-feed.js" defer></script>
   <script src="assets/js/portfolio-upload.js" defer></script>
   <script src="assets/js/portfolio-dropdown.js" defer></script>
@@ -18,19 +22,19 @@
 <body class="portfolio-body">
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
-    <label class="search-box" aria-label="ค้นหา"><span aria-hidden="true">⌕</span><input type="search" placeholder="ค้นหา" aria-label="ค้นหา"></label>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="ค้นหา" aria-label="ค้นหา"></label></div>
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <nav class="navigation">
       <a class="nav-link" href="Social%20Community.html"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
       <a class="nav-link active" href="Portfolio.html" aria-current="page"><span class="nav-icon"><img src="assets/icons/portfolio-active.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></span>
-      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></span>
+      <a class="nav-link" href="Exam%20Library.html"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
       <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></span>
     </nav>
     <div class="menu-area">
-      <div id="portfolio-settings-menu" class="settings-menu" hidden><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
+      <div id="portfolio-settings-menu" class="settings-menu" hidden><a href="Saved%20Items.html">บันทึกไว้</a><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
       <button id="portfolio-menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="portfolio-settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
     </div>
   </aside>
@@ -138,9 +142,22 @@
 
   <div id="portfolio-viewer-overlay" class="portfolio-overlay portfolio-viewer-overlay" hidden>
     <section id="portfolio-viewer" class="portfolio-modal portfolio-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-viewer-title" tabindex="-1">
-      <header class="portfolio-viewer-heading"><div><h2 id="portfolio-viewer-title">รายละเอียดพอร์ต</h2><p id="portfolio-viewer-category"></p></div><button id="close-portfolio-viewer" class="portfolio-close" type="button" aria-label="ปิดรายละเอียดพอร์ต">×</button></header>
-      <p id="portfolio-viewer-caption" class="portfolio-viewer-caption" hidden></p>
+      <div class="portfolio-viewer-sidebar">
+        <div id="portfolio-viewer-author" class="portfolio-viewer-author"></div>
+        <button id="close-portfolio-viewer" class="portfolio-close" type="button" aria-label="ปิดรายละเอียดพอร์ต">×</button>
+        <p id="portfolio-viewer-caption" class="portfolio-viewer-caption" hidden></p>
+        <div class="portfolio-viewer-heading"><h2 id="portfolio-viewer-title">รายละเอียดพอร์ต</h2><p id="portfolio-viewer-category"></p></div>
+        <div class="post-actions portfolio-social-actions">
+          <button id="portfolio-like" type="button" aria-label="ถูกใจพอร์ต" aria-pressed="false"><img src="assets/icons/heart.svg" alt=""><span>0</span></button>
+          <button id="portfolio-comment" type="button" aria-label="เขียนความคิดเห็น"><img src="assets/icons/comment.svg" alt=""><span>0</span></button>
+          <button id="portfolio-share" type="button" aria-label="แชร์พอร์ต"><img src="assets/icons/share.svg" alt=""><span>0</span></button>
+        </div>
+        <div id="portfolio-comment-list" class="comments"></div>
+        <form id="portfolio-comment-form" class="comment-form"><input aria-label="ความคิดเห็นพอร์ต" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form>
+        <p id="portfolio-social-status" class="portfolio-social-status" role="status"></p>
+      </div>
       <div id="portfolio-viewer-images" class="portfolio-viewer-images"></div>
+      <nav class="portfolio-viewer-controls" aria-label="เปลี่ยนหน้าพอร์ต"><button id="portfolio-page-previous" type="button" aria-label="หน้าก่อนหน้า">‹</button><span id="portfolio-page-count" aria-live="polite"></span><button id="portfolio-page-next" type="button" aria-label="หน้าถัดไป">›</button></nav>
     </section>
   </div>
 </body>

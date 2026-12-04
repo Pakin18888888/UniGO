@@ -215,6 +215,7 @@
     try {
       const portfolio = {
         id: crypto.randomUUID(),
+        author: { ...window.UniGoPortfolio.currentUser },
         caption: document.querySelector('#portfolio-caption').value.trim(),
         cover: coverFile,
         images: imageFiles.slice(),

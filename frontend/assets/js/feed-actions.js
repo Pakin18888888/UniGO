@@ -19,6 +19,7 @@ function updateTrendingTags() {
   document.querySelector('#tags-empty').hidden = counts.size > 0;
 }
 document.addEventListener('social:post-created', updateTrendingTags);
+updateTrendingTags();
 
 // ค้นหาเฉพาะโพสต์ที่มีอยู่ในฟีด
 function filterPosts() {
@@ -50,11 +51,13 @@ feedPosts.addEventListener('click', (event) => {
   if (likeButton) {
     const liked = likeButton.getAttribute('aria-pressed') !== 'true';
     likeButton.setAttribute('aria-pressed', String(liked));
-    likeButton.textContent = `${liked ? '♥' : '♡'} ${Number(post.dataset.likes) + (liked ? 1 : 0)}`;
+    likeButton.querySelector('img').src = liked ? 'assets/icons/heart-active.svg' : 'assets/icons/heart.svg';
+    likeButton.querySelector('.like-count').textContent = Number(post.dataset.likes) + (liked ? 1 : 0);
   }
   if (event.target.closest('.comment-toggle')) {
     const comments = post.querySelector('.comments');
     comments.hidden = !comments.hidden;
+    post.querySelector('.comment-toggle img').src = comments.hidden ? 'assets/icons/comment.svg' : 'assets/icons/comment-active.svg';
   }
 });
 
@@ -66,10 +69,30 @@ feedPosts.addEventListener('submit', (event) => {
   const text = input.value.trim();
   if (!text) return;
   const post = event.target.closest('.post');
-  const comment = document.createElement('p');
-  comment.textContent = `คุณ: ${text}`;
+  // ใช้รูปโปรไฟล์เดียวกับผู้ใช้ในช่องสร้างโพสต์ และแสดงเวลาที่ส่ง
+  const comment = document.createElement('div');
+  comment.className = 'comment-item';
+  const avatar = document.querySelector('.compose .avatar-user').cloneNode(true);
+  avatar.classList.add('comment-avatar');
+  avatar.setAttribute('aria-hidden', 'true');
+  const body = document.createElement('div');
+  body.className = 'comment-body';
+  const heading = document.createElement('div');
+  heading.className = 'comment-heading';
+  const name = document.createElement('strong');
+  name.textContent = 'คุณ';
+  const time = document.createElement('time');
+  const now = new Date();
+  time.dateTime = now.toISOString();
+  time.textContent = 'เมื่อสักครู่';
+  time.title = now.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+  const message = document.createElement('p');
+  message.textContent = text;
+  heading.append(name, time);
+  body.append(heading, message);
+  comment.append(avatar, body);
   post.querySelector('.comment-list').append(comment);
   post.dataset.comments = Number(post.dataset.comments) + 1;
-  post.querySelector('.comment-toggle').textContent = `◌ ${post.dataset.comments}`;
+  post.querySelector('.comment-count').textContent = post.dataset.comments;
   input.value = '';
 });

@@ -8,32 +8,35 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/chat-demo.js" defer></script>
   <script src="assets/js/chat-service.js" defer></script>
   <script src="assets/js/chat-messages.js" defer></script>
   <script src="assets/js/chat-list.js" defer></script>
   <script src="assets/js/chat-add.js" defer></script>
+  <script src="assets/js/chat-group.js" defer></script>
 </head>
 <body class="chat-body">
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
-    <label class="search-box" aria-label="ค้นหา"><span aria-hidden="true">⌕</span><input type="search" placeholder="ค้นหา" aria-label="ค้นหา"></label>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="ค้นหา" aria-label="ค้นหา"></label></div>
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <nav class="navigation">
       <a class="nav-link" href="Social%20Community.html"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
       <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></span>
-      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></span>
+      <a class="nav-link" href="Exam%20Library.html"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
       <a class="nav-link active" href="Live%20Chat.html" aria-current="page"><span class="nav-icon"><img src="assets/icons/chat-figma.png" alt=""></span><span class="nav-label">แชท</span></a>
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></span>
     </nav>
     <div class="menu-area">
-      <div id="chat-settings-menu" class="settings-menu" hidden><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
+      <div id="chat-settings-menu" class="settings-menu" hidden><a href="Saved%20Items.html">บันทึกไว้</a><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
       <button id="chat-menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="chat-settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
     </div>
   </aside>
 
   <main class="chat-shell">
+    <p id="chat-demo-note" class="demo-note" hidden>แชทตัวอย่างสำหรับทดลองใช้งาน · ข้อความที่ส่งจะอยู่เฉพาะหน้านี้และหายเมื่อรีเฟรช</p>
     <section id="chat-workspace" class="chat-workspace" aria-label="แชท">
       <aside id="chat-list-pane" class="chat-list-pane" aria-label="รายการแชท">
         <header class="chat-list-heading">
@@ -58,8 +61,13 @@
         </div>
         <header id="chat-room-header" class="chat-room-header" hidden>
           <button id="chat-back-to-list" class="chat-back-to-list" type="button" aria-label="กลับไปยังรายการแชท">‹ <span>กลับ</span></button>
-          <span id="chat-room-avatar" class="chat-avatar chat-room-avatar" aria-hidden="true"></span>
+          <button id="chat-room-avatar" class="chat-avatar chat-room-avatar" type="button" aria-label="เปลี่ยนรูปกลุ่ม" disabled></button>
           <div class="chat-room-heading-copy"><h2 id="chat-room-name" tabindex="-1"></h2><p id="chat-room-details"></p></div>
+          <div id="chat-group-menu-area" class="chat-group-menu-area" hidden>
+            <button id="chat-group-menu-toggle" type="button" aria-label="ตัวเลือกกลุ่ม" aria-expanded="false">•••</button>
+            <div id="chat-group-menu" class="chat-group-menu" hidden><button id="chat-group-members" type="button">สมาชิกกลุ่ม</button><button id="chat-group-leave" type="button">ออกจากกลุ่ม</button></div>
+          </div>
+          <input id="chat-group-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
         </header>
         <div id="chat-room-content" class="chat-room-content" hidden>
           <p id="chat-messages-status" class="chat-messages-status" role="status" hidden></p>
@@ -88,6 +96,7 @@
       </div>
     </section>
   </div>
+  <dialog id="chat-group-dialog" class="chat-group-dialog" aria-labelledby="chat-group-dialog-title"><button id="chat-group-dialog-close" class="chat-add-close" type="button" aria-label="ปิด">×</button><h2 id="chat-group-dialog-title"></h2><div id="chat-group-dialog-body"></div><p id="chat-group-status" role="status"></p></dialog>
 </body>
 </html>
 

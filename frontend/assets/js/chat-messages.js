@@ -126,6 +126,7 @@
     roomContent.hidden = false;
     composer.hidden = true;
     renderHeader(chat);
+    document.dispatchEvent(new CustomEvent('chat:opened', { detail: chat }));
     messageInput.value = state.drafts.get(chat.id) || '';
     setComposerEnabled(false);
     setStatus('กำลังโหลดข้อความ…', false);
@@ -213,5 +214,19 @@
     composer.requestSubmit();
   });
 
-  namespace.messages = { openChat };
+  function closeChat() {
+    ++state.requestId;
+    stopSubscription();
+    state.chat = null;
+    roomEmpty.hidden = false;
+    roomHeader.hidden = true;
+    roomContent.hidden = true;
+    messageList.replaceChildren();
+    messageInput.value = '';
+    document.querySelector('#chat-workspace').classList.remove('has-open-room');
+  }
+  function updateChat(chat) {
+    if (state.chat && state.chat.id === chat.id) { state.chat = chat; renderHeader(chat); }
+  }
+  namespace.messages = { openChat, closeChat, updateChat };
 }());

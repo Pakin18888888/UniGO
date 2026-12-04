@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>รายการที่บันทึก | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/navigation.js" defer></script>
+  <script src="assets/js/saved-storage.js" defer></script>
+  <script src="assets/js/saved-page.js" defer></script>
+</head>
+<body class="saved-body">
+  <header class="topbar">
+    <a class="logo" href="Social%20Community.html">UNIGo!</a>
+    <div class="topbar-actions">
+      <label class="search-box"><span aria-hidden="true">⌕</span><input id="saved-search" type="search" placeholder="ค้นหา" aria-label="ค้นหารายการที่บันทึก"></label>
+    </div>
+  </header>
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <nav class="navigation">
+      <a class="nav-link" href="Social%20Community.html"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></span>
+      <a class="nav-link" href="Exam%20Library.html"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
+      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></span>
+    </nav>
+    <div class="menu-area">
+      <div id="settings-menu" class="settings-menu" hidden><a href="Saved%20Items.html" aria-current="page">บันทึกไว้</a><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+    </div>
+  </aside>
+  <main class="saved-shell">
+    <header class="saved-heading">
+      <h1>รายการที่บันทึก</h1>
+      <p>โพสต์ พอร์ตโฟลิโอ และข้อสอบที่คุณเก็บไว้อ่านทีหลัง</p>
+    </header>
+    <nav class="saved-filters" aria-label="ประเภทที่บันทึก">
+      <button class="is-selected" type="button" data-saved-filter="all" aria-pressed="true">ทั้งหมด</button>
+      <button type="button" data-saved-filter="post" aria-pressed="false">โพสต์</button>
+      <button type="button" data-saved-filter="portfolio" aria-pressed="false">พอร์ตโฟลิโอ</button>
+      <button type="button" data-saved-filter="exam" aria-pressed="false">ข้อสอบ</button>
+    </nav>
+    <section class="saved-panel" aria-label="รายการที่บันทึก">
+      <div id="saved-list" class="saved-list" aria-live="polite"></div>
+      <p id="saved-empty" class="saved-empty" role="status">กำลังโหลดรายการที่บันทึก...</p>
+    </section>
+    <p class="saved-note">ข้อมูลที่บันทึกอยู่ในเบราว์เซอร์เครื่องนี้</p>
+  </main>
+</body>
+</html>

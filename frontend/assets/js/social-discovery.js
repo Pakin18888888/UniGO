@@ -11,7 +11,11 @@ async function showPopularUniversities() {
         counts.set(portfolio.universityId, (counts.get(portfolio.universityId) || 0) + 1);
       }
     });
-    const ranked = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    // ถ้ายังไม่มีพอร์ตจริง ให้แสดงสามอันดับตัวอย่างเพื่อดูสีและเลเอาต์
+    const isDemo = counts.size === 0;
+    const ranked = isDemo
+      ? window.UniGoDemo.universityRanking.slice(0, 3).map((item) => [item.universityId, item.count])
+      : [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3);
     list.replaceChildren();
     ranked.forEach(([id, count], index) => {
       const row = document.createElement('li');
@@ -24,7 +28,8 @@ async function showPopularUniversities() {
       row.append(rank, name, total);
       list.append(row);
     });
-    empty.hidden = ranked.length > 0;
+    empty.textContent = isDemo ? 'อันดับตัวอย่างสำหรับทดลองหน้าเว็บ' : 'ยังไม่มีพอร์ตที่แชร์';
+    empty.hidden = !isDemo && ranked.length > 0;
   } catch {
     empty.textContent = 'ยังอ่านข้อมูลพอร์ตไม่ได้';
   }

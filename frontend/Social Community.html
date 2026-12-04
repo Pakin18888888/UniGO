@@ -11,27 +11,33 @@
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
+  <script src="assets/js/demo-data.js" defer></script>
+  <script src="assets/js/saved-storage.js" defer></script>
+  <script src="assets/js/saved-button.js" defer></script>
   <script src="assets/js/posts.js" defer></script>
   <script src="assets/js/gif-search.js" defer></script>
   <script src="assets/js/feed-actions.js" defer></script>
+  <script src="assets/js/post-detail.js" defer></script>
+  <script src="assets/js/post-share.js" defer></script>
+  <script src="assets/js/post-report.js" defer></script>
   <script src="assets/js/social-discovery.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
-    <label class="search-box"><span aria-hidden="true">⌕</span><input id="feed-search" type="search" placeholder="ค้นหา" aria-label="ค้นหาโพสต์"></label>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="feed-search" type="search" placeholder="ค้นหา" aria-label="ค้นหาโพสต์"></label></div>
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <nav class="navigation">
       <a class="nav-link active" href="Social%20Community.html" aria-current="page"><span class="nav-icon"><img src="assets/icons/home.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
       <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></span>
-      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></span>
+      <a class="nav-link" href="Exam%20Library.html"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
       <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
-      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small"></span><span class="nav-label">โปรไฟล์</span></span>
+      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></span>
     </nav>
     <div class="menu-area">
-      <div id="settings-menu" class="settings-menu" hidden><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
+      <div id="settings-menu" class="settings-menu" hidden><a href="Saved%20Items.html">บันทึกไว้</a><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
       <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
     </div>
   </aside>
@@ -53,11 +59,30 @@
       <button id="close-composer" class="close-button" type="button" aria-label="ปิด">×</button>
       <div class="composer-content"><span class="avatar avatar-user" aria-hidden="true"></span><div class="composer-body">
         <label class="visually-hidden" for="post-text">ข้อความโพสต์</label><textarea id="post-text" placeholder="คุณอยากแบ่งปันอะไร?"></textarea>
-        <div id="attachment-preview" class="attachment-preview" hidden><img id="preview-image" alt="ตัวอย่างรูปที่แนบ"><button id="remove-attachment" type="button" aria-label="ลบรูปที่แนบ">×</button></div>
-        <div class="composer-actions"><div class="attachment-buttons"><label class="attachment-button" for="image-input" title="เพิ่มรูปภาพ"><img src="assets/icons/image.svg" alt=""><span class="visually-hidden">เพิ่มรูปภาพ</span></label><input id="image-input" type="file" accept="image/*" hidden><button id="open-gif" class="gif-button" type="button">GIF</button></div><button id="submit-post" class="primary-button" type="button">โพสต์</button></div>
+        <div id="attachment-preview" class="attachment-preview" hidden></div>
+        <div class="composer-actions"><div class="attachment-buttons"><label class="attachment-button" for="image-input" title="เพิ่มรูปภาพ"><img src="assets/icons/image.svg" alt=""><span class="visually-hidden">เพิ่มรูปภาพ</span></label><input id="image-input" type="file" accept="image/*" multiple hidden><button id="open-gif" class="gif-button" type="button">GIF</button></div><button id="submit-post" class="primary-button" type="button">โพสต์</button></div>
         <div id="gif-panel" class="gif-panel" hidden><label for="gif-query">ค้นหา GIF</label><div class="gif-search-row"><input id="gif-query" type="search" placeholder="ค้นหา GIF"><button id="search-gif" class="primary-button" type="button">ค้นหา</button></div><p id="gif-status" role="status">ค้นหา GIF จาก Tenor</p><div id="gif-results" class="gif-results"></div></div>
         <p id="post-error" class="error-message" role="alert" hidden>กรุณาเขียนข้อความหรือเพิ่มรูปภาพก่อนโพสต์</p>
       </div></div>
+    </section>
+  </div>
+  <div id="report-overlay" class="overlay" hidden>
+    <section class="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <button id="close-report" class="close-button" type="button" aria-label="ปิด">×</button>
+      <h2 id="report-title">รายงานปัญหาโพสต์</h2>
+      <p>เลือกเหตุผลที่ต้องการแจ้ง</p>
+      <form id="report-form">
+        <label class="report-choice"><input type="radio" name="reason" value="สแปมหรือโฆษณา" required> สแปมหรือโฆษณา</label>
+        <label class="report-choice"><input type="radio" name="reason" value="คุกคามหรือกลั่นแกล้ง"> คุกคามหรือกลั่นแกล้ง</label>
+        <label class="report-choice"><input type="radio" name="reason" value="เนื้อหาไม่เหมาะสม"> เนื้อหาไม่เหมาะสม</label>
+        <label class="report-choice"><input type="radio" name="reason" value="ข้อมูลผิดหรือชวนให้เข้าใจผิด"> ข้อมูลผิดหรือชวนให้เข้าใจผิด</label>
+        <label class="report-choice"><input type="radio" name="reason" value="อื่น ๆ"> อื่น ๆ</label>
+        <label for="report-detail">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
+        <textarea id="report-detail" name="detail" rows="3" maxlength="500" placeholder="อธิบายปัญหาเพิ่มเติม"></textarea>
+        <p class="report-note">ตอนนี้บันทึกคำรายงานไว้ในเบราว์เซอร์ ยังไม่ได้ส่งถึงทีมงาน</p>
+        <button class="primary-button" type="submit">บันทึกคำรายงาน</button>
+      </form>
+      <p id="report-status" role="status" hidden></p>
     </section>
   </div>
 </body>

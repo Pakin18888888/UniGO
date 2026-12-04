@@ -19,6 +19,9 @@
    * getMessages -> [{ id, chatId, senderId, senderName?, text, createdAt }]
    * sendMessage -> { confirmed: true, message? } only after server acknowledgement; reject or return confirmed:false on failure
    * subscribeToChat (optional) -> subscribe to this chat id and return an unsubscribe function
+   * getGroupMembers -> [{ id, displayName, role, avatarUrl? }]
+   * updateGroup -> updated chat; changes may contain displayName or avatarUrl (data URL)
+   * leaveGroup -> { confirmed: true } after the current user leaves successfully
    */
 
   function serviceError(code, message) {
@@ -28,7 +31,7 @@
   }
 
   function adapter() {
-    return window.UniGoChatBackend || null;
+    return window.UniGoChatBackend || window.UniGoChatDemo || null;
   }
 
   // ตรวจว่าระบบบัญชี เพื่อน ห้อง และข้อความพร้อมก่อนเปิดความสามารถแชท
@@ -53,6 +56,9 @@
 
   const service = {
     isReady,
+    getGroupMembers(chatId) { return callBackend('getGroupMembers', { chatId }); },
+    updateGroup(chatId, changes) { return callBackend('updateGroup', { chatId, changes }); },
+    leaveGroup(chatId) { return callBackend('leaveGroup', { chatId }); },
     getCurrentUser() {
       return callBackend('getCurrentUser', {});
     },

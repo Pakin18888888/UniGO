@@ -1,4 +1,4 @@
-// วาดอันดับ ตัวกรอง และการ์ดจากข้อมูลพอร์ตจริงที่อ่านได้จาก IndexedDB
+// วาดอันดับ ตัวกรอง และการ์ดพอร์ต โดยแยกพอร์ตเดโมจากพอร์ตที่ผู้ใช้แชร์
 (function () {
   const options = window.UniGoPortfolio.options;
   const cards = document.querySelector('#portfolio-cards');
@@ -32,7 +32,8 @@
   function renderPopular() {
     popular.replaceChildren();
     const counts = new Map();
-    portfolios.forEach((portfolio) => counts.set(portfolio.universityId, (counts.get(portfolio.universityId) || 0) + 1));
+    portfolios.forEach((portfolio) =>
+      counts.set(portfolio.universityId, (counts.get(portfolio.universityId) || 0) + 1));
     const ranked = Array.from(counts, ([id, count]) => ({ university: options.universities.find((item) => item.id === id), count }))
       .filter((entry) => entry.university)
       .sort((a, b) => b.count - a.count || a.university.name.localeCompare(b.university.name, 'th'))
@@ -43,6 +44,12 @@
       message.textContent = 'อันดับจะแสดงเมื่อมีการแชร์พอร์ต';
       popular.append(message);
       return;
+    }
+    if (portfolios.every((portfolio) => portfolio.demo)) {
+      const note = document.createElement('p');
+      note.className = 'popular-demo-note';
+      note.textContent = 'อันดับตัวอย่างสำหรับทดลองหน้าเว็บ';
+      popular.append(note);
     }
     const first = ranked[0];
     const lead = document.createElement('article');
@@ -107,15 +114,36 @@
       const universityName = document.createElement('span');
       universityName.textContent = university.name;
       details.append(facultyName, universityName);
-      if (portfolio.author && typeof portfolio.author.displayName === 'string' && portfolio.author.displayName.trim()) {
-        const author = document.createElement('span');
-        author.className = 'portfolio-card-author';
-        author.textContent = portfolio.author.displayName;
-        details.append(author);
+      const authorInfo = portfolio.author || { displayName: 'คุณ' };
+      const authorLine = document.createElement('span');
+      authorLine.className = 'portfolio-card-author';
+      const authorName = document.createElement('b');
+      authorName.textContent = authorInfo.displayName || 'คุณ';
+      authorLine.append(authorName);
+      if (authorInfo.role) {
+        const role = document.createElement('span');
+        role.className = 'portfolio-author-role';
+        role.textContent = ` · ${authorInfo.role}`;
+        authorLine.append(role);
+      }
+      details.prepend(authorLine);
+      if (portfolio.demo) {
+        const badge = document.createElement('span');
+        badge.className = 'demo-badge';
+        badge.textContent = 'ตัวอย่าง';
+        details.append(badge);
       }
       card.append(cover, details);
       card.addEventListener('click', () => window.UniGoPortfolio.viewer.open(portfolio, card));
-      cards.append(card);
+      const wrapper = document.createElement('div');
+      wrapper.className = 'portfolio-card-wrap';
+      wrapper.append(card, window.createSavedButton({
+        type: 'portfolio', id: portfolio.id,
+        title: `พอร์ต ${faculty.name} · ${university.name}`,
+        detail: portfolio.caption || '', image: portfolio.cover,
+        demo: Boolean(portfolio.demo), iconOnly: true
+      }));
+      cards.append(wrapper);
     });
     empty.hidden = cards.childElementCount > 0;
   }
@@ -127,6 +155,7 @@
 
   // เพิ่มการ์ดหลัง transaction สำเร็จ และคงลำดับจากวันที่แชร์ใหม่ไปเก่า
   function addPortfolio(portfolio) {
+    portfolios = portfolios.filter((item) => !item.demo);
     portfolios.push(portfolio);
     portfolios.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
     loadError.hidden = true;
@@ -163,8 +192,13 @@
 
   window.UniGoPortfolio.feed = { addPortfolio };
   window.UniGoPortfolio.storage.getAll().then((items) => {
-    portfolios = items.filter((item) => item && typeof item.createdAt === 'string')
+    portfolios = items.length ? items.filter((item) => item && typeof item.createdAt === 'string') : window.UniGoDemo.portfolios();
+    portfolios = portfolios
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
     render();
-  }).catch(() => { loadError.hidden = false; });
+  }).catch(() => {
+    portfolios = window.UniGoDemo.portfolios();
+    loadError.hidden = false;
+    render();
+  });
 }());

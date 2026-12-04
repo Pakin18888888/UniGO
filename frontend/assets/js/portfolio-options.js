@@ -1,6 +1,8 @@
 // เก็บตัวเลือกและเส้นทางตรากลาง เพื่อให้ตัวกรองกับฟอร์มใช้ข้อมูลชุดเดียวกัน
 (function () {
   window.UniGoPortfolio = window.UniGoPortfolio || {};
+  // เปลี่ยนเป็นข้อมูลผู้ใช้ที่เข้าสู่ระบบเมื่อเชื่อม Backend
+  window.UniGoPortfolio.currentUser = { displayName: 'คุณ', role: '' };
   // เติมตัวเลือกจากข้อมูลกลางให้ dropdown ของทั้งฟีดและฟอร์มแชร์
   window.UniGoPortfolio.fillSelect = function (select, items, placeholder) {
     select.replaceChildren(new Option(placeholder, ''));

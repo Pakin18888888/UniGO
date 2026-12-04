@@ -2,15 +2,24 @@ const postsContainer = document.querySelector('#posts');
 const overlay = document.querySelector('#composer-overlay');
 const postText = document.querySelector('#post-text');
 const imageInput = document.querySelector('#image-input');
-let selectedImage = '';
+let selectedImages = [];
+let readingImages = false;
 
 // สร้างการ์ดโพสต์ด้วย textContent เพื่อแสดงข้อความโดยไม่ตีความเป็น HTML
 function createPost(post) {
   const article = document.createElement('article');
   article.className = 'post card';
-  article.innerHTML = '<div class="post-header"><span class="avatar avatar-user"></span><span class="post-author"></span><span class="post-time"></span></div><p class="post-content"></p><div class="tags"></div><div class="post-actions"><button class="like-button" type="button" aria-pressed="false"></button><button class="comment-toggle" type="button"></button></div><div class="comments" hidden><div class="comment-list"></div><form class="comment-form"><input aria-label="เขียนความคิดเห็น" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form></div>';
+  article.dataset.id = post.id;
+  article.innerHTML = '<div class="post-header"><span class="avatar avatar-user"></span><span class="post-author"></span><span class="post-time"></span><div class="post-more"><button class="post-more-button" type="button" aria-label="ตัวเลือกโพสต์" aria-expanded="false">•••</button><div class="post-more-menu" hidden><button class="post-report-button" type="button">รายงานปัญหา</button></div></div></div><p class="post-content"></p><div class="tags"></div><div class="post-actions"><button class="like-button" type="button" aria-label="ถูกใจโพสต์" aria-pressed="false"><img src="assets/icons/heart.svg" alt=""><span class="like-count"></span></button><button class="comment-toggle" type="button" aria-label="ดูความคิดเห็น"><img src="assets/icons/comment.svg" alt=""><span class="comment-count"></span></button><button class="share-button" type="button" aria-label="แชร์โพสต์"><img src="assets/icons/share.svg" alt=""><span class="share-count"></span></button></div><div class="comments" hidden><div class="comment-list"></div><form class="comment-form"><input aria-label="เขียนความคิดเห็น" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form></div>';
   article.querySelector('.post-author').textContent = post.name;
   article.querySelector('.post-time').textContent = post.time;
+  if (post.demo) {
+    article.querySelector('.avatar').classList.remove('avatar-user');
+    const badge = document.createElement('span');
+    badge.className = 'demo-badge';
+    badge.textContent = 'ตัวอย่าง';
+    article.querySelector('.post-more').before(badge);
+  }
   const content = article.querySelector('.post-content');
   const lines = post.text.split('\n');
   content.textContent = lines[0];
@@ -20,21 +29,54 @@ function createPost(post) {
     description.textContent = lines.slice(1).join('\n');
     content.append(document.createElement('br'), description);
   }
-  article.querySelector('.like-button').textContent = `♡ ${post.likes}`;
-  article.querySelector('.comment-toggle').textContent = `◌ ${post.comments}`;
+  article.querySelector('.like-count').textContent = post.likes;
+  article.querySelector('.comment-count').textContent = post.comments;
+  article.querySelector('.share-count').textContent = post.shares || 0;
   article.dataset.likes = post.likes;
   article.dataset.comments = post.comments;
-  if (post.image) {
-    const image = document.createElement('img');
-    image.className = 'post-media'; image.src = post.image; image.alt = 'รูปภาพในโพสต์';
-    article.querySelector('.post-content').after(image);
+  article.dataset.shares = post.shares || 0;
+  article.dataset.shareText = post.text;
+  const images = post.images || (post.image ? [post.image] : []);
+  if (images.length) {
+    article.classList.add('post-with-images');
+    const grid = document.createElement('div');
+    grid.className = `post-image-grid image-count-${Math.min(images.length, 4)}`;
+    images.slice(0, 4).forEach((url, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'post-image';
+      button.setAttribute('aria-label', `ดูรูปภาพที่ ${index + 1} จาก ${images.length} รูป`);
+      const image = document.createElement('img');
+      image.src = url;
+      image.alt = '';
+      button.append(image);
+      if (index === 3 && images.length > 4) {
+        const extra = document.createElement('span');
+        extra.className = 'post-image-extra';
+        extra.textContent = `+${images.length - 4}`;
+        button.append(extra);
+      }
+      button.addEventListener('click', () => {
+        button.dispatchEvent(new CustomEvent('post:open-image', { bubbles: true, detail: { images, index } }));
+      });
+      grid.append(button);
+    });
+    content.after(grid);
   }
   post.tags.forEach((tag) => {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'tag'; button.textContent = `#${tag}`;
     article.querySelector('.tags').append(button);
   });
+  article.querySelector('.post-actions').append(window.createSavedButton({
+    type: 'post', id: post.id, title: post.text.slice(0, 80),
+    detail: post.text, image: images[0] || null, demo: Boolean(post.demo), iconOnly: true
+  }));
   return article;
 }
+
+// แสดงโพสต์เดโมที่แยกจากโพสต์ที่ผู้ใช้กดเผยแพร่
+window.UniGoDemo.posts.forEach((post) => postsContainer.append(createPost(post)));
+document.querySelector('#posts-empty').hidden = postsContainer.childElementCount > 0;
 
 // เปิดหน้าต่างสร้างโพสต์และคืนโฟกัสเมื่อปิด
 function closeComposer() { overlay.hidden = true; document.querySelector('#open-composer').focus(); }
@@ -43,31 +85,65 @@ document.querySelector('#close-composer').addEventListener('click', closeCompose
 overlay.addEventListener('click', (event) => { if (event.target === overlay) closeComposer(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !overlay.hidden) closeComposer(); });
 
-// แสดงตัวอย่างรูปภาพหรือ GIF ที่เลือกไว้ก่อนโพสต์
-function selectAttachment(url) {
-  selectedImage = url;
-  document.querySelector('#preview-image').src = url;
-  document.querySelector('#attachment-preview').hidden = false;
+// แสดงภาพตัวอย่างและให้ลบภาพที่ไม่ต้องการได้ทีละภาพ
+function renderAttachments() {
+  const preview = document.querySelector('#attachment-preview');
+  preview.replaceChildren();
+  selectedImages.forEach((url, index) => {
+    const item = document.createElement('div');
+    item.className = 'attachment-item';
+    const image = document.createElement('img');
+    image.src = url;
+    image.alt = `รูปที่แนบ ${index + 1}`;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `ลบรูปที่ ${index + 1}`);
+    remove.addEventListener('click', () => { selectedImages.splice(index, 1); renderAttachments(); });
+    item.append(image, remove);
+    preview.append(item);
+  });
+  preview.hidden = selectedImages.length === 0;
 }
-document.querySelector('#remove-attachment').addEventListener('click', () => { selectedImage = ''; imageInput.value = ''; document.querySelector('#attachment-preview').hidden = true; });
-imageInput.addEventListener('change', () => {
-  const file = imageInput.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => selectAttachment(reader.result);
-  reader.readAsDataURL(file);
+function selectAttachment(url) {
+  selectedImages.push(url);
+  renderAttachments();
+}
+imageInput.addEventListener('change', async () => {
+  const files = [...imageInput.files];
+  if (!files.length || readingImages) return;
+  readingImages = true;
+  document.querySelector('#submit-post').disabled = true;
+  try {
+    const images = await Promise.all(files.map((file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    })));
+    selectedImages.push(...images);
+    renderAttachments();
+  } catch {
+    const error = document.querySelector('#post-error');
+    error.textContent = 'อ่านรูปภาพไม่ได้ กรุณาลองเลือกใหม่';
+    error.hidden = false;
+  } finally {
+    readingImages = false;
+    imageInput.value = '';
+    document.querySelector('#submit-post').disabled = false;
+  }
 });
 
 // เพิ่มโพสต์ใหม่ไว้บนสุดและดึง hashtag จากข้อความเป็นป้ายใต้โพสต์
 document.querySelector('#submit-post').addEventListener('click', () => {
   const text = postText.value.trim();
-  if (!text && !selectedImage) { document.querySelector('#post-error').hidden = false; return; }
+  if (!text && !selectedImages.length) { document.querySelector('#post-error').textContent = 'กรุณาเขียนข้อความหรือเพิ่มรูปภาพก่อนโพสต์'; document.querySelector('#post-error').hidden = false; return; }
   const tags = [...new Set((text.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).map((tag) => tag.slice(1)))];
-  postsContainer.prepend(createPost({ name: 'คุณ', time: 'เมื่อสักครู่', text, tags, likes: 0, comments: 0, image: selectedImage }));
+  postsContainer.prepend(createPost({ id: crypto.randomUUID(), name: 'คุณ', time: 'เมื่อสักครู่', text, tags, likes: 0, comments: 0, images: [...selectedImages] }));
   document.querySelector('#posts-empty').hidden = true;
   document.dispatchEvent(new Event('social:post-created'));
-  postText.value = ''; selectedImage = ''; imageInput.value = '';
-  document.querySelector('#attachment-preview').hidden = true;
+  postText.value = ''; selectedImages = []; imageInput.value = '';
+  renderAttachments();
   document.querySelector('#gif-panel').hidden = true;
   document.querySelector('#post-error').hidden = true;
   document.querySelector('#feed-search').value = '';

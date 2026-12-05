@@ -1,8 +1,12 @@
 'use strict';
 
 const { validatePostId } = require('../validators/post.validator');
-const { validateReportBody } = require('../validators/report.validator');
+const {
+    validateReportBody,
+    validateMyReportsQuery
+} = require('../validators/report.validator');
 const { createPostReport } = require('../services/report.service');
+const { getMyReports } = require('../services/report-list.service');
 
 async function create(req, res) {
     const postId = req.params.postId;
@@ -54,4 +58,22 @@ async function create(req, res) {
     }
 }
 
-module.exports = { create };
+async function listMine(req, res) {
+    const validation = validateMyReportsQuery(req.query);
+    if (!validation.valid) {
+        return res.status(400).json({ success: false, message: validation.message });
+    }
+    try {
+        const data = await getMyReports(req.authUser.id, validation.data);
+        return res.status(200).json({
+            success: true,
+            message: 'Your reports retrieved successfully.',
+            data
+        });
+    } catch (error) {
+        console.error('Get my reports failed:', error.code || error.message);
+        return res.status(500).json({ success: false, message: 'Internal server error.' });
+    }
+}
+
+module.exports = { create, listMine };

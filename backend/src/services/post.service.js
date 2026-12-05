@@ -14,6 +14,7 @@ const MEDIA_URL_PREFIX = '/uploads/posts/';
 const {
     encodeFeedCursor
 } = require('../validators/post.validator');
+const { escapeLikePattern } = require('../validators/search.validator');
 
 const {
     preparePostImage,
@@ -492,7 +493,9 @@ async function getFeed(options, viewerId = null) {
     const {
         limit,
         cursor,
-        hashtag
+        hashtag,
+        keyword = null,
+        authorId = null
     } = options;
 
     const currentViewerId =
@@ -525,6 +528,16 @@ async function getFeed(options, viewerId = null) {
         `);
 
         params.push(hashtag);
+    }
+
+    if (keyword !== null) {
+        conditions.push("p.content LIKE ? ESCAPE '!'");
+        params.push(`%${escapeLikePattern(keyword)}%`);
+    }
+
+    if (authorId !== null) {
+        conditions.push('p.user_id = ?');
+        params.push(String(authorId));
     }
 
     // Stable cursor pagination.
@@ -768,7 +781,7 @@ async function getFeed(options, viewerId = null) {
             posts[posts.length - 1];
 
         const nextCursor = hasMore
-            ? encodeFeedCursor(lastPost, hashtag)
+            ? encodeFeedCursor(lastPost, hashtag, keyword, authorId)
             : null;
 
         await connection.commit();

@@ -8,6 +8,7 @@ const REPORT_REASONS = new Set([
     'other'
 ]);
 const MAX_DESCRIPTION_LENGTH = 1000;
+const { validateFollowListQuery } = require('./follow.validator');
 
 function validateReportBody(body) {
     const fail = (status, message) => ({
@@ -45,8 +46,19 @@ function validateReportBody(body) {
     };
 }
 
+function validateMyReportsQuery(query = {}) {
+    if (!query || typeof query !== 'object' || Array.isArray(query)) {
+        return { valid: false, status: 400, message: 'Invalid query parameters.' };
+    }
+    if (Object.keys(query).some(key => !['limit', 'cursor'].includes(key))) {
+        return { valid: false, status: 400, message: 'Invalid query parameters.' };
+    }
+    return validateFollowListQuery(query);
+}
+
 module.exports = {
     REPORT_REASONS,
     MAX_DESCRIPTION_LENGTH,
-    validateReportBody
+    validateReportBody,
+    validateMyReportsQuery
 };

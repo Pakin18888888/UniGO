@@ -900,9 +900,12 @@ Peak should:
 - limit: optional, default 20, maximum 50
 - cursor: optional pagination cursor
 - hashtag: optional normalized hashtag filter
+- authorId: optional active author BIGINT UNSIGNED ID
+- q: optional keyword; trim and NFC normalize, 1–100 Unicode code points
 
 Example:
 GET /api/v1/posts?limit=20
+GET /api/v1/posts?q=campus&hashtag=portfolio&limit=20
 
 #### Success Response: 200 OK
 
@@ -945,6 +948,10 @@ GET /api/v1/posts?limit=20
 - Generate nextCursor on the server.
 - Treat cursor as opaque to the frontend.
 - Validate limit and cursor.
+- q searches post content using a case-insensitive substring match; Thai and English are supported.
+- Escape `%`, `_` and the escape character in q so they are treated literally.
+- When q, hashtag and authorId are combined, return posts satisfying all supplied filters.
+- Cursor tokens are bound to all active filters.
 - Use parameterized SQL queries.
 - Avoid N+1 database queries.
 - isLikedByMe is null for unauthenticated visitors.
@@ -2478,6 +2485,21 @@ Example frontend flow:
 - Final hashtag length policy
 - Final API approval
 
+### 13.10 Search Users (Extension)
+
+- Method: GET
+- Path: /api/v1/users/search
+- Authentication Required: No
+- Query parameters: q (required, 1–100 Unicode code points after trimming), limit (optional, default 20, max 50), cursor (optional opaque cursor).
+- Search username and public profile display_name using a case-insensitive substring match. Thai and English are supported; `%`, `_` and the escape character are literal.
+- Return only active users and fields id (string), username, displayName and avatarUrl. Do not search or expose firstName, lastName, email or private profile data.
+- Sort by username ASC, id ASC and use stable cursor pagination. Return { users, nextCursor, hasMore } in data.
+- 200: success; 400: invalid/missing query, limit or cursor; 429: rate limited; 500: internal error.
+
+### 13.11 Posts Keyword Search (Extension)
+
+GET /api/v1/posts accepts optional q (1–100 Unicode code points after trimming), and supports authorId as an optional BIGINT UNSIGNED filter. It uses the existing Feed response and cursor pagination. q searches post content by case-insensitive literal substring. q, hashtag and authorId combine with AND; cursor is bound to all filters. Existing visibility rules and Guest/authenticated isLikedByMe behavior remain unchanged.
+
 ---
 
 ## 14. Social Feed - Post Reports API
@@ -2629,6 +2651,8 @@ GET /api/v1/reports/me?limit=20
 - 400: Invalid query parameters
 - 401: Unauthenticated
 - 500: Internal server error
+
+The endpoint returns only id, postId, reason, description, status and createdAt for reports owned by the session user. Report status is informational and cannot be changed through this endpoint. Require an active account and current session_version.
 
 ---
 

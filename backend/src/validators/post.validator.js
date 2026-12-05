@@ -118,11 +118,13 @@ function validatePostId(value) {
     return BigInt(value) <= max;
 }
 
-function encodeFeedCursor(post, hashtag = null) {
+function encodeFeedCursor(post, hashtag = null, keyword = null, authorId = null) {
     const payload = {
         createdAt: post.createdAt,
         id: post.id,
-        hashtag
+        hashtag,
+        query: keyword,
+        authorId
     };
 
     return Buffer
@@ -130,7 +132,7 @@ function encodeFeedCursor(post, hashtag = null) {
         .toString('base64url');
 }
 
-function decodeFeedCursor(value, hashtag) {
+function decodeFeedCursor(value, hashtag, keyword = null, authorId = null) {
     if (
         typeof value !== 'string' ||
         value.length > 1024 ||
@@ -159,6 +161,8 @@ function decodeFeedCursor(value, hashtag) {
             Array.isArray(decoded) ||
             !validatePostId(decoded.id) ||
             decoded.hashtag !== hashtag ||
+            (decoded.query ?? null) !== keyword ||
+            (decoded.authorId ?? null) !== authorId ||
             typeof decoded.createdAt !== 'string' ||
             !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
                 .test(decoded.createdAt)
@@ -196,6 +200,13 @@ function validateFeedQuery(query = {}) {
     let limit = 20;
     let hashtag = null;
     let cursor = null;
+    let keyword = null;
+    let authorId = null;
+
+    const allowed = new Set(['limit', 'hashtag', 'cursor', 'q', 'authorId']);
+    if (Object.keys(query).some(key => !allowed.has(key))) {
+        return fail('Invalid query parameters.');
+    }
 
     if (query.limit !== undefined) {
         if (
@@ -232,11 +243,25 @@ function validateFeedQuery(query = {}) {
         }
     }
 
+    if (query.q !== undefined) {
+        if (typeof query.q !== 'string') {
+            return fail('Invalid search query.');
+        }
+        keyword = query.q.trim().normalize('NFC');
+        if (!keyword || [...keyword].length > 100) {
+            return fail('Search query must contain 1 to 100 characters.');
+        }
+    }
+
+    if (query.authorId !== undefined) {
+        if (!validatePostId(query.authorId)) {
+            return fail('Invalid authorId.');
+        }
+        authorId = query.authorId;
+    }
+
     if (query.cursor !== undefined) {
-        cursor = decodeFeedCursor(
-            query.cursor,
-            hashtag
-        );
+        cursor = decodeFeedCursor(query.cursor, hashtag, keyword, authorId);
 
         if (!cursor) {
             return fail('Invalid cursor.');
@@ -248,6 +273,8 @@ function validateFeedQuery(query = {}) {
         data: {
             limit,
             hashtag,
+            keyword,
+            authorId,
             cursor
         }
     };

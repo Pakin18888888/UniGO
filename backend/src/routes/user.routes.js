@@ -5,6 +5,7 @@ const { rateLimit } = require('express-rate-limit');
 const { requireAuth } = require('../middleware/require-auth');
 const { optionalAuth } = require('../middleware/optional-auth');
 const { requirePostCsrf } = require('../middleware/post-csrf');
+const { search } = require('../controllers/user-search.controller');
 const {
     follow,
     unfollow,
@@ -14,6 +15,13 @@ const {
 } = require('../controllers/follow.controller');
 
 const router = express.Router();
+const userSearchLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many user search requests.' }
+});
 const followWriteLimiter = rateLimit({
     windowMs: 5 * 60 * 1000,
     limit: 30,
@@ -25,6 +33,7 @@ const followWriteLimiter = rateLimit({
     }
 });
 
+router.get('/search', userSearchLimiter, search);
 router.get('/:userId/followers', getFollowers);
 router.get('/:userId/following', getFollowing);
 router.get('/:userId/follow-summary', optionalAuth, getSummary);

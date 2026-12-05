@@ -35,6 +35,11 @@ const {
     unlike
 } = require('../controllers/post.controller');
 
+const {
+    getList: getComments,
+    create: createComment
+} = require('../controllers/comment.controller');
+
 const router = express.Router();
 
 const createPostLimiter = rateLimit({
@@ -74,6 +79,17 @@ const postLikeLimiter = rateLimit({
     }
 });
 
+const commentWriteLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: 'Too many comment requests.'
+    }
+});
+
 // GET: Feed
 router.get(
     '/',
@@ -82,10 +98,21 @@ router.get(
 );
 
 // GET: Post details
+router.get('/:postId/comments', optionalAuth, getComments);
+
 router.get(
     '/:postId',
     optionalAuth,
     getDetail
+);
+
+// POST: Create a comment
+router.post(
+    '/:postId/comments',
+    requireAuth,
+    requirePostCsrf,
+    commentWriteLimiter,
+    createComment
 );
 
 // POST: Create post

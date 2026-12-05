@@ -26,6 +26,7 @@ const {
 
 // Import Post Routes
 const postRoutes = require('./routes/post.routes');
+const commentRoutes = require('./routes/comment.routes');
 
 // Import Post Controller
 const {
@@ -77,6 +78,7 @@ app.use(
 
 // Serve Post Files
 app.use('/api/v1/posts', postRoutes);
+app.use('/api/v1/comments', commentRoutes);
 
 // Serve Post Images
 app.get(

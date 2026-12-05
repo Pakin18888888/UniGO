@@ -18,6 +18,7 @@ const app = express();
 
 // Import Profile Routes
 const profileRoutes = require('./routes/profile.routes');
+const userRoutes = require('./routes/user.routes');
 
 // Import Avatar Service
 const {
@@ -60,6 +61,7 @@ app.use('/api/v1/auth', authRoutes);
 
 // Profile Routes
 app.use('/api/v1/profiles', profileRoutes);
+app.use('/api/v1/users', userRoutes);
 
 // Serve Avatar Files
 app.use(

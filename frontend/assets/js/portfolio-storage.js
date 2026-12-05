@@ -49,12 +49,23 @@
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction('portfolios', 'readwrite');
-      transaction.objectStore('portfolios').add(portfolio);
+      transaction.objectStore('portfolios').put(portfolio);
       transaction.oncomplete = () => resolve(portfolio);
       transaction.onerror = () => reject(transaction.error || new Error('บันทึกพอร์ตไม่สำเร็จ'));
       transaction.onabort = () => reject(transaction.error || new Error('บันทึกพอร์ตไม่สำเร็จ'));
     });
   }
 
-  window.UniGoPortfolio.storage = { getAll, save };
+  // ลบข้อมูลพอร์ตพร้อมไฟล์ภาพที่อยู่ใน record เดียวกัน
+  async function remove(id) {
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('portfolios', 'readwrite');
+      transaction.objectStore('portfolios').delete(id);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
+  window.UniGoPortfolio.storage = { getAll, save, remove };
 }());

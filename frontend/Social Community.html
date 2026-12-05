@@ -9,23 +9,31 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
   <script src="assets/js/navigation.js" defer></script>
+  <script src="assets/js/university-faculties.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
   <script src="assets/js/demo-data.js" defer></script>
   <script src="assets/js/saved-storage.js" defer></script>
   <script src="assets/js/saved-button.js" defer></script>
-  <script src="assets/js/posts.js" defer></script>
-  <script src="assets/js/gif-search.js" defer></script>
-  <script src="assets/js/feed-actions.js" defer></script>
-  <script src="assets/js/post-detail.js" defer></script>
-  <script src="assets/js/post-share.js" defer></script>
-  <script src="assets/js/post-report.js" defer></script>
-  <script src="assets/js/social-discovery.js" defer></script>
+  <script src="assets/js/social-storage.js" defer></script>
+  <script src="assets/js/feed/posts.js" defer></script>
+  <script src="assets/js/feed/gif-search.js" defer></script>
+  <script src="assets/js/feed/feed-actions.js" defer></script>
+  <script src="assets/js/feed/post-detail.js" defer></script>
+  <script src="assets/js/feed/post-share.js" defer></script>
+  <script src="assets/js/feed/post-report.js" defer></script>
+  <script src="assets/js/feed/post-manage.js" defer></script>
+  <script src="assets/js/feed/social-discovery.js" defer></script>
+  <script src="assets/js/exam-service.js" defer></script>
+  <script src="assets/js/global-search-data.js" defer></script>
+  <script src="assets/js/following.js" defer></script>
+  <script src="assets/js/feed/follow-recommendations.js" defer></script>
+  <script src="assets/js/global-search.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
-    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="feed-search" type="search" placeholder="ค้นหา" aria-label="ค้นหาโพสต์"></label></div>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <nav class="navigation">
@@ -37,7 +45,7 @@
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></span>
     </nav>
     <div class="menu-area">
-      <div id="settings-menu" class="settings-menu" hidden><a href="Saved%20Items.html">บันทึกไว้</a><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
+      <div id="settings-menu" class="settings-menu" hidden><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
       <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
     </div>
   </aside>
@@ -51,7 +59,7 @@
     <aside class="discover" aria-label="สำรวจชุมชน">
       <section class="card panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list"></div><p id="tags-empty" class="panel-subtitle">ยังไม่มีหัวข้อจากโพสต์</p></section>
       <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p class="panel-subtitle">อันดับตามจำนวนพอร์ตที่แชร์</p><ol id="social-university-list" class="university-list"></ol><p id="universities-empty" class="panel-subtitle">ยังไม่มีพอร์ตที่แชร์</p></section>
-      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">ยังไม่มีสมาชิกแนะนำ</p></section>
+      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">สมาชิกตัวอย่างที่คุณอาจสนใจ</p><div id="social-recommended-users"></div></section>
     </aside>
   </main>
   <div id="composer-overlay" class="overlay" hidden>

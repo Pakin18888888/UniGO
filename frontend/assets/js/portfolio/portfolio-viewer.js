@@ -36,13 +36,14 @@
     imagesContainer.replaceChildren();
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
     returnFocus = null;
+    document.dispatchEvent(new Event('portfolio:viewer-closed'));
   }
 
   // เปิดพอร์ตเต็มรูปแบบ พร้อมข้อความเสริมและเนื้อหาที่เลื่อนได้ในหน้าต่าง
   function openViewer(portfolio, opener) {
     const options = window.UniGoPortfolio.options;
     const university = options.universities.find((item) => item.id === portfolio.universityId);
-    const faculty = options.faculties.find((item) => item.id === portfolio.facultyId);
+    const faculty = window.UniGoPortfolio.getFaculty(portfolio);
     returnFocus = opener || document.activeElement;
     title.textContent = university ? university.name : 'พอร์ตโฟลิโอ';
     category.textContent = faculty ? faculty.name : '';
@@ -59,6 +60,7 @@
     overlay.hidden = false;
     document.body.classList.add('portfolio-modal-open');
     closeButton.focus();
+    document.dispatchEvent(new CustomEvent('portfolio:viewer-opened', { detail: portfolio }));
   }
 
   closeButton.addEventListener('click', closeViewer);
@@ -69,12 +71,12 @@
     if (!typing && event.key === 'ArrowLeft' && pageIndex > 0) { pageIndex--; showPage(); }
     if (!typing && event.key === 'ArrowRight' && pageIndex < objectUrls.length - 1) { pageIndex++; showPage(); }
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((element) => !element.closest('[hidden]'));
     if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
-  window.UniGoPortfolio.viewer = { open: openViewer };
+  window.UniGoPortfolio.viewer = { open: openViewer, close: closeViewer };
 }());

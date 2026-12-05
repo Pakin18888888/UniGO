@@ -10,27 +10,36 @@
 
     // อัปเดตชื่อบนปุ่มและเครื่องหมายว่ารายการใดถูกเลือก
     function updateSelection() {
-      title.textContent = select.selectedOptions[0].textContent;
+      title.textContent = select.selectedOptions[0]?.textContent || '';
+      summary.setAttribute('aria-disabled', String(select.disabled));
+      if (select.disabled) dropdown.open = false;
       dropdown.classList.toggle('has-selection', Boolean(select.value));
       list.querySelectorAll('button').forEach((button) => {
         button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
       });
     }
 
-    Array.from(select.options).forEach((option) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = option.value || select.required ? option.textContent : 'ทั้งหมด';
-      button.dataset.value = option.value;
-      button.addEventListener('click', () => {
-        if (select.disabled) return;
-        select.value = option.value;
-        select.dispatchEvent(new Event('change'));
-        dropdown.open = false;
-        summary.focus();
+    // วาดเมนูใหม่เมื่อรายการคณะเปลี่ยนตามมหาวิทยาลัย
+    function renderOptions() {
+      list.replaceChildren();
+      Array.from(select.options).forEach((option) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = option.value || select.required ? option.textContent : 'ทั้งหมด';
+        button.dataset.value = option.value;
+        button.addEventListener('click', () => {
+          if (select.disabled) return;
+          select.value = option.value;
+          select.dispatchEvent(new Event('change'));
+          dropdown.open = false;
+          summary.focus();
+        });
+        list.append(button);
       });
-      list.append(button);
-    });
+      updateSelection();
+    }
+    renderOptions();
+    select.addEventListener('portfolio:options-updated', renderOptions);
 
     select.addEventListener('change', updateSelection);
     document.querySelector('#portfolio-filter-all').addEventListener('click', () => {

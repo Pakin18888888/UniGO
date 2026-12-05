@@ -1,6 +1,5 @@
 const tagsContainer = document.querySelector('#trending-tags');
 const feedPosts = document.querySelector('#posts');
-const feedSearch = document.querySelector('#feed-search');
 
 // นับแท็กจากโพสต์ที่ผู้ใช้กดโพสต์แล้วเท่านั้น
 function updateTrendingTags() {
@@ -20,10 +19,18 @@ function updateTrendingTags() {
 }
 document.addEventListener('social:post-created', updateTrendingTags);
 updateTrendingTags();
+const feedParams = new URLSearchParams(location.search);
+if (feedParams.has('tag')) {
+  filterPosts(feedParams.get('tag'));
+}
+if (feedParams.has('post')) {
+  const target = document.getElementById(`post-${feedParams.get('post')}`);
+  if (target) { target.classList.add('search-highlight'); target.scrollIntoView({ block: 'center' }); }
+}
 
 // ค้นหาเฉพาะโพสต์ที่มีอยู่ในฟีด
-function filterPosts() {
-  const query = feedSearch.value.trim().toLocaleLowerCase();
+function filterPosts(value) {
+  const query = value.trim().toLocaleLowerCase();
   let count = 0;
   feedPosts.querySelectorAll('.post').forEach((post) => {
     const matches = post.textContent.toLocaleLowerCase().includes(query);
@@ -34,12 +41,10 @@ function filterPosts() {
   document.querySelector('#posts-empty').hidden = hasPosts || Boolean(query);
   document.querySelector('#no-results').hidden = !query || count > 0;
 }
-feedSearch.addEventListener('input', filterPosts);
 document.addEventListener('click', (event) => {
   const tag = event.target.closest('.tag, #trending-tags button');
   if (tag) {
-    feedSearch.value = tag.textContent;
-    filterPosts();
+    filterPosts(tag.textContent);
   }
 });
 

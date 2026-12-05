@@ -81,7 +81,7 @@
     copy.className = 'chat-list-copy';
     const title = document.createElement('span');
     title.className = 'chat-list-title';
-    title.textContent = name;
+    namespace.renderName(title, name, chat.type === 'group' ? '' : (chat.role || (chat.friend && chat.friend.role)));
     copy.append(title);
     const previewText = chat.lastMessage && typeof chat.lastMessage.text === 'string'
       ? chat.lastMessage.text

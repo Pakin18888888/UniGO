@@ -2,11 +2,7 @@
 (function () {
   if (window.UniGoChatBackend) return;
   const user = { id: 'demo-me', displayName: 'คุณ' };
-  const friends = [
-    { id: 'demo-pim', displayName: 'พิม · ตัวอย่าง', username: 'pim_demo' },
-    { id: 'demo-bright', displayName: 'ไบรท์ · ตัวอย่าง', username: 'bright_demo' },
-    { id: 'demo-mint', displayName: 'มิ้นท์ · ตัวอย่าง', username: 'mint_demo' }
-  ];
+  const friends = window.UniGoDemo.people;
   const chats = [
     { id: 'demo-chat-pim', type: 'direct', friendId: 'demo-pim', displayName: friends[0].displayName, unreadCount: 1 },
     { id: 'demo-chat-portfolio', type: 'group', displayName: 'เพื่อนเตรียมพอร์ต · ตัวอย่าง', memberCount: 4, unreadCount: 2 },
@@ -14,7 +10,15 @@
     { id: 'demo-chat-tgat', type: 'group', displayName: 'ติว TGAT · ตัวอย่าง', memberCount: 5, unreadCount: 0 }
   ];
   const histories = new Map();
-  const members = [user, ...friends].map((member) => ({ ...member, role: 'นักเรียน' }));
+  chats.filter((chat) => chat.type === 'direct').forEach((chat) => {
+    const friend = friends.find((person) => person.id === chat.friendId);
+    chat.role = friend.role;
+    chat.avatarUrl = friend.avatarUrl;
+    chat.initiatorId = user.id;
+    chat.recipientId = chat.friendId;
+    chat.started = true;
+  });
+  const members = [user, ...friends].map((member) => ({ ...member, role: member.role || 'นักเรียน' }));
   chats.filter((chat) => chat.type === 'group').forEach((chat) => {
     chat.members = structuredClone(members);
     chat.memberCount = members.length;
@@ -77,17 +81,23 @@
       return { confirmed: true };
     },
     async getCurrentUser() { return { ...user }; },
-    async listChats() { return structuredClone(chats); },
+    // ห้องที่ยังไม่ได้ส่งข้อความแรกเห็นเฉพาะผู้เริ่ม ส่วนผู้รับยังไม่เห็น
+    async listChats({ userId }) {
+      return structuredClone(chats.filter((chat) => chat.type === 'group'
+        ? chat.members.some((member) => member.id === userId)
+        : chat.initiatorId === userId || (chat.recipientId === userId && chat.started)));
+    },
     async searchCurrentUserFriends({ query }) {
       const search = query.trim().toLocaleLowerCase();
-      return friends.filter((friend) => `${friend.displayName} ${friend.username}`.toLocaleLowerCase().includes(search));
+      return friends.filter((friend) => window.UniGoFollowing.has(friend.id) && `${friend.displayName} ${friend.username}`.toLocaleLowerCase().includes(search));
     },
     async openDirectChat({ friendId }) {
       const friend = friends.find((item) => item.id === friendId);
       if (!friend) throw new Error('ไม่พบเพื่อนตัวอย่าง');
+      if (!window.UniGoFollowing.has(friendId)) throw new Error('ต้องติดตามผู้ใช้นี้ก่อนเพิ่มแชท');
       let chat = chats.find((item) => item.type === 'direct' && item.friendId === friendId);
       if (!chat) {
-        chat = { id: `demo-chat-${friendId}`, type: 'direct', friendId, displayName: friend.displayName, unreadCount: 0 };
+        chat = { id: `demo-chat-${friendId}`, type: 'direct', friendId, initiatorId: user.id, recipientId: friendId, started: false, displayName: friend.displayName, role: friend.role, avatarUrl: friend.avatarUrl, unreadCount: 0 };
         chats.push(chat);
         histories.set(chat.id, []);
       }
@@ -98,10 +108,12 @@
     async sendMessage({ chatId, text }) {
       const chat = chats.find((item) => item.id === chatId);
       if (!chat) throw new Error('ไม่พบห้องตัวอย่าง');
-      const message = { id: crypto.randomUUID(), chatId, senderId: user.id, senderName: user.displayName, text, createdAt: new Date().toISOString() };
+      if (!text.trim()) throw new Error('กรุณาพิมพ์ข้อความ');
+      const message = { id: crypto.randomUUID(), chatId, senderId: user.id, senderName: user.displayName, text: text.trim(), createdAt: new Date().toISOString() };
       histories.get(chatId).push(message);
       chat.lastMessage = message;
       chat.lastActivityAt = message.createdAt;
+      if (chat.type === 'direct') chat.started = true;
       return { confirmed: true, message: { ...message } };
     }
   };

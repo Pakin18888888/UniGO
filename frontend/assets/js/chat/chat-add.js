@@ -80,7 +80,7 @@
       const copy = document.createElement('span');
       copy.className = 'chat-friend-copy';
       const name = document.createElement('strong');
-      name.textContent = friend.displayName || friend.name || '';
+      namespace.renderName(name, friend.displayName || friend.name || '', friend.role);
       copy.append(name);
       if (typeof friend.username === 'string' && friend.username.trim()) {
         const username = document.createElement('span');
@@ -120,7 +120,7 @@
       if (requestId !== searchRequestId || overlay.hidden) return;
       const items = Array.isArray(friends) ? friends : [];
       renderFriends(items);
-      if (!items.length) setStatus(query ? 'ไม่พบเพื่อนที่ตรงกับคำค้น' : 'ยังไม่มีเพื่อนในรายการ', false);
+      if (!items.length) setStatus(query ? 'ไม่พบคนที่คุณติดตามที่ตรงกับคำค้น' : 'ยังไม่มีคนที่คุณติดตาม · กดติดตามได้จากช่องค้นหาหรือหน้าแนะนำสำหรับคุณ', false);
       else setStatus('', false);
     } catch (error) {
       if (requestId !== searchRequestId) return;
@@ -154,6 +154,7 @@
   }
 
   openButton.addEventListener('click', openModal);
+  document.addEventListener('following:changed', () => { if (!overlay.hidden) searchFriends(); });
   closeButton.addEventListener('click', closeModal);
   overlay.addEventListener('click', (event) => { if (event.target === overlay) closeModal(); });
   search.addEventListener('input', () => {

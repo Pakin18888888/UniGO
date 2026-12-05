@@ -37,7 +37,7 @@
     });
   }
 
-  // บันทึกภาพรวมของโพสต์ พอร์ต หรือลิงก์ข้อสอบ เพื่อให้เปิดดูจาก Saved Items ได้
+  // เก็บข้อมูลที่บันทึก เพื่อเชื่อมกับรายการบันทึกในหน้าโปรไฟล์เมื่อรวมงาน
   async function save(item) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {

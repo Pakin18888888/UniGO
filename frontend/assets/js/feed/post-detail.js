@@ -28,6 +28,7 @@
     currentPost = null;
     if (returnFocus) returnFocus.focus();
   }
+  document.addEventListener('post:close-detail', closeDetail);
 
   posts.addEventListener('click', (event) => {
     if (event.target === overlay || event.target.closest('.post-detail-close')) {

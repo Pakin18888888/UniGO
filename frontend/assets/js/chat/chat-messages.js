@@ -39,7 +39,7 @@
 
   function renderHeader(chat) {
     const name = visibleName(chat);
-    roomName.textContent = name;
+    namespace.renderName(roomName, name, chat.type === 'group' ? '' : (chat.role || (chat.friend && chat.friend.role)));
     roomAvatar.replaceChildren();
     const initials = document.createElement('span');
     initials.textContent = Array.from(name.trim())[0] || '';
@@ -91,7 +91,7 @@
     state.messageIds.add(String(message.id));
     state.messages.push(message);
     messageList.append(node);
-    if (messagesStatus.textContent === 'ยังไม่มีข้อความในห้องนี้') setStatus('', false);
+    if (state.messages.length === 1) setStatus('', false);
     messageList.scrollTop = messageList.scrollHeight;
     return true;
   }
@@ -101,7 +101,7 @@
     state.messageIds.clear();
     messageList.replaceChildren();
     (Array.isArray(messages) ? messages : []).forEach((message) => addMessage(message));
-    if (!state.messages.length) setStatus('ยังไม่มีข้อความในห้องนี้', false);
+    if (!state.messages.length) setStatus(state.chat?.type === 'direct' ? 'ส่งข้อความแรกเพื่อเริ่มสนทนา อีกฝ่ายจะเห็นแชทหลังจากส่งข้อความแล้ว' : 'ยังไม่มีข้อความในห้องนี้', false);
     else setStatus('', false);
   }
 
@@ -188,6 +188,7 @@
     if (state.chat && state.chat.id === chat.id && messageInput.value === originalValue) messageInput.value = '';
     namespace.list.refresh();
     if (response.message) {
+      if (state.chat && state.chat.id === chat.id) setStatus('', false);
       addMessage(response.message);
     } else if (state.chat && state.chat.id === chat.id) {
       try {

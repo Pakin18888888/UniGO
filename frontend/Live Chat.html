@@ -8,17 +8,26 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
-  <script src="assets/js/chat-demo.js" defer></script>
-  <script src="assets/js/chat-service.js" defer></script>
-  <script src="assets/js/chat-messages.js" defer></script>
-  <script src="assets/js/chat-list.js" defer></script>
-  <script src="assets/js/chat-add.js" defer></script>
-  <script src="assets/js/chat-group.js" defer></script>
+  <script src="assets/js/demo-data.js" defer></script>
+  <script src="assets/js/following.js" defer></script>
+  <script src="assets/js/chat/chat-demo.js" defer></script>
+  <script src="assets/js/chat/chat-service.js" defer></script>
+  <script src="assets/js/chat/chat-messages.js" defer></script>
+  <script src="assets/js/chat/chat-list.js" defer></script>
+  <script src="assets/js/chat/chat-add.js" defer></script>
+  <script src="assets/js/chat/chat-group.js" defer></script>
+  <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/portfolio-options.js" defer></script>
+  <script src="assets/js/portfolio-storage.js" defer></script>
+  <script src="assets/js/exam-service.js" defer></script>
+  <script src="assets/js/social-storage.js" defer></script>
+  <script src="assets/js/global-search-data.js" defer></script>
+  <script src="assets/js/global-search.js" defer></script>
 </head>
 <body class="chat-body">
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
-    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="ค้นหา" aria-label="ค้นหา"></label></div>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <nav class="navigation">
@@ -30,7 +39,7 @@
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></span>
     </nav>
     <div class="menu-area">
-      <div id="chat-settings-menu" class="settings-menu" hidden><a href="Saved%20Items.html">บันทึกไว้</a><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
+      <div id="chat-settings-menu" class="settings-menu" hidden><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
       <button id="chat-menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="chat-settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
     </div>
   </aside>
@@ -85,12 +94,12 @@
   <div id="chat-add-overlay" class="chat-dialog-overlay" hidden>
     <section class="chat-add-dialog" role="dialog" aria-modal="true" aria-labelledby="chat-add-title" aria-describedby="chat-add-description" tabindex="-1">
       <header class="chat-add-dialog-header">
-        <div><h2 id="chat-add-title">เพิ่มแชท</h2><p id="chat-add-description">ค้นหาและเริ่มแชทกับเพื่อนในรายการของคุณ</p></div>
+        <div><h2 id="chat-add-title">เพิ่มแชท</h2><p id="chat-add-description">เพิ่มแชทได้เฉพาะคนที่คุณติดตาม ส่งข้อความแรกเพื่อให้อีกฝ่ายเห็นแชท</p></div>
         <button id="chat-add-close" class="chat-add-close" type="button" aria-label="ปิดหน้าต่าง">×</button>
       </header>
       <div class="chat-add-content">
         <label class="visually-hidden" for="chat-friend-search">ค้นหาเพื่อน</label>
-        <input id="chat-friend-search" class="chat-search" type="search" placeholder="ค้นหาชื่อหรือ username ของเพื่อน" autocomplete="off">
+        <input id="chat-friend-search" class="chat-search" type="search" placeholder="ค้นหาคนที่คุณติดตาม" autocomplete="off">
         <p id="chat-friend-status" class="chat-friend-status" role="status">กำลังโหลดรายชื่อเพื่อน…</p>
         <div id="chat-friend-results" class="chat-friend-results" aria-live="polite"></div>
       </div>

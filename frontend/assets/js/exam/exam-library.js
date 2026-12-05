@@ -8,7 +8,6 @@
   const recordsNode = document.querySelector("#exam-records");
   const emptyNode = document.querySelector("#exam-empty");
   const demoNote = document.querySelector("#exam-demo-note");
-  const search = document.querySelector("#exam-search");
   let activeType = "TGAT";
   let activeSubject = "all";
   let records = [];
@@ -40,7 +39,7 @@
     renderSubjectOptions(activeType);
   }
 
-  // กรองข้อสอบตามแท็บ วิชา และคำค้น แล้วเรียงปีใหม่ไปเก่า
+  // กรองข้อสอบตามแท็บและวิชา แล้วเรียงปีใหม่ไปเก่า
   function renderRecords() {
     recordsNode.replaceChildren();
     emptyNode.hidden = false;
@@ -53,9 +52,7 @@
       emptyNode.textContent = "ยังเชื่อมระบบข้อสอบไม่ได้ กรุณาลองใหม่ภายหลัง";
       return;
     }
-    const selected = records.filter((record) => record.examType === activeType && (activeSubject === "all" || record.subject === activeSubject));
-    const query = search.value.trim().toLocaleLowerCase("th-TH");
-    const matches = selected.filter((record) => `${record.title} ${record.source} ${record.year} ${record.subject}`.toLocaleLowerCase("th-TH").includes(query));
+    const matches = records.filter((record) => record.examType === activeType && (activeSubject === "all" || record.subject === activeSubject));
     demoNote.hidden = loadState !== "demo" || matches.length === 0;
     matches.sort((a, b) => b.year - a.year).forEach((record) => {
       const row = document.createElement("article");
@@ -84,7 +81,6 @@
     });
     emptyNode.hidden = matches.length > 0;
     if (matches.length) emptyNode.textContent = "";
-    else if (query) emptyNode.textContent = "ไม่พบรายการที่ตรงกับคำค้นหา";
     else emptyNode.textContent = `ยังไม่มีลิงก์ข้อสอบ ${activeType}${activeSubject === "all" ? "" : ` ${getSubjectName(activeType, activeSubject)}`}`;
   }
 
@@ -146,7 +142,6 @@
     activeSubject = select.value;
     renderRecords();
   });
-  search.addEventListener("input", renderRecords);
   renderSubjectOptions(activeType);
   loadRecords();
 })();

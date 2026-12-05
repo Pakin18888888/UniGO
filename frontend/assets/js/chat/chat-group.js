@@ -67,10 +67,8 @@
         }
         const copy = document.createElement('div');
         const memberName = document.createElement('strong');
-        memberName.textContent = member.displayName || 'สมาชิก';
-        const role = document.createElement('p');
-        role.textContent = member.role || 'ยังไม่ระบุโรล';
-        copy.append(memberName, role);
+        chat.renderName(memberName, member.displayName || 'สมาชิก', member.role);
+        copy.append(memberName);
         row.append(photo, copy);
         body.append(row);
       });

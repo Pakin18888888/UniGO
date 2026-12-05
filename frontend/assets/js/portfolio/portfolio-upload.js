@@ -16,7 +16,13 @@
   const status = document.querySelector('#portfolio-form-status');
   const options = window.UniGoPortfolio.options;
   window.UniGoPortfolio.fillSelect(universitySelect, options.universities, 'เลือกมหาวิทยาลัย');
-  window.UniGoPortfolio.fillSelect(facultySelect, options.faculties, 'เลือกคณะ');
+  window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
+  universitySelect.addEventListener('change', () => {
+    window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
+  });
+  form.addEventListener('reset', () => {
+    queueMicrotask(() => window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true));
+  });
   const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
   const maxFileBytes = 8 * 1024 * 1024;
   const maxPortfolioImages = 12;
@@ -26,6 +32,7 @@
   let previewUrls = [];
   let opener = null;
   let saving = false;
+  let editingPortfolio = null;
 
   // ล้าง URL ของรูปตัวอย่างก่อนวาดใหม่ เพื่อคืนหน่วยความจำเมื่อเอารูปออก
   function clearPreviewUrls() {
@@ -118,6 +125,9 @@
 
   function resetForm() {
     form.reset();
+    editingPortfolio = null;
+    document.querySelector('#portfolio-form-title').textContent = 'แชร์พอร์ตโฟลิโอของคุณ';
+    submitButton.textContent = 'แชร์พอร์ต';
     coverFile = null;
     imageFiles = [];
     showStatus('', false);
@@ -130,6 +140,27 @@
     document.body.classList.add('portfolio-modal-open');
     document.querySelector('#portfolio-caption').focus();
   }
+  // เปิดฟอร์มเดิมพร้อมข้อมูลและไฟล์รูป โดยรักษา id และวันสร้างเดิม
+  function editPortfolio(portfolio) {
+    if (saving || !window.UniGoPortfolio.isOwnPortfolio(portfolio)) return;
+    resetForm();
+    editingPortfolio = portfolio;
+    coverFile = portfolio.cover;
+    imageFiles = [...(portfolio.images || [])];
+    document.querySelector('#portfolio-caption').value = portfolio.caption || '';
+    universitySelect.value = portfolio.universityId;
+    window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
+    facultySelect.value = window.UniGoPortfolio.getFaculty(portfolio)?.id || '';
+    facultySelect.dispatchEvent(new Event('change'));
+    universitySelect.dispatchEvent(new Event('change'));
+    document.querySelector('#portfolio-form-title').textContent = 'แก้ไขพอร์ตโฟลิโอ';
+    submitButton.textContent = 'บันทึกการแก้ไข';
+    renderPreviews();
+    window.UniGoPortfolio.viewer.close();
+    openForm();
+  }
+  window.UniGoPortfolio.upload = { edit: editPortfolio };
+  document.dispatchEvent(new Event('portfolio:upload-ready'));
 
   // เลือกหน้าปกได้ทั้งจากปุ่มเลือกไฟล์และการลากวาง
   function selectCover(file) {
@@ -177,7 +208,10 @@
   imagesDropzone.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); imagesInput.click(); }
   });
-  openButton.addEventListener('click', openForm);
+  openButton.addEventListener('click', () => {
+    if (editingPortfolio) resetForm();
+    openForm();
+  });
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) closeForm(false);
   });
@@ -206,22 +240,29 @@
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (saving) return;
+    if (editingPortfolio && !window.UniGoPortfolio.isOwnPortfolio(editingPortfolio)) return;
     if (!coverFile) { showStatus('กรุณาเลือกรูปหน้าปกก่อนแชร์', true); coverInput.focus(); return; }
     if (!imageFiles.length) { showStatus('กรุณาเลือกรูปภายในพอร์ตอย่างน้อยหนึ่งรูป', true); imagesDropzone.focus(); return; }
     if (!universitySelect.value || !facultySelect.value) { showStatus('กรุณาเลือกมหาวิทยาลัยและคณะ', true); const missingSelect = !universitySelect.value ? universitySelect : facultySelect;
       overlay.querySelector(`[data-select="${missingSelect.id}"] summary`).focus(); return; }
+    if (!window.UniGoPortfolio.getFaculties(universitySelect.value).some((faculty) => faculty.id === facultySelect.value)) {
+      showStatus('กรุณาเลือกคณะที่ตรงกับมหาวิทยาลัย', true);
+      return;
+    }
     setSaving(true);
     showStatus('กำลังบันทึกพอร์ตในอุปกรณ์นี้…', false);
     try {
       const portfolio = {
-        id: crypto.randomUUID(),
-        author: { ...window.UniGoPortfolio.currentUser },
+        ...(editingPortfolio || {}),
+        id: editingPortfolio ? editingPortfolio.id : crypto.randomUUID(),
+        author: editingPortfolio?.author || { ...window.UniGoPortfolio.currentUser },
         caption: document.querySelector('#portfolio-caption').value.trim(),
         cover: coverFile,
         images: imageFiles.slice(),
         universityId: universitySelect.value,
         facultyId: facultySelect.value,
-        createdAt: new Date().toISOString()
+        createdAt: editingPortfolio ? editingPortfolio.createdAt : new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       await window.UniGoPortfolio.storage.save(portfolio);
 

@@ -1,6 +1,16 @@
 // กำหนดจุดเชื่อมข้อมูลแชทจากระบบของทีม โดยไม่สมมติ URL หรือรูปแบบ API
 (function () {
   const namespace = window.UniGoChat = window.UniGoChat || {};
+  // แสดงชื่อพร้อมโรล โดยใช้สีเดียวกันทั้งรายการแชทและหัวห้อง
+  namespace.renderName = function (element, name, role) {
+    element.textContent = name;
+    if (!role) return;
+    const label = document.createElement('span');
+    label.className = 'chat-person-role';
+    label.dataset.role = role;
+    label.textContent = role;
+    element.append(' · ', label);
+  };
   const requiredMethods = [
     'getCurrentUser',
     'listChats',
@@ -13,9 +23,10 @@
   /*
    * Adapter contract for the team backend:
    * getCurrentUser -> { id }
-   * listChats -> [{ id, type: 'direct'|'group', displayName, avatarUrl?, lastMessage?, lastActivityAt?, unreadCount?, memberCount? }]
-   * searchCurrentUserFriends -> [{ id, displayName, username?, avatarUrl? }], filtered to friends of userId only
-   * openDirectChat -> the server-confirmed chat object; must return an existing direct room when one already exists
+   * listChats -> [{ id, type: 'direct'|'group', displayName, role?, avatarUrl?, lastMessage?, lastActivityAt?, unreadCount?, memberCount? }]
+   * searchCurrentUserFriends -> followed users only [{ id, displayName, role?, username?, avatarUrl? }]
+   * openDirectChat -> check following permission, return existing room or sender-only draft (started:false)
+   * listChats -> recipients see a direct room only after its first non-empty message is confirmed
    * getMessages -> [{ id, chatId, senderId, senderName?, text, createdAt }]
    * sendMessage -> { confirmed: true, message? } only after server acknowledgement; reject or return confirmed:false on failure
    * subscribeToChat (optional) -> subscribe to this chat id and return an unsubscribe function

@@ -38,6 +38,7 @@
     if (author.role) {
       const role = document.createElement('span');
       role.className = 'portfolio-author-role';
+      role.dataset.role = author.role;
       role.textContent = `· ${author.role}`;
       heading.append(role);
     }
@@ -54,9 +55,10 @@
   }
 
   function render() {
-    like.setAttribute('aria-pressed', String(state.liked));
-    like.querySelector('img').src = `assets/icons/heart${state.liked ? '-active' : ''}.svg`;
-    like.querySelector('span').textContent = state.liked ? 1 : 0;
+    const liked = window.UniGoPortfolio.likes.has(current.id);
+    like.setAttribute('aria-pressed', String(liked));
+    like.querySelector('img').src = `assets/icons/heart${liked ? '-active' : ''}.svg`;
+    like.querySelector('span').textContent = window.UniGoPortfolio.likes.count(current);
     comment.querySelector('span').textContent = state.comments.length;
     share.querySelector('span').textContent = state.shares;
     list.replaceChildren();
@@ -71,14 +73,18 @@
 
   function open(portfolio) {
     current = portfolio;
-    if (!states.has(portfolio.id)) states.set(portfolio.id, { liked: false, comments: [], shares: 0 });
+    if (!states.has(portfolio.id)) states.set(portfolio.id, { comments: [], shares: 0 });
     state = states.get(portfolio.id);
-    document.querySelector('#portfolio-viewer-author').replaceChildren(profile(portfolio.author || window.UniGoPortfolio.currentUser, portfolio.createdAt));
+    document.querySelector('#portfolio-viewer-author').replaceChildren(profile(window.UniGoPortfolio.getAuthor(portfolio), portfolio.createdAt));
     form.reset();
     status.textContent = '';
     render();
   }
-  like.addEventListener('click', () => { state.liked = !state.liked; render(); });
+  like.addEventListener('click', () => {
+    try { window.UniGoPortfolio.likes.toggle(current.id); }
+    catch { status.textContent = 'บันทึกถูกใจไม่ได้ กรุณาลองใหม่'; }
+  });
+  document.addEventListener('portfolio:like-changed', () => { if (current) render(); });
   comment.addEventListener('click', () => form.querySelector('input').focus());
   // เพิ่มความคิดเห็นพร้อมชื่อ รูปโปรไฟล์ และเวลาที่ส่ง
   form.addEventListener('submit', (event) => {

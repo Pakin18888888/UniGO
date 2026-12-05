@@ -6,7 +6,9 @@ const {
     getPostDetail,
     getFeed,
     updatePost,
-    deletePost
+    deletePost,
+    addPostMedia,
+    deletePostMedia
 } = require('../services/post.service');
 
 const {
@@ -336,11 +338,119 @@ async function remove(req, res) {
     }
 }
 
+async function addMedia(req, res) {
+    const postId = req.params.postId;
+
+    if (!validatePostId(postId)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid postId.'
+        });
+    }
+
+    try {
+        const media = await addPostMedia(
+            req.authUser.id,
+            req.session.sessionVersion,
+            postId,
+            req.file
+        );
+
+        return res.status(201).json({
+            success: true,
+            message:
+                'Post image uploaded successfully.',
+
+            data: {
+                media
+            }
+        });
+
+    } catch (error) {
+        if (
+            [400, 401, 403, 404, 409, 413, 415, 422]
+                .includes(error.status)
+        ) {
+            return res.status(error.status).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error(
+            'Add post media failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
+async function removeMedia(req, res) {
+    const {
+        postId,
+        mediaId
+    } = req.params;
+
+    if (
+        !validatePostId(postId) ||
+        !validatePostId(mediaId)
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid postId or mediaId.'
+        });
+    }
+
+    try {
+        await deletePostMedia(
+            req.authUser.id,
+            req.session.sessionVersion,
+            postId,
+            mediaId
+        );
+
+        return res.status(200).json({
+            success: true,
+            message:
+                'Post image deleted successfully.',
+
+            data: null
+        });
+
+    } catch (error) {
+        if (
+            [400, 401, 403, 404, 409]
+                .includes(error.status)
+        ) {
+            return res.status(error.status).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error(
+            'Delete post media failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
 module.exports = {
     create,
     servePostImage,
     getDetail,
     getList,
     update,
-    remove
+    remove,
+    addMedia,
+    removeMedia
 };

@@ -19,7 +19,8 @@ const {
 } = require('../middleware/post-csrf');
 
 const {
-    uploadPostImages
+    uploadPostImages,
+    uploadSinglePostImage
 } = require('../middleware/post-upload');
 
 const {
@@ -27,7 +28,9 @@ const {
     getDetail,
     getList,
     update,
-    remove
+    remove,
+    addMedia,
+    removeMedia
 } = require('../controllers/post.controller');
 
 const router = express.Router();
@@ -42,6 +45,19 @@ const createPostLimiter = rateLimit({
     message: {
         success: false,
         message: 'Too many post requests.'
+    }
+});
+
+const mediaUploadLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    limit: 20,
+
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+
+    message: {
+        success: false,
+        message: 'Too many image upload requests.'
     }
 });
 
@@ -83,6 +99,24 @@ router.delete(
     requireAuth,
     requirePostCsrf,
     remove
+);
+
+// POST: Add an image
+router.post(
+    '/:postId/media',
+    requireAuth,
+    requirePostCsrf,
+    mediaUploadLimiter,
+    uploadSinglePostImage,
+    addMedia
+);
+
+// DELETE: Remove an image
+router.delete(
+    '/:postId/media/:mediaId',
+    requireAuth,
+    requirePostCsrf,
+    removeMedia
 );
 
 module.exports = router;

@@ -1,9 +1,6 @@
 'use strict';
 
 const path = require('node:path');
-const fs = require('node:fs/promises');
-const { randomUUID } = require('node:crypto');
-const sharp = require('sharp');
 
 const { pool } = require('../config/database');
 
@@ -18,97 +15,30 @@ const {
     encodeFeedCursor
 } = require('../validators/post.validator');
 
+const {
+    preparePostImage,
+    generatePostImageKey,
+    savePreparedPostImage,
+    removePostImage,
+    postImageUrl
+} = require('./post-image-storage');
+
 function createError(status, message) {
     const error = new Error(message);
     error.status = status;
     return error;
 }
 
-function detectFormat(buffer) {
-    if (
-        buffer.length >= 3 &&
-        buffer[0] === 0xff &&
-        buffer[1] === 0xd8 &&
-        buffer[2] === 0xff
-    ) {
-        return 'jpeg';
-    }
-
-    if (
-        buffer.subarray(0, 8).toString('hex') ===
-        '89504e470d0a1a0a'
-    ) {
-        return 'png';
-    }
-
-    if (
-        buffer.length >= 12 &&
-        buffer.toString('ascii', 0, 4) === 'RIFF' &&
-        buffer.toString('ascii', 8, 12) === 'WEBP'
-    ) {
-        return 'webp';
-    }
-
-    return null;
-}
-
-async function processPostImage(buffer) {
-    const format = detectFormat(buffer);
-
-    if (!format) {
-        throw createError(
-            415,
-            'Unsupported image format.'
-        );
-    }
-
-    try {
-        const image = sharp(buffer, {
-            failOn: 'warning',
-            limitInputPixels: 16000000
-        });
-
-        const metadata = await image.metadata();
-
-        if (
-            metadata.format !== format ||
-            (metadata.pages || 1) > 1
-        ) {
-            throw new Error('Invalid image.');
-        }
-
-        return await image
-            .rotate()
-            .resize({
-                width: 1600,
-                height: 1600,
-                fit: 'inside',
-                withoutEnlargement: true
-            })
-            .webp({
-                quality: 85
-            })
-            .toBuffer();
-
-    } catch {
-        throw createError(
-            422,
-            'Invalid or damaged image.'
-        );
-    }
-}
-
-async function cleanupFiles(files) {
-    for (const filePath of files) {
+async function cleanupFiles(fileKeys) {
+    for (const fileKey of fileKeys) {
         try {
-            await fs.unlink(filePath);
+            await removePostImage(fileKey);
+
         } catch (error) {
-            if (error.code !== 'ENOENT') {
-                console.error(
-                    'Post media cleanup failed:',
-                    error.code
-                );
-            }
+            console.error(
+                'Post media cleanup failed:',
+                error.code || error.message
+            );
         }
     }
 }
@@ -118,17 +48,9 @@ async function createPost(userId, data, files) {
 
     // Validate and process every image first.
     for (const file of files) {
-        const buffer = await processPostImage(
-            file.buffer
-        );
+        const buffer = await preparePostImage(file);
 
         processedImages.push(buffer);
-    }
-
-    if (processedImages.length > 0) {
-        await fs.mkdir(POST_MEDIA_DIR, {
-            recursive: true
-        });
     }
 
     const connection = await pool.getConnection();
@@ -195,30 +117,14 @@ async function createPost(userId, data, files) {
             index < processedImages.length;
             index++
         ) {
-            const filename = `${randomUUID()}.webp`;
+            const fileKey = generatePostImageKey();
 
-            const filePath = path.join(
-                POST_MEDIA_DIR,
-                filename
+            await savePreparedPostImage(
+                fileKey,
+                processedImages[index]
             );
 
-            const fileKey =
-                FILE_KEY_PREFIX + filename;
-
-            const handle = await fs.open(
-                filePath,
-                'wx'
-            );
-
-            writtenFiles.push(filePath);
-
-            try {
-                await handle.writeFile(
-                    processedImages[index]
-                );
-            } finally {
-                await handle.close();
-            }
+            writtenFiles.push(fileKey);
 
             await connection.execute(
                 `INSERT INTO post_media (
@@ -293,13 +199,18 @@ async function createPost(userId, data, files) {
         const [mediaRows] =
             await connection.execute(
                 `SELECT
-            CAST(id AS CHAR) AS id,
-            file_key AS fileKey,
-            mime_type AS mimeType,
-            sort_order AS sortOrder
-         FROM post_media
-         WHERE post_id = ?
-         ORDER BY sort_order, id`,
+                    CAST(id AS CHAR) AS id,
+                    CAST(post_id AS CHAR) AS postId,
+                    file_key AS fileKey,
+                    mime_type AS mimeType,
+                    sort_order AS sortOrder,
+                    DATE_FORMAT(
+                        created_at,
+                        '%Y-%m-%dT%H:%i:%sZ'
+                    ) AS createdAt
+                FROM post_media
+                WHERE post_id = ?
+                ORDER BY sort_order, id`,
                 [postId]
             );
 
@@ -322,12 +233,14 @@ async function createPost(userId, data, files) {
 
             media: mediaRows.map(item => ({
                 id: item.id,
+                postId: item.postId,
 
                 url: MEDIA_URL_PREFIX +
                     path.basename(item.fileKey),
 
                 mimeType: item.mimeType,
-                sortOrder: item.sortOrder
+                sortOrder: item.sortOrder,
+                createdAt: item.createdAt
             })),
 
             hashtags: hashtagRows.map(
@@ -495,12 +408,17 @@ async function getPostDetail(postId, viewerId = null) {
             await connection.execute(
                 `SELECT
                     CAST(id AS CHAR) AS id,
+                    CAST(post_id AS CHAR) AS postId,
                     file_key AS fileKey,
                     mime_type AS mimeType,
-                    sort_order AS sortOrder
-                 FROM post_media
-                 WHERE post_id = ?
-                 ORDER BY sort_order, id`,
+                    sort_order AS sortOrder,
+                    DATE_FORMAT(
+                        created_at,
+                        '%Y-%m-%dT%H:%i:%sZ'
+                    ) AS createdAt
+                FROM post_media
+                WHERE post_id = ?
+                ORDER BY sort_order, id`,
                 [String(postId)]
             );
 
@@ -530,11 +448,14 @@ async function getPostDetail(postId, viewerId = null) {
 
             media: mediaRows.map(item => ({
                 id: item.id,
+                postId: item.postId,
+
                 url: MEDIA_URL_PREFIX +
                     path.basename(item.fileKey),
 
                 mimeType: item.mimeType,
-                sortOrder: item.sortOrder
+                sortOrder: item.sortOrder,
+                createdAt: item.createdAt
             })),
 
             hashtags: hashtagRows.map(
@@ -741,7 +662,11 @@ async function getFeed(options, viewerId = null) {
                     CAST(post_id AS CHAR) AS postId,
                     file_key AS fileKey,
                     mime_type AS mimeType,
-                    sort_order AS sortOrder
+                    sort_order AS sortOrder,
+                    DATE_FORMAT(
+                        created_at,
+                        '%Y-%m-%dT%H:%i:%sZ'
+                    ) AS createdAt
 
                  FROM post_media
 
@@ -784,12 +709,14 @@ async function getFeed(options, viewerId = null) {
 
             mediaMap.get(item.postId).push({
                 id: item.id,
+                postId: item.postId,
 
                 url: MEDIA_URL_PREFIX +
                     path.basename(item.fileKey),
 
                 mimeType: item.mimeType,
-                sortOrder: item.sortOrder
+                sortOrder: item.sortOrder,
+                createdAt: item.createdAt
             });
         }
 
@@ -1140,11 +1067,329 @@ async function deletePost(
     );
 }
 
+function ensurePostMediaEditable(post) {
+    if (post.deleted_at !== null) {
+        throw createError(
+            404,
+            'Post not found or unavailable.'
+        );
+    }
+
+    if (post.moderation_status !== 'visible') {
+        throw createError(
+            409,
+            'Hidden posts cannot be edited.'
+        );
+    }
+}
+
+async function addPostMedia(
+    userId,
+    sessionVersion,
+    postId,
+    file
+) {
+    const buffer =
+        await preparePostImage(file);
+
+    const fileKey =
+        generatePostImageKey();
+
+    let fileWritten = false;
+    let operationCompleted = false;
+
+    try {
+        return await withPostWriteTransaction(
+            userId,
+            sessionVersion,
+
+            async connection => {
+                const post = await lockOwnedPost(
+                    connection,
+                    userId,
+                    postId
+                );
+
+                ensurePostMediaEditable(post);
+
+                const [countRows] =
+                    await connection.execute(
+                        `SELECT
+                            COUNT(*) AS imageCount,
+                            COALESCE(
+                                MAX(sort_order),
+                                -1
+                            ) AS maxOrder
+                         FROM post_media
+                         WHERE post_id = ?`,
+                        [String(postId)]
+                    );
+
+                const imageCount = Number(
+                    countRows[0].imageCount
+                );
+
+                if (imageCount >= 4) {
+                    throw createError(
+                        409,
+                        'Maximum 4 images per post.'
+                    );
+                }
+
+                const sortOrder =
+                    Number(countRows[0].maxOrder) + 1;
+
+                await savePreparedPostImage(
+                    fileKey,
+                    buffer
+                );
+
+                fileWritten = true;
+
+                await connection.execute(
+                    `INSERT INTO post_media (
+                        post_id,
+                        file_key,
+                        mime_type,
+                        sort_order
+                     )
+                     VALUES (?, ?, ?, ?)`,
+                    [
+                        String(postId),
+                        fileKey,
+                        'image/webp',
+                        sortOrder
+                    ]
+                );
+
+                const [idRows] =
+                    await connection.query(
+                        `SELECT CAST(
+                            LAST_INSERT_ID() AS CHAR
+                         ) AS id`
+                    );
+
+                const mediaId = idRows[0].id;
+
+                await connection.execute(
+                    `UPDATE posts
+                     SET updated_at = CURRENT_TIMESTAMP()
+                     WHERE id = ?`,
+                    [String(postId)]
+                );
+
+                const [rows] =
+                    await connection.execute(
+                        `SELECT
+                            CAST(id AS CHAR) AS id,
+
+                            CAST(post_id AS CHAR)
+                                AS postId,
+
+                            file_key AS fileKey,
+                            mime_type AS mimeType,
+                            sort_order AS sortOrder,
+
+                            DATE_FORMAT(
+                                created_at,
+                                '%Y-%m-%dT%H:%i:%sZ'
+                            ) AS createdAt
+
+                         FROM post_media
+                         WHERE id = ?
+                           AND post_id = ?`,
+                        [
+                            mediaId,
+                            String(postId)
+                        ]
+                    );
+
+                const media = rows[0];
+
+                const result = {
+                    id: media.id,
+                    postId: media.postId,
+                    url: postImageUrl(media.fileKey),
+                    mimeType: media.mimeType,
+                    sortOrder: media.sortOrder,
+                    createdAt: media.createdAt
+                };
+
+                operationCompleted = true;
+
+                return result;
+            }
+        );
+
+    } catch (error) {
+        if (fileWritten && !operationCompleted) {
+            try {
+                await removePostImage(fileKey);
+            } catch {
+                console.error(
+                    'Post image cleanup required:',
+                    fileKey
+                );
+            }
+
+        } else if (fileWritten) {
+            // Commit outcome may be uncertain.
+            // Keep the file for reconciliation.
+            console.error(
+                'Post image reconciliation required:',
+                fileKey
+            );
+        }
+
+        throw error;
+    }
+}
+
+async function deletePostMedia(
+    userId,
+    sessionVersion,
+    postId,
+    mediaId
+) {
+    const fileKey =
+        await withPostWriteTransaction(
+            userId,
+            sessionVersion,
+
+            async connection => {
+                const post = await lockOwnedPost(
+                    connection,
+                    userId,
+                    postId
+                );
+
+                ensurePostMediaEditable(post);
+
+                const [mediaRows] =
+                    await connection.execute(
+                        `SELECT
+                            CAST(id AS CHAR) AS id,
+                            file_key AS fileKey,
+                            sort_order AS sortOrder
+
+                         FROM post_media
+                         WHERE post_id = ?
+
+                         ORDER BY sort_order, id
+
+                         FOR UPDATE`,
+                        [String(postId)]
+                    );
+
+                const target = mediaRows.find(
+                    media =>
+                        media.id === String(mediaId)
+                );
+
+                if (!target) {
+                    throw createError(
+                        404,
+                        'Post media not found.'
+                    );
+                }
+
+                const hasText =
+                    typeof post.content === 'string' &&
+                    post.content.trim().length > 0;
+
+                if (
+                    !hasText &&
+                    mediaRows.length <= 1
+                ) {
+                    throw createError(
+                        409,
+                        'Post must contain text or images.'
+                    );
+                }
+
+                await connection.execute(
+                    `DELETE FROM post_media
+                     WHERE id = ?
+                       AND post_id = ?`,
+                    [
+                        String(mediaId),
+                        String(postId)
+                    ]
+                );
+
+                const remaining = mediaRows.filter(
+                    media =>
+                        media.id !== String(mediaId)
+                );
+
+                // Reorder remaining images.
+                for (
+                    let i = 0;
+                    i < remaining.length;
+                    i++
+                ) {
+                    if (
+                        Number(
+                            remaining[i].sortOrder
+                        ) !== i
+                    ) {
+                        await connection.execute(
+                            `UPDATE post_media
+                             SET sort_order = ?
+                             WHERE id = ?
+                               AND post_id = ?`,
+                            [
+                                i,
+                                remaining[i].id,
+                                String(postId)
+                            ]
+                        );
+                    }
+                }
+
+                await connection.execute(
+                    `UPDATE posts
+                     SET updated_at = CURRENT_TIMESTAMP()
+                     WHERE id = ?`,
+                    [String(postId)]
+                );
+
+                return target.fileKey;
+            }
+        );
+
+    // Remove the physical file only after commit.
+    try {
+        const [rows] = await pool.execute(
+            `SELECT COUNT(*) AS referenceCount
+             FROM post_media
+             WHERE file_key = ?`,
+            [fileKey]
+        );
+
+        if (
+            Number(rows[0].referenceCount) === 0
+        ) {
+            await removePostImage(fileKey);
+        }
+
+    } catch {
+        console.error(
+            'Post image cleanup required:',
+            fileKey
+        );
+    }
+
+    return null;
+}
+
 module.exports = {
     createPost,
     findVisiblePostImage,
     getPostDetail,
     getFeed,
     updatePost,
-    deletePost
+    deletePost,
+    addPostMedia,
+    deletePostMedia
 };

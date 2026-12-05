@@ -30,7 +30,9 @@ const {
     update,
     remove,
     addMedia,
-    removeMedia
+    removeMedia,
+    like,
+    unlike
 } = require('../controllers/post.controller');
 
 const router = express.Router();
@@ -58,6 +60,17 @@ const mediaUploadLimiter = rateLimit({
     message: {
         success: false,
         message: 'Too many image upload requests.'
+    }
+});
+
+const postLikeLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: 'Too many post like requests.'
     }
 });
 
@@ -117,6 +130,24 @@ router.delete(
     requireAuth,
     requirePostCsrf,
     removeMedia
+);
+
+// PUT: Like a post
+router.put(
+    '/:postId/like',
+    requireAuth,
+    requirePostCsrf,
+    postLikeLimiter,
+    like
+);
+
+// DELETE: Unlike a post
+router.delete(
+    '/:postId/like',
+    requireAuth,
+    requirePostCsrf,
+    postLikeLimiter,
+    unlike
 );
 
 module.exports = router;

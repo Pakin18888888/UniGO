@@ -8,7 +8,8 @@ const {
     updatePost,
     deletePost,
     addPostMedia,
-    deletePostMedia
+    deletePostMedia,
+    setPostLike
 } = require('../services/post.service');
 
 const {
@@ -444,6 +445,63 @@ async function removeMedia(req, res) {
     }
 }
 
+async function changeLike(req, res, isLiked) {
+    const postId = req.params.postId;
+
+    if (!validatePostId(postId)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid postId.'
+        });
+    }
+
+    try {
+        const likeCount = await setPostLike(
+            req.authUser.id,
+            req.session.sessionVersion,
+            postId,
+            isLiked
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: isLiked
+                ? 'Post liked successfully.'
+                : 'Post unliked successfully.',
+            data: {
+                postId,
+                isLikedByMe: isLiked,
+                likeCount
+            }
+        });
+    } catch (error) {
+        if ([401, 404].includes(error.status)) {
+            return res.status(error.status).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error(
+            isLiked ? 'Like post failed:' : 'Unlike post failed:',
+            error.code || error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+}
+
+function like(req, res) {
+    return changeLike(req, res, true);
+}
+
+function unlike(req, res) {
+    return changeLike(req, res, false);
+}
+
 module.exports = {
     create,
     servePostImage,
@@ -452,5 +510,7 @@ module.exports = {
     update,
     remove,
     addMedia,
-    removeMedia
+    removeMedia,
+    like,
+    unlike
 };

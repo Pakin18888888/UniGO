@@ -884,6 +884,60 @@ async function lockOwnedPost(
     return post;
 }
 
+async function setPostLike(
+    userId,
+    sessionVersion,
+    postId,
+    isLiked
+) {
+    return withPostWriteTransaction(
+        userId,
+        sessionVersion,
+        async connection => {
+            const [posts] = await connection.execute(
+                `SELECT p.id
+                 FROM posts AS p
+                 INNER JOIN users AS author
+                    ON author.id = p.user_id
+                 WHERE p.id = ?
+                   AND p.moderation_status = 'visible'
+                   AND p.deleted_at IS NULL
+                   AND author.is_active = 1
+                 FOR UPDATE`,
+                [String(postId)]
+            );
+
+            if (posts.length === 0) {
+                throw createError(404, 'Post not found or unavailable.');
+            }
+
+            if (isLiked) {
+                await connection.execute(
+                    `INSERT INTO post_likes (post_id, user_id)
+                     VALUES (?, ?)
+                     ON DUPLICATE KEY UPDATE post_id = VALUES(post_id)`,
+                    [String(postId), String(userId)]
+                );
+            } else {
+                await connection.execute(
+                    `DELETE FROM post_likes
+                     WHERE post_id = ? AND user_id = ?`,
+                    [String(postId), String(userId)]
+                );
+            }
+
+            const [counts] = await connection.execute(
+                `SELECT COUNT(*) AS likeCount
+                 FROM post_likes
+                 WHERE post_id = ?`,
+                [String(postId)]
+            );
+
+            return Number(counts[0].likeCount);
+        }
+    );
+}
+
 async function synchronizePostHashtags(
     connection,
     postId,
@@ -1391,5 +1445,6 @@ module.exports = {
     updatePost,
     deletePost,
     addPostMedia,
-    deletePostMedia
+    deletePostMedia,
+    setPostLike
 };

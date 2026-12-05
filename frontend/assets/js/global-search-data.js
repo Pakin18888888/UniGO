@@ -1,26 +1,27 @@
 // รวมเฉพาะข้อมูลสาธารณะสำหรับค้นหา ไม่อ่านแชท Saved Items หรือรายงานปัญหา
 (function () {
   const types = { people: 'ผู้ใช้งาน', post: 'โพสต์', portfolio: 'พอร์ตโฟลิโอ', exam: 'ข้อสอบ', university: 'มหาวิทยาลัย', hashtag: 'แฮชแท็ก' };
-  function isPublic(item) { return item && item.visibility !== 'private' && item.status !== 'draft' && !item.isDraft; }
+  function isPublic(item) { return item && !item.demo && !String(item.id || '').startsWith('demo-') && item.visibility !== 'private' && item.status !== 'draft' && !item.isDraft; }
 
   async function load() {
     const options = window.UniGoPortfolio.options;
     let portfolios;
     let exams;
-    // ข้อมูลจริงที่แชร์ผ่านหน้าเว็บมาก่อนข้อมูลตัวอย่าง
+    // ใช้เฉพาะข้อมูลที่โหลดได้ ไม่เติมข้อมูลจำลองเมื่อฐานข้อมูลว่างหรือ API ไม่พร้อม
     const results = await Promise.allSettled([
       window.UniGoPortfolio.storage.getAll(), window.UniGoExamService.listExams(), window.UniGoPostStorage.getAll()
     ]);
-    portfolios = results[0].status === 'fulfilled' && results[0].value.length ? results[0].value : window.UniGoDemo.portfolios();
-    exams = results[1].status === 'fulfilled' && results[1].value.length ? results[1].value : window.UniGoDemo.exams;
+    portfolios = results[0].status === 'fulfilled' ? results[0].value : [];
+    exams = results[1].status === 'fulfilled' ? results[1].value : [];
     const storedPosts = results[2].status === 'fulfilled' ? results[2].value : [];
-    const postsById = new Map([...window.UniGoDemo.posts, ...storedPosts, ...(window.UniGoPublicPosts || [])].map((post) => [post.id, post]));
+    const postsById = new Map([...storedPosts, ...(window.UniGoPublicPosts || [])].map((post) => [post.id, post]));
     const posts = [...postsById.values()].filter(isPublic);
     const items = [];
     const people = new Map();
-    window.UniGoDemo.people.forEach((person) => people.set(person.id, {
+    const publicUsers = Array.isArray(window.UniGoPublicUsers) ? window.UniGoPublicUsers : [];
+    publicUsers.filter(isPublic).forEach((person) => people.set(person.id, {
       type: 'people', id: person.id, person, title: person.displayName,
-      detail: `@${person.username} · ${person.role} · ${person.university}`, demo: true
+      detail: [person.username ? `@${person.username}` : '', person.role, person.university].filter(Boolean).join(' · ')
     }));
     const tags = new Set();
     posts.forEach((post) => {

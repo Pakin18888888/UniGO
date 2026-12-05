@@ -63,8 +63,7 @@
       portfoliosNode.hidden = false;
       let portfolios;
       try { portfolios = await window.UniGoPortfolio.storage.getAll(); } catch { portfolios = []; }
-      if (!portfolios.length) portfolios = window.UniGoDemo.portfolios();
-      portfolios = portfolios.filter((item) => item.visibility !== 'private' && item.status !== 'draft' && !item.isDraft);
+      portfolios = portfolios.filter((item) => !item.demo && item.visibility !== 'private' && item.status !== 'draft' && !item.isDraft);
       const options = window.UniGoPortfolio.options;
       function matchPortfolio(portfolio) {
         const university = options.universities.find((item) => item.id === portfolio.universityId)?.name || '';
@@ -107,7 +106,7 @@
       const detail = document.createElement('p');
       detail.textContent = item.detail;
       const label = document.createElement('small');
-      label.textContent = `${window.UniGoSearch.types[item.type]}${item.demo ? ' · ตัวอย่าง' : ''}`;
+      label.textContent = window.UniGoSearch.types[item.type];
       row.append(heading, detail, label);
       if (item.type === 'people' && item.person) row.append(window.UniGoFollowing.createButton(item.person));
       otherResults.append(row);

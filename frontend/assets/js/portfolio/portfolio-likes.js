@@ -2,7 +2,7 @@
 (function () {
   const key = 'unigo-portfolio-likes';
   function ids() {
-    try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; }
+    try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value.filter((id) => typeof id === 'string' && !id.startsWith('demo-')) : []; }
     catch { return []; }
   }
   function has(id) { return ids().includes(id); }

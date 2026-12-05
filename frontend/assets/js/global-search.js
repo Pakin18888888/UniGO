@@ -46,7 +46,7 @@
     location.href = `Search.html?q=${encodeURIComponent(input.value.trim())}&type=${encodeURIComponent(type)}`;
   }
 
-  // แสดงผลเฉพาะข้อมูลที่มีอยู่จริงในแหล่ง Frontend และติดป้ายตัวอย่างเมื่อเป็นข้อมูลเดโม
+  // แสดงผลเฉพาะข้อมูลที่โหลดได้จากแหล่งข้อมูลของ Frontend
   function render() {
     list.replaceChildren();
     const hasQuery = Boolean(input.value.trim());
@@ -135,7 +135,7 @@
       const detail = document.createElement('p');
       detail.textContent = item.detail;
       const kind = document.createElement('small');
-      kind.textContent = `${window.UniGoSearch.types[item.type]}${item.demo ? ' · ตัวอย่าง' : ''}`;
+      kind.textContent = window.UniGoSearch.types[item.type];
       copy.append(title, detail, kind);
       row.append(icon, copy);
       if (item.type === 'people' && item.person) row.append(window.UniGoFollowing.createButton(item.person));

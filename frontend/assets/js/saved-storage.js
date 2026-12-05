@@ -22,7 +22,7 @@
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const request = db.transaction("items", "readonly").objectStore("items").getAll();
-      request.onsuccess = () => resolve(request.result.sort((a, b) => b.savedAt - a.savedAt));
+      request.onsuccess = () => resolve(request.result.filter((item) => !item.demo && !String(item.id).startsWith('demo-')).sort((a, b) => b.savedAt - a.savedAt));
       request.onerror = () => reject(request.error);
     });
   }
@@ -32,7 +32,7 @@
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const request = db.transaction("items", "readonly").objectStore("items").get(`${type}:${id}`);
-      request.onsuccess = () => resolve(Boolean(request.result));
+      request.onsuccess = () => resolve(Boolean(request.result && !request.result.demo && !String(request.result.id).startsWith('demo-')));
       request.onerror = () => reject(request.error);
     });
   }

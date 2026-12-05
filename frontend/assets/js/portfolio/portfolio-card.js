@@ -38,12 +38,6 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
         authorLine.append(role);
       }
       details.prepend(authorLine);
-      if (portfolio.demo) {
-        const badge = document.createElement('span');
-        badge.className = 'demo-badge';
-        badge.textContent = 'ตัวอย่าง';
-        details.append(badge);
-      }
       openCover.append(cover);
       const summary = document.createElement('div');
       summary.className = 'portfolio-card-summary';

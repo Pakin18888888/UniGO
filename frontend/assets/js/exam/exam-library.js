@@ -7,7 +7,6 @@
   const panelTitle = document.querySelector("#exam-list-title");
   const recordsNode = document.querySelector("#exam-records");
   const emptyNode = document.querySelector("#exam-empty");
-  const demoNote = document.querySelector("#exam-demo-note");
   let activeType = "TGAT";
   let activeSubject = "all";
   let records = [];
@@ -29,12 +28,11 @@
   async function loadRecords() {
     try {
       const items = await window.UniGoExamService.listExams();
-      const realRecords = items.filter(isValidRecord);
-      records = realRecords.length ? realRecords : window.UniGoDemo.exams;
-      loadState = realRecords.length ? "ready" : "demo";
+      records = items.filter((record) => !record.demo && isValidRecord(record));
+      loadState = "ready";
     } catch {
-      records = window.UniGoDemo.exams;
-      loadState = "demo";
+      records = [];
+      loadState = "error";
     }
     renderSubjectOptions(activeType);
   }
@@ -43,7 +41,6 @@
   function renderRecords() {
     recordsNode.replaceChildren();
     emptyNode.hidden = false;
-    demoNote.hidden = true;
     if (loadState === "loading") {
       emptyNode.textContent = "กำลังโหลดข้อสอบ...";
       return;
@@ -53,7 +50,6 @@
       return;
     }
     const matches = records.filter((record) => record.examType === activeType && (activeSubject === "all" || record.subject === activeSubject));
-    demoNote.hidden = loadState !== "demo" || matches.length === 0;
     matches.sort((a, b) => b.year - a.year).forEach((record) => {
       const row = document.createElement("article");
       row.className = "exam-record";

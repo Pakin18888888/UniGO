@@ -46,12 +46,6 @@
       popular.append(message);
       return;
     }
-    if (portfolios.every((portfolio) => portfolio.demo)) {
-      const note = document.createElement('p');
-      note.className = 'popular-demo-note';
-      note.textContent = 'อันดับตัวอย่างสำหรับทดลองหน้าเว็บ';
-      popular.append(note);
-    }
     const first = ranked[0];
     const lead = document.createElement('article');
     lead.className = 'popular-card popular-card-first';
@@ -183,13 +177,13 @@
     window.UniGoPortfolio.viewer.open(portfolio, wrapper?.querySelector('.portfolio-open-cover'));
   }
   window.UniGoPortfolio.storage.getAll().then((items) => {
-    portfolios = items.length ? items.filter((item) => item && typeof item.createdAt === 'string') : window.UniGoDemo.portfolios();
+    portfolios = items.filter((item) => item && !item.demo && typeof item.createdAt === 'string');
     portfolios = portfolios
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
     render();
     openSearchResult();
   }).catch(() => {
-    portfolios = window.UniGoDemo.portfolios();
+    portfolios = [];
     loadError.hidden = false;
     render();
     openSearchResult();

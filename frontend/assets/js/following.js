@@ -1,15 +1,15 @@
-// ติดตามได้ทันที เก็บเฉพาะรายชื่อที่ติดตามของบัญชีตัวอย่างในเบราว์เซอร์
+// ติดตามได้ทันที เก็บรายการในเครื่อง และไม่แสดงบัญชีตัวอย่างเก่าที่เคยติดตาม
 (function () {
   const key = 'unigo-following-demo-me';
   function getIds() {
     try {
       const value = JSON.parse(localStorage.getItem(key) || '[]');
-      return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+      return Array.isArray(value) ? value.filter((id) => typeof id === 'string' && !id.startsWith('demo-')) : [];
     } catch { return []; }
   }
   function has(id) { return getIds().includes(id); }
   function set(id, followed) {
-    if (!id || id === 'demo-me') return;
+    if (!id || id.startsWith('demo-') || id === window.UniGoPortfolio?.currentUser.id) return;
     const ids = new Set(getIds());
     if (followed) ids.add(id); else ids.delete(id);
     localStorage.setItem(key, JSON.stringify([...ids]));

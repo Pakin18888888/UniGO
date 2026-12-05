@@ -1,19 +1,19 @@
 // เก็บตัวเลือกและเส้นทางตรากลาง เพื่อให้ตัวกรองกับฟอร์มใช้ข้อมูลชุดเดียวกัน
 (function () {
   window.UniGoPortfolio = window.UniGoPortfolio || {};
-  // เปลี่ยนเป็นข้อมูลผู้ใช้ที่เข้าสู่ระบบเมื่อเชื่อม Backend
-  window.UniGoPortfolio.currentUser = { id: 'demo-me', displayName: 'แจน', role: 'นักศึกษา' };
+  // ใช้ชื่อกลางสำหรับงานที่สร้างในเครื่อง จนกว่าจะมีข้อมูลบัญชีจริงจาก Backend
+  window.UniGoPortfolio.currentUser = { id: 'local-user', displayName: 'คุณ', role: '' };
   // รองรับเจ้าของข้อมูลเก่าที่สร้างในเครื่อง ก่อนเพิ่มรหัสบัญชี
   window.UniGoPortfolio.isOwnPost = function (post) {
     if (!post || post.demo) return false;
-    if (post.authorId) return post.authorId === window.UniGoPortfolio.currentUser.id;
-    return post.name === 'คุณ' || post.name === window.UniGoPortfolio.currentUser.displayName;
+    if (post.authorId) return post.authorId === window.UniGoPortfolio.currentUser.id || (post.authorId === 'demo-me' && window.UniGoPortfolio.currentUser.id === 'local-user');
+    return post.name === 'คุณ' || post.name === 'แจน' || post.name === window.UniGoPortfolio.currentUser.displayName;
   };
   window.UniGoPortfolio.isOwnPortfolio = function (portfolio) {
     if (!portfolio || portfolio.demo) return false;
     const author = portfolio.author;
-    if (author?.id) return author.id === window.UniGoPortfolio.currentUser.id;
-    return !author?.displayName || author.displayName === 'คุณ' || author.displayName === window.UniGoPortfolio.currentUser.displayName;
+    if (author?.id) return author.id === window.UniGoPortfolio.currentUser.id || (author.id === 'demo-me' && window.UniGoPortfolio.currentUser.id === 'local-user');
+    return !author?.displayName || author.displayName === 'คุณ' || author.displayName === 'แจน' || author.displayName === window.UniGoPortfolio.currentUser.displayName;
   };
   // รองรับพอร์ตเก่าที่แชร์ในเครื่องตอนยังไม่มีข้อมูลบัญชีจำลอง
   window.UniGoPortfolio.getAuthor = function (portfolio) {

@@ -5,7 +5,7 @@ window.UniGoPostStorage = (function () {
     if (!database) database = new Promise((resolve, reject) => {
       const request = indexedDB.open('unigo-posts-local', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('posts', { keyPath: 'id' });
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => resolve(request.result.filter((post) => !post.demo && !String(post.id).startsWith('demo-')));
       request.onerror = () => reject(request.error);
     });
     return database;

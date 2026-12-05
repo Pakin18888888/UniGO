@@ -39,13 +39,6 @@ function createPost(post) {
       menu.append(button);
     });
   }
-  if (post.demo) {
-    article.querySelector('.avatar').classList.remove('avatar-user');
-    const badge = document.createElement('span');
-    badge.className = 'demo-badge';
-    badge.textContent = 'ตัวอย่าง';
-    article.querySelector('.post-more').before(badge);
-  }
   const content = article.querySelector('.post-content');
   const lines = post.text.split('\n');
   content.textContent = lines[0];
@@ -103,13 +96,16 @@ function createPost(post) {
   return article;
 }
 
-// แสดงโพสต์เดโมที่แยกจากโพสต์ที่ผู้ใช้กดเผยแพร่
-window.UniGoDemo.posts.forEach((post) => postsContainer.append(createPost(post)));
+// โหลดเฉพาะโพสต์ที่ผู้ใช้กดเผยแพร่ ไม่มีการเติมโพสต์ตัวอย่าง
 document.querySelector('#posts-empty').hidden = postsContainer.childElementCount > 0;
 window.UniGoFeedReady = window.UniGoPostStorage.getAll().then((items) => {
   items.filter((item) => item.visibility !== 'private' && item.status !== 'draft' && !item.isDraft).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).forEach((post) => postsContainer.prepend(createPost(post)));
   document.dispatchEvent(new Event('social:post-created'));
-}).catch(() => {});
+}).catch(() => {
+  const empty = document.querySelector('#posts-empty');
+  empty.textContent = 'โหลดโพสต์ไม่ได้ กรุณาลองใหม่';
+  empty.hidden = false;
+});
 
 // เปิดหน้าต่างสร้างโพสต์และคืนโฟกัสเมื่อปิด
 function closeComposer() {

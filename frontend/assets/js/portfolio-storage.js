@@ -1,7 +1,10 @@
 // เปิดฐานข้อมูลในเบราว์เซอร์และเก็บรายการกับไฟล์ภาพไว้ด้วยกันใน IndexedDB
 (function () {
   const DB_NAME = 'unigo-portfolio-local';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
+  // ล้างพอร์ตเก่าตามคำขอของแจนครั้งเดียวตอนอัปเกรดฐานข้อมูล
+  // กำหนดเวลาตายตัวเพื่อไม่ลบพอร์ตที่ผู้ใช้อัปใหม่หลังคำขอนี้
+  const RESET_BEFORE = Date.parse('2026-12-05T20:55:39Z');
   let databasePromise;
 
   // เปิดฐานข้อมูลครั้งแรกและสร้างที่เก็บพอร์ตพร้อมดัชนีสำหรับเรียงและกรอง
@@ -9,12 +12,23 @@
     if (databasePromise) return databasePromise;
     databasePromise = new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
-      request.onupgradeneeded = () => {
+      request.onupgradeneeded = (event) => {
         const db = request.result;
         if (!db.objectStoreNames.contains('portfolios')) {
           const store = db.createObjectStore('portfolios', { keyPath: 'id' });
           store.createIndex('createdAt', 'createdAt');
           store.createIndex('universityId', 'universityId');
+        } else if (event.oldVersion < 2) {
+          const cursorRequest = request.transaction.objectStore('portfolios').openCursor();
+          cursorRequest.onsuccess = () => {
+            const cursor = cursorRequest.result;
+            if (!cursor) return;
+            const portfolio = cursor.value;
+            const isOldUpload = window.UniGoPortfolio.isOwnPortfolio(portfolio)
+              && Date.parse(portfolio.createdAt) <= RESET_BEFORE;
+            if (portfolio.demo || String(portfolio.id).startsWith('demo-') || isOldUpload) cursor.delete();
+            cursor.continue();
+          };
         }
       };
       request.onsuccess = () => {
@@ -39,7 +53,7 @@
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const request = db.transaction('portfolios', 'readonly').objectStore('portfolios').getAll();
-      request.onsuccess = () => resolve(request.result || []);
+      request.onsuccess = () => resolve((request.result || []).filter((portfolio) => !portfolio.demo && !String(portfolio.id).startsWith('demo-')));
       request.onerror = () => reject(request.error || new Error('อ่านข้อมูลพอร์ตไม่สำเร็จ'));
     });
   }

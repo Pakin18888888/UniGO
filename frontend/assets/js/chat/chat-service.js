@@ -42,7 +42,7 @@
   }
 
   function adapter() {
-    return window.UniGoChatBackend || window.UniGoChatDemo || null;
+    return window.UniGoChatBackend || null;
   }
 
   // ตรวจว่าระบบบัญชี เพื่อน ห้อง และข้อความพร้อมก่อนเปิดความสามารถแชท

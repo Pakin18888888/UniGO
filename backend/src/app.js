@@ -31,6 +31,7 @@ const commentRoutes = require('./routes/comment.routes');
 const hashtagRoutes = require('./routes/hashtag.routes');
 const reportRoutes = require('./routes/report.routes');
 const portfolioRoutes = require('./routes/portfolio.routes');
+const adminRoutes = require('./routes/admin.routes');
 const { optionalAuth } = require('./middleware/optional-auth');
 
 // Import Post Controller
@@ -77,6 +78,9 @@ app.use('/api/v1/reports', reportRoutes);
 
 // Portfolio Routes
 app.use('/api/v1/portfolios', portfolioRoutes);
+
+// Admin API
+app.use('/api/v1/admin', adminRoutes);
 
 // Serve Avatar Files
 app.use(

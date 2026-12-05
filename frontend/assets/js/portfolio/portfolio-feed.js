@@ -1,4 +1,4 @@
-// วาดอันดับ ตัวกรอง และการ์ดจากข้อมูลพอร์ตจริงที่อ่านได้จาก IndexedDB
+// วาดอันดับ ตัวกรอง และการ์ดพอร์ต โดยแยกพอร์ตเดโมจากพอร์ตที่ผู้ใช้แชร์
 (function () {
   const options = window.UniGoPortfolio.options;
   const cards = document.querySelector('#portfolio-cards');
@@ -17,6 +17,7 @@
   function universityMark(university, sizeClass) {
     const mark = document.createElement('span');
     mark.className = `university-mark ${sizeClass || ''}`;
+    mark.dataset.university = university.id;
     const fallback = document.createElement('span');
     fallback.textContent = university.initials;
     const image = document.createElement('img');
@@ -32,7 +33,8 @@
   function renderPopular() {
     popular.replaceChildren();
     const counts = new Map();
-    portfolios.forEach((portfolio) => counts.set(portfolio.universityId, (counts.get(portfolio.universityId) || 0) + 1));
+    portfolios.forEach((portfolio) =>
+      counts.set(portfolio.universityId, (counts.get(portfolio.universityId) || 0) + 1));
     const ranked = Array.from(counts, ([id, count]) => ({ university: options.universities.find((item) => item.id === id), count }))
       .filter((entry) => entry.university)
       .sort((a, b) => b.count - a.count || a.university.name.localeCompare(b.university.name, 'th'))
@@ -47,6 +49,7 @@
     const first = ranked[0];
     const lead = document.createElement('article');
     lead.className = 'popular-card popular-card-first';
+    lead.classList.toggle('has-long-name', first.university.name.length > 24);
     lead.append(universityMark(first.university, 'university-mark-large'));
     const leadName = document.createElement('strong');
     leadName.textContent = first.university.name;
@@ -55,7 +58,11 @@
     leadCount.textContent = `${first.count} พอร์ต`;
     const leadRank = document.createElement('b');
     leadRank.textContent = '#1';
-    lead.append(leadName, leadCount, leadRank);
+    // รวมชื่อกับจำนวนพอร์ตเป็นกลุ่มเดียว เพื่อจัดกึ่งกลางแม้ชื่อหลายบรรทัด
+    const leadCopy = document.createElement('div');
+    leadCopy.className = 'popular-copy';
+    leadCopy.append(leadName, leadCount);
+    lead.append(leadCopy, leadRank);
     popular.append(lead);
 
     if (ranked.length > 1) {
@@ -64,6 +71,7 @@
       ranked.slice(1).forEach((entry, index) => {
         const item = document.createElement('article');
         item.className = 'popular-card popular-card-small';
+        item.classList.toggle('has-long-name', entry.university.name.length > 24);
         item.append(universityMark(entry.university, 'university-mark-small'));
         const name = document.createElement('strong');
         name.textContent = entry.university.name;
@@ -72,7 +80,10 @@
         count.textContent = `${entry.count} พอร์ต`;
         const rank = document.createElement('b');
         rank.textContent = `#${index + 2}`;
-        item.append(name, count, rank);
+        const copy = document.createElement('div');
+        copy.className = 'popular-copy';
+        copy.append(name, count);
+        item.append(copy, rank);
         rest.append(item);
       });
       popular.append(rest);
@@ -85,37 +96,11 @@
     cards.replaceChildren();
     const visible = portfolios.filter((portfolio) =>
       (!universityFilter.value || portfolio.universityId === universityFilter.value) &&
-      (!facultyFilter.value || portfolio.facultyId === facultyFilter.value)
+      (!facultyFilter.value || window.UniGoPortfolio.getFaculty(portfolio)?.id === facultyFilter.value)
     );
-    visible.forEach((portfolio) => {
-      const university = options.universities.find((item) => item.id === portfolio.universityId);
-      const faculty = options.faculties.find((item) => item.id === portfolio.facultyId);
-      if (!university || !faculty || !portfolio.cover) return;
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'portfolio-card';
-      card.setAttribute('aria-label', `เปิดพอร์ต ${university.name} คณะ${faculty.name}`);
-      const cover = document.createElement('img');
-      cover.className = 'portfolio-card-cover';
-      cover.src = URL.createObjectURL(portfolio.cover);
-      cardUrls.push(cover.src);
-      cover.alt = 'หน้าปกพอร์ต';
-      const details = document.createElement('span');
-      details.className = 'portfolio-card-details';
-      const facultyName = document.createElement('strong');
-      facultyName.textContent = faculty.name;
-      const universityName = document.createElement('span');
-      universityName.textContent = university.name;
-      details.append(facultyName, universityName);
-      if (portfolio.author && typeof portfolio.author.displayName === 'string' && portfolio.author.displayName.trim()) {
-        const author = document.createElement('span');
-        author.className = 'portfolio-card-author';
-        author.textContent = portfolio.author.displayName;
-        details.append(author);
-      }
-      card.append(cover, details);
-      card.addEventListener('click', () => window.UniGoPortfolio.viewer.open(portfolio, card));
-      cards.append(card);
+    window.UniGoPortfolio.pagination.getPageItems(visible).forEach((portfolio) => {
+      const card = window.UniGoPortfolio.createCard(portfolio, cardUrls);
+      if (card) cards.append(card);
     });
     empty.hidden = cards.childElementCount > 0;
   }
@@ -127,6 +112,9 @@
 
   // เพิ่มการ์ดหลัง transaction สำเร็จ และคงลำดับจากวันที่แชร์ใหม่ไปเก่า
   function addPortfolio(portfolio) {
+    window.UniGoPortfolio.pagination.reset();
+    portfolios = portfolios.filter((item) => !item.demo);
+    portfolios = portfolios.filter((item) => item.id !== portfolio.id);
     portfolios.push(portfolio);
     portfolios.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
     loadError.hidden = true;
@@ -136,16 +124,26 @@
   fillSelect(universityFilter, options.universities, 'เลือกมหาวิทยาลัย');
   fillSelect(facultyFilter, options.faculties, 'คณะ');
   [universityFilter, facultyFilter].forEach((select) => select.addEventListener('change', () => {
+    if (select === universityFilter) window.UniGoPortfolio.updateFacultySelect(facultyFilter, universityFilter.value);
+    window.UniGoPortfolio.pagination.reset();
     allButton.classList.toggle('is-selected', !universityFilter.value && !facultyFilter.value);
     allButton.setAttribute('aria-pressed', String(!universityFilter.value && !facultyFilter.value));
     renderCards();
   }));
   allButton.addEventListener('click', () => {
+    window.UniGoPortfolio.pagination.reset();
     universityFilter.value = '';
     facultyFilter.value = '';
+    window.UniGoPortfolio.updateFacultySelect(facultyFilter, '');
     allButton.classList.add('is-selected');
     allButton.setAttribute('aria-pressed', 'true');
     renderCards();
+  });
+
+  document.addEventListener('portfolio:page-changed', renderCards);
+  document.addEventListener('portfolio:removed', (event) => {
+    portfolios = portfolios.filter((item) => item.id !== event.detail.id);
+    render();
   });
 
   const menuButton = document.querySelector('#portfolio-menu-toggle');
@@ -162,9 +160,32 @@
   });
 
   window.UniGoPortfolio.feed = { addPortfolio };
+  function openSearchResult() {
+    const editId = new URLSearchParams(location.search).get('edit');
+    if (editId) {
+      const editable = portfolios.find((item) => item.id === editId);
+      if (editable) {
+        if (window.UniGoPortfolio.upload) window.UniGoPortfolio.upload.edit(editable);
+        else document.addEventListener('portfolio:upload-ready', () => window.UniGoPortfolio.upload.edit(editable), { once: true });
+      }
+      return;
+    }
+    const id = new URLSearchParams(location.search).get('portfolio');
+    const portfolio = portfolios.find((item) => item.id === id);
+    if (!portfolio) return;
+    const wrapper = Array.from(cards.children).find((item) => item.dataset.portfolioId === id);
+    window.UniGoPortfolio.viewer.open(portfolio, wrapper?.querySelector('.portfolio-open-cover'));
+  }
   window.UniGoPortfolio.storage.getAll().then((items) => {
-    portfolios = items.filter((item) => item && typeof item.createdAt === 'string')
+    portfolios = items.filter((item) => item && !item.demo && typeof item.createdAt === 'string');
+    portfolios = portfolios
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
     render();
-  }).catch(() => { loadError.hidden = false; });
+    openSearchResult();
+  }).catch(() => {
+    portfolios = [];
+    loadError.hidden = false;
+    render();
+    openSearchResult();
+  });
 }());

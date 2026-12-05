@@ -9,23 +9,39 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
   <script src="assets/js/navigation.js" defer></script>
-  <script src="assets/js/posts.js" defer></script>
-  <script src="assets/js/gif-search.js" defer></script>
-  <script src="assets/js/feed-actions.js" defer></script>
+  <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/portfolio-options.js" defer></script>
+  <script src="assets/js/portfolio-storage.js" defer></script>
+  <script src="assets/js/saved-storage.js" defer></script>
+  <script src="assets/js/saved-button.js" defer></script>
+  <script src="assets/js/social-storage.js" defer></script>
+  <script src="assets/js/feed/posts.js" defer></script>
+  <script src="assets/js/feed/gif-search.js" defer></script>
+  <script src="assets/js/feed/feed-actions.js" defer></script>
+  <script src="assets/js/feed/post-detail.js" defer></script>
+  <script src="assets/js/feed/post-share.js" defer></script>
+  <script src="assets/js/feed/post-report.js" defer></script>
+  <script src="assets/js/feed/post-manage.js" defer></script>
+  <script src="assets/js/feed/social-discovery.js" defer></script>
+  <script src="assets/js/exam-service.js" defer></script>
+  <script src="assets/js/global-search-data.js" defer></script>
+  <script src="assets/js/following.js" defer></script>
+  <script src="assets/js/feed/follow-recommendations.js" defer></script>
+  <script src="assets/js/global-search.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
-    <label class="search-box"><span aria-hidden="true">⌕</span><input id="feed-search" type="search" placeholder="ค้นหา" aria-label="ค้นหาโพสต์"></label>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <nav class="navigation">
       <a class="nav-link active" href="Social%20Community.html" aria-current="page"><span class="nav-icon"><img src="assets/icons/home.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
       <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></span>
-      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></span>
-      <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat.svg" alt=""></span><span class="nav-label">แชท</span></a>
-      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small">N</span><span class="nav-label">โปรไฟล์</span></span>
+      <a class="nav-link" href="Exam%20Library.html"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
+      <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></span>
     </nav>
     <div class="menu-area">
       <div id="settings-menu" class="settings-menu" hidden><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
@@ -34,28 +50,47 @@
   </aside>
   <main class="page-layout">
     <section class="feed" aria-label="ฟีดชุมชน">
-      <div class="compose card"><span class="avatar avatar-user" aria-hidden="true">N</span><button id="open-composer" class="compose-trigger" type="button">คุณอยากแบ่งปันอะไร?</button></div>
+      <div class="compose card"><span class="avatar avatar-user" aria-hidden="true"></span><button id="open-composer" class="compose-trigger" type="button">คุณอยากแบ่งปันอะไร?</button></div>
       <div id="posts" class="posts"></div>
+      <p id="posts-empty" class="empty-state">ยังไม่มีโพสต์ เริ่มแบ่งปันเรื่องราวของคุณได้เลย</p>
       <p id="no-results" class="empty-state" hidden>ไม่พบโพสต์ที่ค้นหา</p>
     </section>
     <aside class="discover" aria-label="สำรวจชุมชน">
-      <section class="card panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list"></div></section>
-      <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p class="panel-subtitle">อันดับตามจำนวนพอร์ตที่แชร์</p><ol class="university-list"><li><b>1</b><span>จุฬาลงกรณ์มหาวิทยาลัย</span><small>8 พอร์ต</small></li><li><b>2</b><span>มหาวิทยาลัยธรรมศาสตร์</span><small>4 พอร์ต</small></li><li><b>3</b><span>มหาวิทยาลัยเกษตรศาสตร์</span><small>3 พอร์ต</small></li><li><b>4</b><span>มหาวิทยาลัยเชียงใหม่</span><small>2 พอร์ต</small></li><li><b>5</b><span>มหาวิทยาลัยมหิดล</span><small>1 พอร์ต</small></li></ol></section>
-      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">คุณอาจชื่นชอบ</p><div id="suggested-users" class="suggested-users"></div></section>
+      <section class="card panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list"></div><p id="tags-empty" class="panel-subtitle">ยังไม่มีหัวข้อจากโพสต์</p></section>
+      <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p class="panel-subtitle">อันดับตามจำนวนพอร์ตที่แชร์</p><ol id="social-university-list" class="university-list"></ol><p id="universities-empty" class="panel-subtitle">ยังไม่มีพอร์ตที่แชร์</p></section>
+      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">สมาชิกที่คุณอาจสนใจ</p><div id="social-recommended-users"></div></section>
     </aside>
   </main>
   <div id="composer-overlay" class="overlay" hidden>
     <section class="composer-modal" role="dialog" aria-modal="true" aria-label="สร้างโพสต์">
       <button id="close-composer" class="close-button" type="button" aria-label="ปิด">×</button>
-      <div class="composer-content"><span class="avatar avatar-user" aria-hidden="true">N</span><div class="composer-body">
+      <div class="composer-content"><span class="avatar avatar-user" aria-hidden="true"></span><div class="composer-body">
         <label class="visually-hidden" for="post-text">ข้อความโพสต์</label><textarea id="post-text" placeholder="คุณอยากแบ่งปันอะไร?"></textarea>
-        <div id="attachment-preview" class="attachment-preview" hidden><img id="preview-image" alt="ตัวอย่างรูปที่แนบ"><button id="remove-attachment" type="button" aria-label="ลบรูปที่แนบ">×</button></div>
-        <div class="composer-actions"><div class="attachment-buttons"><label class="attachment-button" for="image-input" title="เพิ่มรูปภาพ"><img src="assets/icons/image.svg" alt=""><span class="visually-hidden">เพิ่มรูปภาพ</span></label><input id="image-input" type="file" accept="image/*" hidden><button id="open-gif" class="gif-button" type="button">GIF</button></div><button id="submit-post" class="primary-button" type="button">โพสต์</button></div>
+        <div id="attachment-preview" class="attachment-preview" hidden></div>
+        <div class="composer-actions"><div class="attachment-buttons"><label class="attachment-button" for="image-input" title="เพิ่มรูปภาพ"><img src="assets/icons/image.svg" alt=""><span class="visually-hidden">เพิ่มรูปภาพ</span></label><input id="image-input" type="file" accept="image/*" multiple hidden><button id="open-gif" class="gif-button" type="button">GIF</button></div><button id="submit-post" class="primary-button" type="button">โพสต์</button></div>
         <div id="gif-panel" class="gif-panel" hidden><label for="gif-query">ค้นหา GIF</label><div class="gif-search-row"><input id="gif-query" type="search" placeholder="ค้นหา GIF"><button id="search-gif" class="primary-button" type="button">ค้นหา</button></div><p id="gif-status" role="status">ค้นหา GIF จาก Tenor</p><div id="gif-results" class="gif-results"></div></div>
         <p id="post-error" class="error-message" role="alert" hidden>กรุณาเขียนข้อความหรือเพิ่มรูปภาพก่อนโพสต์</p>
       </div></div>
     </section>
   </div>
+  <div id="report-overlay" class="overlay" hidden>
+    <section class="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <button id="close-report" class="close-button" type="button" aria-label="ปิด">×</button>
+      <h2 id="report-title">รายงานปัญหาโพสต์</h2>
+      <p>เลือกเหตุผลที่ต้องการแจ้ง</p>
+      <form id="report-form">
+        <label class="report-choice"><input type="radio" name="reason" value="สแปมหรือโฆษณา" required> สแปมหรือโฆษณา</label>
+        <label class="report-choice"><input type="radio" name="reason" value="คุกคามหรือกลั่นแกล้ง"> คุกคามหรือกลั่นแกล้ง</label>
+        <label class="report-choice"><input type="radio" name="reason" value="เนื้อหาไม่เหมาะสม"> เนื้อหาไม่เหมาะสม</label>
+        <label class="report-choice"><input type="radio" name="reason" value="ข้อมูลผิดหรือชวนให้เข้าใจผิด"> ข้อมูลผิดหรือชวนให้เข้าใจผิด</label>
+        <label class="report-choice"><input type="radio" name="reason" value="อื่น ๆ"> อื่น ๆ</label>
+        <label for="report-detail">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
+        <textarea id="report-detail" name="detail" rows="3" maxlength="500" placeholder="อธิบายปัญหาเพิ่มเติม"></textarea>
+        <p class="report-note">ตอนนี้บันทึกคำรายงานไว้ในเบราว์เซอร์ ยังไม่ได้ส่งถึงทีมงาน</p>
+        <button class="primary-button" type="submit">บันทึกคำรายงาน</button>
+      </form>
+      <p id="report-status" role="status" hidden></p>
+    </section>
+  </div>
 </body>
 </html>
-

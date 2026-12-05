@@ -9,6 +9,23 @@
   const imagesContainer = document.querySelector('#portfolio-viewer-images');
   let returnFocus = null;
   let objectUrls = [];
+  let pageIndex = 0;
+  const previous = document.querySelector('#portfolio-page-previous');
+  const next = document.querySelector('#portfolio-page-next');
+  const pageCount = document.querySelector('#portfolio-page-count');
+
+  // แสดงเพียงหน้าที่เลือก เริ่มจากหน้าปกแล้วตามด้วยรูปภายในพอร์ต
+  function showPage() {
+    const image = document.createElement('img');
+    image.src = objectUrls[pageIndex];
+    image.alt = pageIndex === 0 ? 'หน้าปกพอร์ตโฟลิโอ' : `พอร์ตโฟลิโอหน้า ${pageIndex + 1}`;
+    imagesContainer.replaceChildren(image);
+    pageCount.textContent = `${pageIndex + 1} / ${objectUrls.length}`;
+    previous.disabled = pageIndex === 0;
+    next.disabled = pageIndex === objectUrls.length - 1;
+  }
+  previous.addEventListener('click', () => { pageIndex--; showPage(); });
+  next.addEventListener('click', () => { pageIndex++; showPage(); });
 
   function closeViewer() {
     if (overlay.hidden) return;
@@ -19,46 +36,47 @@
     imagesContainer.replaceChildren();
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
     returnFocus = null;
+    document.dispatchEvent(new Event('portfolio:viewer-closed'));
   }
 
   // เปิดพอร์ตเต็มรูปแบบ พร้อมข้อความเสริมและเนื้อหาที่เลื่อนได้ในหน้าต่าง
   function openViewer(portfolio, opener) {
     const options = window.UniGoPortfolio.options;
     const university = options.universities.find((item) => item.id === portfolio.universityId);
-    const faculty = options.faculties.find((item) => item.id === portfolio.facultyId);
+    const faculty = window.UniGoPortfolio.getFaculty(portfolio);
     returnFocus = opener || document.activeElement;
     title.textContent = university ? university.name : 'พอร์ตโฟลิโอ';
     category.textContent = faculty ? faculty.name : '';
     caption.textContent = portfolio.caption || '';
     caption.hidden = !portfolio.caption;
+    window.UniGoPortfolio.engagement.open(portfolio);
     imagesContainer.replaceChildren();
     objectUrls.forEach(URL.revokeObjectURL);
     objectUrls = [];
-    (portfolio.images || []).forEach((blob, index) => {
-      const figure = document.createElement('figure');
-      const image = document.createElement('img');
-      image.src = URL.createObjectURL(blob);
-      objectUrls.push(image.src);
-      image.alt = `รูปผลงานลำดับที่ ${index + 1}`;
-      figure.append(image);
-      imagesContainer.append(figure);
-    });
+    const pages = [portfolio.cover, ...(portfolio.images || [])].filter((blob) => blob instanceof Blob);
+    objectUrls = pages.map((blob) => URL.createObjectURL(blob));
+    pageIndex = 0;
+    showPage();
     overlay.hidden = false;
     document.body.classList.add('portfolio-modal-open');
     closeButton.focus();
+    document.dispatchEvent(new CustomEvent('portfolio:viewer-opened', { detail: portfolio }));
   }
 
   closeButton.addEventListener('click', closeViewer);
   overlay.addEventListener('click', (event) => { if (event.target === overlay) closeViewer(); });
   overlay.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') { event.preventDefault(); closeViewer(); return; }
+    const typing = event.target.matches('input, textarea');
+    if (!typing && event.key === 'ArrowLeft' && pageIndex > 0) { pageIndex--; showPage(); }
+    if (!typing && event.key === 'ArrowRight' && pageIndex < objectUrls.length - 1) { pageIndex++; showPage(); }
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((element) => !element.closest('[hidden]'));
     if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
-  window.UniGoPortfolio.viewer = { open: openViewer };
+  window.UniGoPortfolio.viewer = { open: openViewer, close: closeViewer };
 }());

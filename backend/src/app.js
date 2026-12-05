@@ -4,6 +4,9 @@
 // Import Express
 const express = require('express');
 
+// Import Path
+const path = require('node:path');
+
 // Import Health Check Routes
 const healthRoutes = require('./routes/health.routes');
 
@@ -39,6 +42,20 @@ const {
     servePostImage
 } = require('./controllers/post.controller');
 
+// Serve Frontend Files
+const frontendDir = path.resolve(
+    __dirname,
+    '../../frontend'
+);
+
+// Serve Frontend Static Files
+app.use('/frontend', express.static(frontendDir, {
+    dotfiles: 'deny',
+    index: 'index.html',
+    setHeaders(res) {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+    }
+}));
 // Middleware
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));

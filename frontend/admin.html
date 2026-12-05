@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0077ff">
+  <meta name="description" content="UniGO! Admin dashboard and moderation tools">
+  <title>Admin Dashboard | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+  <script src="assets/js/admin.js" defer></script>
+</head>
+<body class="admin-body">
+  <div id="auth-gate" class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-card"><span class="brand-mark">UNIGo!</span><span class="loader" aria-hidden="true"></span><p data-i18n="checking">กำลังตรวจสอบสิทธิ์ผู้ดูแล…</p></div>
+  </div>
+
+  <div id="admin-app" class="admin-app" hidden>
+    <header class="admin-topbar">
+      <div class="brand-lockup">
+        <button id="sidebar-toggle" class="icon-button mobile-menu" type="button" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="admin-sidebar"><span class="icon icon-menu" aria-hidden="true"></span></button>
+        <a class="brand-mark" href="Social%20Community.html" aria-label="UniGO! หน้าหลัก">UNIGo!</a>
+        <span class="admin-badge">ADMIN</span>
+      </div>
+      <div class="topbar-tools">
+        <label class="top-search"><span class="icon icon-search" aria-hidden="true"></span><input id="global-admin-search" type="search" placeholder="ค้นหาผู้ใช้ด้วย Username" data-i18n-placeholder="searchUsers" autocomplete="off"><span class="search-hint">⌘ K</span></label>
+        <div class="language-switch" role="group" aria-label="Language"><button type="button" data-language="th" aria-pressed="true">TH</button><button type="button" data-language="en" aria-pressed="false">EN</button></div>
+        <button id="theme-toggle" class="icon-button theme-button" type="button" aria-label="เปลี่ยนธีม" title="เปลี่ยนธีม"><span class="icon icon-theme" aria-hidden="true"></span></button>
+        <div class="admin-identity"><span id="admin-avatar" class="avatar avatar-initial">A</span><span class="identity-copy"><strong id="admin-name">Admin</strong><small data-i18n="administrator">ผู้ดูแลระบบ</small></span></div>
+      </div>
+    </header>
+
+    <div id="sidebar-scrim" class="sidebar-scrim" hidden></div>
+    <aside id="admin-sidebar" class="admin-sidebar" aria-label="Admin navigation">
+      <div class="sidebar-section-label" data-i18n="workspace">WORKSPACE</div>
+      <nav class="admin-nav">
+        <a href="#dashboard" class="admin-nav-link is-active" data-page="dashboard"><span class="icon icon-dashboard" aria-hidden="true"></span><span data-i18n="dashboard">ภาพรวม</span></a>
+        <a href="#users" class="admin-nav-link" data-page="users"><span class="icon icon-users" aria-hidden="true"></span><span data-i18n="users">ผู้ใช้งาน</span></a>
+        <a href="#posts" class="admin-nav-link" data-page="posts"><span class="icon icon-posts" aria-hidden="true"></span><span data-i18n="posts">จัดการโพสต์</span></a>
+        <a href="#reports" class="admin-nav-link" data-page="reports"><span class="icon icon-reports" aria-hidden="true"></span><span data-i18n="reports">รายงาน</span><span id="pending-pill" class="nav-count" hidden></span></a>
+        <a href="#audit" class="admin-nav-link" data-page="audit"><span class="icon icon-audit" aria-hidden="true"></span><span data-i18n="audit">Audit Logs</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip"><span class="tip-dot"></span><span data-i18n="secureWorkspace">พื้นที่จัดการที่ปลอดภัย</span></div>
+        <a class="user-space-link" href="Social%20Community.html"><span class="icon icon-arrow" aria-hidden="true"></span><span data-i18n="userView">กลับไปหน้าผู้ใช้งาน</span></a>
+        <button id="logout-button" class="logout-link" type="button"><span class="icon icon-logout" aria-hidden="true"></span><span data-i18n="logout">ออกจากระบบ</span></button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="page-topline"><div class="breadcrumb"><span>UniGO!</span><span class="crumb-slash">/</span><span id="crumb-current" data-i18n="dashboard">ภาพรวม</span></div><span class="page-admin-tag">ADMIN CONSOLE</span></div>
+      <div id="global-alert" class="global-alert" role="alert" hidden></div>
+
+      <section class="admin-page" id="page-dashboard" data-view="dashboard">
+        <header class="page-heading"><div><p class="eyebrow" data-i18n="overviewEyebrow">ADMINISTRATION · OVERVIEW</p><h1 data-i18n="dashboardTitle">ภาพรวมระบบ</h1><p class="page-subtitle" data-i18n="dashboardSubtitle">ติดตามสถานะและจัดการพื้นที่ UniGO! จากจุดเดียว</p></div><button class="button button-outline" data-refresh="dashboard" type="button"><span class="icon icon-refresh" aria-hidden="true"></span><span data-i18n="refresh">รีเฟรช</span></button></header>
+        <div class="stat-grid" id="dashboard-stats" aria-live="polite"><div class="stat-skeleton"></div><div class="stat-skeleton"></div><div class="stat-skeleton"></div><div class="stat-skeleton"></div></div>
+        <div class="dashboard-lower">
+          <section class="surface-panel quick-panel"><header class="panel-heading"><div><p class="eyebrow" data-i18n="moderationQueue">MODERATION QUEUE</p><h2 data-i18n="recentReports">รายงานที่รอตรวจสอบ</h2></div><a href="#reports" class="text-link" data-i18n="viewAll">ดูทั้งหมด <span aria-hidden="true">→</span></a></header><div id="dashboard-reports" class="compact-list"><div class="inline-loading"><span class="loader loader-small"></span><span data-i18n="loading">กำลังโหลด…</span></div></div></section>
+          <aside class="surface-panel tip-panel"><span class="tip-icon"><span class="icon icon-shield" aria-hidden="true"></span></span><p class="eyebrow" data-i18n="adminOnly">ADMIN ONLY</p><h2 data-i18n="safetyFirst">ทุกการเปลี่ยนแปลงมีบันทึก</h2><p data-i18n="auditHint">การดำเนินการสำคัญจะบันทึกผู้ดำเนินการและเวลาไว้ใน Audit Logs</p><a href="#audit" class="button button-soft" data-i18n="reviewAudit">ตรวจสอบประวัติ</a></aside>
+        </div>
+        <p class="data-updated" id="dashboard-updated"></p>
+      </section>
+
+      <section class="admin-page" id="page-users" data-view="users" hidden>
+        <header class="page-heading"><div><p class="eyebrow" data-i18n="peopleEyebrow">ADMINISTRATION · PEOPLE</p><h1 data-i18n="usersTitle">จัดการผู้ใช้งาน</h1><p class="page-subtitle" data-i18n="usersSubtitle">ค้นหา ตรวจสอบ และจัดการสถานะบัญชีสมาชิก</p></div><button class="button button-outline" data-refresh="users" type="button"><span class="icon icon-refresh" aria-hidden="true"></span><span data-i18n="refresh">รีเฟรช</span></button></header>
+        <section class="surface-panel filter-panel"><form id="users-filter" class="filter-row"><label class="field search-field"><span data-i18n="search">ค้นหา</span><input id="users-query" name="query" type="search" maxlength="100" placeholder="Username" autocomplete="off"></label><label class="field"><span data-i18n="accountStatus">สถานะบัญชี</span><select id="users-status" name="status"><option value="" data-i18n="allStatuses">ทุกสถานะ</option><option value="active" data-i18n="active">ใช้งาน</option><option value="inactive" data-i18n="inactive">ระงับ</option></select></label><button class="button button-primary" type="submit" data-i18n="applyFilters">ค้นหา</button><button id="users-clear" class="button button-quiet" type="button" data-i18n="clear">ล้าง</button></form></section>
+        <div class="management-layout"><section class="surface-panel table-panel"><header class="list-toolbar"><div><strong data-i18n="memberList">รายชื่อสมาชิก</strong><span id="users-count" class="subtle-count"></span></div><span class="sort-note" data-i18n="newestFirst">เรียงตามวันที่สมัครล่าสุด</span></header><div id="users-list" class="record-list" aria-live="polite"><div class="inline-loading"><span class="loader loader-small"></span><span data-i18n="loading">กำลังโหลด…</span></div></div><div id="users-pagination" class="pagination" hidden></div></section><aside id="user-detail" class="surface-panel detail-panel detail-placeholder"><span class="detail-placeholder-icon"><span class="icon icon-user" aria-hidden="true"></span></span><h2 data-i18n="selectMember">เลือกสมาชิก</h2><p data-i18n="selectMemberHint">เลือกรายชื่อเพื่อดูรายละเอียดและจัดการสถานะบัญชี</p></aside></div>
+      </section>
+
+      <section class="admin-page" id="page-posts" data-view="posts" hidden>
+        <header class="page-heading"><div><p class="eyebrow" data-i18n="contentEyebrow">ADMINISTRATION · CONTENT</p><h1 data-i18n="postsTitle">ตรวจสอบโพสต์</h1><p class="page-subtitle" data-i18n="postsSubtitle">เปิดโพสต์ด้วยรหัส หรือไปยังโพสต์จากรายละเอียดรายงาน</p></div></header>
+        <div class="notice notice-info"><span class="icon icon-info" aria-hidden="true"></span><p data-i18n="postListUnavailable">Admin API ปัจจุบันไม่มี endpoint สำหรับรายการหรือค้นหาโพสต์ จึงค้นด้วย Post ID หรือเปิดจากรายงานเท่านั้น</p></div>
+        <form id="post-lookup" class="surface-panel lookup-panel"><label class="field"><span data-i18n="postId">Post ID</span><input id="post-id-input" name="postId" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20" placeholder="เช่น 1001" required></label><button class="button button-primary" type="submit"><span class="icon icon-search" aria-hidden="true"></span><span data-i18n="inspectPost">ตรวจสอบโพสต์</span></button></form>
+        <div id="post-detail" class="surface-panel post-detail-wrap detail-placeholder"><span class="detail-placeholder-icon"><span class="icon icon-posts" aria-hidden="true"></span></span><h2 data-i18n="noPostSelected">ยังไม่ได้เลือกโพสต์</h2><p data-i18n="postLookupHint">กรอก Post ID หรือเลือกโพสต์จากหน้ารายงานเพื่อเริ่มตรวจสอบ</p></div>
+      </section>
+
+      <section class="admin-page" id="page-reports" data-view="reports" hidden>
+        <header class="page-heading"><div><p class="eyebrow" data-i18n="trustEyebrow">ADMINISTRATION · TRUST & SAFETY</p><h1 data-i18n="reportsTitle">จัดการรายงาน</h1><p class="page-subtitle" data-i18n="reportsSubtitle">ตรวจสอบเนื้อหาที่ถูกรายงานและบันทึกผลการพิจารณา</p></div><button class="button button-outline" data-refresh="reports" type="button"><span class="icon icon-refresh" aria-hidden="true"></span><span data-i18n="refresh">รีเฟรช</span></button></header>
+        <div class="report-workspace"><section class="surface-panel report-list-panel"><header class="list-toolbar report-toolbar"><strong data-i18n="reportQueue">คิวรายงาน</strong><label class="compact-select"><span class="visually-hidden" data-i18n="filterStatus">กรองสถานะ</span><select id="reports-status"><option value="" data-i18n="allReports">ทั้งหมด</option><option value="pending" data-i18n="pending">รอตรวจสอบ</option><option value="dismissed" data-i18n="dismissed">ยกเลิก</option><option value="action_taken" data-i18n="actionTaken">ดำเนินการแล้ว</option></select></label></header><div id="reports-list" class="record-list report-record-list" aria-live="polite"><div class="inline-loading"><span class="loader loader-small"></span><span data-i18n="loading">กำลังโหลด…</span></div></div><div id="reports-pagination" class="pagination" hidden></div></section><section id="report-detail" class="surface-panel report-detail-panel detail-placeholder"><span class="detail-placeholder-icon"><span class="icon icon-reports" aria-hidden="true"></span></span><h2 data-i18n="selectReport">เลือกรายงาน</h2><p data-i18n="selectReportHint">เลือกรายการเพื่อดูรายละเอียดและตัดสินใจ</p></section></div>
+      </section>
+
+      <section class="admin-page" id="page-audit" data-view="audit" hidden>
+        <header class="page-heading"><div><p class="eyebrow" data-i18n="securityEyebrow">ADMINISTRATION · SECURITY</p><h1 data-i18n="auditTitle">ประวัติการดำเนินการ</h1><p class="page-subtitle" data-i18n="auditSubtitle">ตรวจสอบกิจกรรมผู้ดูแลระบบแบบอ่านอย่างเดียว</p></div><button class="button button-outline" data-refresh="audit" type="button"><span class="icon icon-refresh" aria-hidden="true"></span><span data-i18n="refresh">รีเฟรช</span></button></header>
+        <section class="surface-panel filter-panel"><form id="audit-filter" class="filter-row audit-filter-row"><label class="field"><span data-i18n="actorId">Actor User ID</span><input name="actorUserId" inputmode="numeric" maxlength="20" placeholder="BIGINT ID"></label><label class="field"><span data-i18n="action">Action</span><select name="action"><option value="" data-i18n="allActions">ทุก Action</option><option>post.hide</option><option>post.restore</option><option>report.dismiss</option><option>report.action_taken</option><option>user.deactivate</option><option>user.reactivate</option></select></label><label class="field"><span data-i18n="target">Target</span><select name="targetType"><option value="" data-i18n="allTargets">ทุกประเภท</option><option value="user">user</option><option value="post">post</option><option value="report">report</option></select></label><label class="field"><span data-i18n="result">ผลลัพธ์</span><select name="result"><option value="" data-i18n="allResults">ทั้งหมด</option><option value="success">success</option><option value="failed">failed</option></select></label><label class="field"><span data-i18n="fromDate">ตั้งแต่</span><input name="startDate" type="date"></label><label class="field"><span data-i18n="toDate">ถึง</span><input name="endDate" type="date"></label><button class="button button-primary" type="submit" data-i18n="applyFilters">ค้นหา</button><button id="audit-clear" class="button button-quiet" type="button" data-i18n="clear">ล้าง</button></form><p class="filter-hint" data-i18n="auditRangeHint">ค้นย้อนหลังได้ไม่เกิน 90 วัน · เวลาอ้างอิง UTC</p></section>
+        <section class="surface-panel table-panel"><header class="list-toolbar"><strong data-i18n="auditEntries">รายการ Audit</strong><span class="read-only-label"><span class="icon icon-lock" aria-hidden="true"></span><span data-i18n="readOnly">อ่านอย่างเดียว</span></span></header><div id="audit-list" class="record-list audit-record-list" aria-live="polite"><div class="inline-loading"><span class="loader loader-small"></span><span data-i18n="loading">กำลังโหลด…</span></div></div><div id="audit-pagination" class="pagination" hidden></div></section>
+      </section>
+      <footer class="admin-footer"><span>UNIGo! Admin Console</span><span data-i18n="footerPrivate">ข้อมูลนี้แสดงเฉพาะผู้ดูแลระบบที่ได้รับอนุญาต</span></footer>
+    </main>
+  </div>
+
+  <dialog id="action-dialog" class="action-dialog"><form id="action-form" method="dialog"><button class="dialog-close" type="button" data-dialog-close aria-label="ปิด">×</button><p class="eyebrow" id="dialog-eyebrow">ADMIN ACTION</p><h2 id="dialog-title"></h2><p id="dialog-description" class="dialog-description"></p><label id="reason-field" class="field" hidden><span id="reason-label"></span><select id="reason-code" name="reasonCode"></select></label><label id="note-field" class="field"><span id="note-label"></span><textarea id="admin-note" name="adminNote" rows="4" maxlength="1000"></textarea><small id="note-help" class="field-hint"></small></label><label id="report-link-field" class="field" hidden><span data-i18n="reportIdOptional">Report ID (optional)</span><input id="linked-report-id" inputmode="numeric" maxlength="20" placeholder="BIGINT ID"><small class="field-hint" data-i18n="linkedReportHint">หากระบุ รายงานจะถูกปิดเป็น action_taken พร้อมกัน</small></label><div id="dialog-error" class="form-error" role="alert" hidden></div><div class="dialog-actions"><button class="button button-quiet" type="button" data-dialog-close data-i18n="cancel">ยกเลิก</button><button id="dialog-submit" class="button button-primary" type="submit"><span data-i18n="confirm">ยืนยัน</span></button></div></form></dialog>
+  <dialog id="audit-dialog" class="action-dialog audit-dialog"><button class="dialog-close" type="button" data-audit-close aria-label="ปิด">×</button><p class="eyebrow" data-i18n="auditDetail">AUDIT DETAIL</p><h2 data-i18n="auditRecord">รายละเอียด Audit</h2><div id="audit-detail-content"></div><div class="dialog-actions"><button class="button button-quiet" type="button" data-audit-close data-i18n="close">ปิด</button></div></dialog>
+</body>
+</html>

@@ -1,6 +1,27 @@
 // แสดงข้อมูลโปรไฟล์จาก committed state และข้อมูลตัวอย่างที่แยกจากโพสต์จริง
 (function () {
   const store = window.UniGoProfileStore;
+  const publicProfiles = window.UniGoPublicProfiles;
+  let currentUser = store.getState().profile;
+  const profileParams = new URL(window.location.href).searchParams;
+  const hasRequestedUser = profileParams.has('user');
+  const requestedUserId = profileParams.get('user');
+  let viewedUser = hasRequestedUser ? publicProfiles.getById(requestedUserId) : publicProfiles.getById(currentUser.userId);
+  const isOwnProfile = Boolean(viewedUser && viewedUser.userId === currentUser.userId);
+  const profileLayout = document.querySelector('#profile-layout');
+  const notFoundPanel = document.querySelector('#profile-not-found');
+  if (!viewedUser) {
+    profileLayout.hidden = true;
+    notFoundPanel.hidden = false;
+    document.title = 'ไม่พบผู้ใช้ | UniGO!';
+    return;
+  }
+  if (!isOwnProfile) {
+    document.querySelector('.profile-tabs')?.classList.add('profile-tabs--three');
+    document.querySelector('#profile-tab-saved')?.remove();
+    document.querySelector('#profile-panel-saved')?.remove();
+    document.querySelector('#saved-post-viewer')?.remove();
+  }
   const tabButtons = [...document.querySelectorAll('[data-profile-tab]')];
   const tabPanels = [...document.querySelectorAll('.profile-panel[role="tabpanel"]')];
   const postList = document.querySelector('#profile-post-list');
@@ -36,6 +57,8 @@
   const postInteractions = new Map();
   let mediaOpener = null;
   let selectedMediaSourcePost = '';
+  let profileCoverUrl = '';
+  let profileCoverLoad = 0;
 
   const sampleReplyMedia = {
     id: 'demo-reply-media-001',
@@ -81,25 +104,56 @@
     });
   }
 
-  // อัปเดตชื่อ โปรไฟล์ และค่าที่อนุญาตให้แสดงตาม preferences
+  // แสดง currentUser หรือ viewedUser และเคารพ preferences ของเจ้าของหน้า
   function updateProfileHeader(state = store.getState()) {
-    const profile = state.profile;
-    document.querySelector('#profile-display-name').textContent = `${profile.firstName} ${profile.lastName}`.trim();
+    if (isOwnProfile) viewedUser = publicProfiles.getById(currentUser.userId);
+    const profile = isOwnProfile ? state.profile : viewedUser;
+    const preferences = isOwnProfile ? state.preferences : viewedUser.preferences || {};
+    document.title = `${publicProfiles.getDisplayName(profile)} | UniGO!`;
+    document.querySelector('#profile-display-name').textContent = publicProfiles.getDisplayName(profile);
     document.querySelector('#profile-username').textContent = `@${profile.username}`;
     document.querySelector('#profile-role').textContent = profile.role;
-    document.querySelector('#profile-bio').textContent = profile.bio;
+    document.querySelector('#profile-bio').textContent = profile.bio || '';
     document.querySelector('#profile-following').textContent = String(profile.followingCount);
     document.querySelector('#profile-followers').textContent = String(profile.followerCount);
-    document.querySelector('#profile-connections').hidden = !state.preferences.showConnections;
+    document.querySelector('#profile-connections').hidden = preferences.showConnections === false;
     const education = document.querySelector('#profile-education');
     education.textContent = profile.education || '';
-    education.hidden = !state.preferences.showEducationOnProfile || !profile.education;
+    education.hidden = !preferences.showEducationOnProfile || !profile.education;
+    document.querySelector('#open-edit-profile').hidden = !isOwnProfile;
+    const avatar = document.querySelector('#profile-avatar');
+    avatar.setAttribute('aria-label', `รูปโปรไฟล์ของ ${publicProfiles.getDisplayName(profile)}`);
+    publicProfiles.renderAvatar(avatar, profile);
+    renderProfileCover(profile);
+  }
+
+  // แสดงรูปปกจาก IndexedDB เฉพาะ currentUser และคืน URL เก่า
+  async function renderProfileCover(profile) {
+    const cover = document.querySelector('#profile-cover');
+    const token = ++profileCoverLoad;
+    if (profileCoverUrl) URL.revokeObjectURL(profileCoverUrl);
+    profileCoverUrl = '';
+    cover.querySelector('img')?.remove();
+    if (profile.userId !== store.currentUserId) return;
+    try {
+      const assets = await store.getProfileAssets(store.currentUserId);
+      if (!assets.cover || token !== profileCoverLoad || !cover.isConnected) return;
+      profileCoverUrl = URL.createObjectURL(assets.cover);
+      const image = document.createElement('img');
+      image.src = profileCoverUrl;
+      image.alt = '';
+      image.setAttribute('aria-hidden', 'true');
+      cover.append(image);
+    } catch {
+      // ใช้พื้นหลังเดิมเมื่ออ่านรูปปกในเครื่องไม่สำเร็จ
+    }
   }
 
   // สร้างการ์ดโพสต์โดยแสดงข้อความผู้ใช้ผ่าน textContent
   function createProfilePost(post) {
-    const profile = store.getState().profile;
-    const isCurrentUser = post.authorId === profile.userId;
+    const authorProfile = publicProfiles.getById(post.authorId) || { ...post, userId: post.authorId, nickname: post.name };
+    const isCurrentUser = post.authorId === store.currentUserId;
+    const authorUrl = authorProfile.userId ? publicProfiles.getProfileUrl(authorProfile.userId) : '';
     const interaction = getPostInteraction(post);
     const article = document.createElement('article');
     article.className = 'post card profile-post';
@@ -107,20 +161,26 @@
     article.dataset.authorId = post.authorId || '';
     const header = document.createElement('header');
     header.className = 'post-header';
+    const avatarLink = document.createElement(authorUrl ? 'a' : 'span');
+    avatarLink.className = 'post-avatar-link';
+    if (authorUrl) avatarLink.href = authorUrl;
     const avatar = document.createElement('span');
     avatar.className = isCurrentUser ? 'avatar avatar-user' : 'avatar';
-    avatar.textContent = isCurrentUser ? 'N' : (post.name || '?').trim().charAt(0);
-    const author = document.createElement('span');
+    avatar.setAttribute('aria-hidden', 'true');
+    publicProfiles.renderAvatar(avatar, authorProfile);
+    avatarLink.append(avatar);
+    const author = document.createElement(authorUrl ? 'a' : 'span');
     author.className = 'post-author';
-    author.textContent = `${isCurrentUser ? `${profile.firstName} ${profile.lastName}`.trim() : post.name}  @${isCurrentUser ? profile.username : post.username} ·`;
+    if (authorUrl) author.href = authorUrl;
+    author.textContent = `${publicProfiles.getDisplayName(authorProfile)}  @${authorProfile.username || post.username || ''} ·`;
     const role = document.createElement('span');
     role.className = 'post-role';
-    role.textContent = isCurrentUser ? profile.role : post.role;
+    role.textContent = authorProfile.role || post.role || '';
     role.dataset.role = role.textContent;
     const time = document.createElement('span');
     time.className = 'post-time';
     time.textContent = post.time || 'เมื่อสักครู่';
-    header.append(avatar, author, role, time);
+    header.append(avatarLink, author, role, time);
 
     const content = document.createElement('p');
     content.className = 'post-content';
@@ -184,17 +244,19 @@
     return article;
   }
 
-  // วาดเฉพาะโพสต์ที่ authorId ตรงกับบัญชีปัจจุบัน
+  // วาดเฉพาะโพสต์ที่ authorId ตรงกับ viewedUser
   function renderProfilePosts() {
     revokeUrls(postImageUrls);
-    const userId = store.getState().profile.userId;
+    const userId = viewedUser.userId;
     const ownPosts = currentPosts.filter((post) => post.authorId === userId)
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     postList.replaceChildren(...ownPosts.map(createProfilePost));
-    document.querySelector('#profile-posts-empty').hidden = ownPosts.length > 0;
+    const empty = document.querySelector('#profile-posts-empty');
+    empty.textContent = isOwnProfile ? 'ยังไม่มีโพสต์ของคุณ' : 'ผู้ใช้นี้ยังไม่มีโพสต์';
+    empty.hidden = ownPosts.length > 0;
   }
 
-  // สร้างการ์ดพอร์ตที่ authorId ตรงกับบัญชีปัจจุบัน
+  // สร้างการ์ดพอร์ตที่ authorId ตรงกับ viewedUser
   function createOwnedPortfolio(portfolio) {
     if (!portfolio || typeof portfolio.id !== 'string') return null;
     const university = portfolioOptions.universities.find((item) => item.id === portfolio.universityId);
@@ -229,10 +291,13 @@
     const universityName = document.createElement('span');
     universityName.textContent = university ? university.name : 'มหาวิทยาลัยยังไม่ระบุ';
     details.append(facultyName, universityName);
-    if (portfolio.author && portfolio.author.displayName) {
+    const authorProfile = publicProfiles.getById(portfolio.authorId);
+    const displayName = authorProfile ? publicProfiles.getDisplayName(authorProfile)
+      : portfolio.author && portfolio.author.displayName;
+    if (displayName) {
       const author = document.createElement('span');
       author.className = 'portfolio-card-author';
-      author.textContent = portfolio.author.displayName;
+      author.textContent = displayName;
       details.append(author);
     }
     open.append(details);
@@ -264,14 +329,22 @@
     return icon;
   }
 
-  // แสดงพอร์ตของบัญชีปัจจุบันโดยดูจาก authorId และวันที่สร้าง
+  // แสดงเฉพาะพอร์ตที่ authorId ตรงกับผู้ใช้ที่กำลังดู
   function renderOwnedPortfolios() {
     revokeUrls(portfolioCoverUrls);
-    const userId = store.currentUserId;
+    const userId = viewedUser.userId;
     const ownedItems = portfolios.filter((portfolio) => portfolio && portfolio.authorId === userId)
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     const cards = ownedItems.map(createOwnedPortfolio).filter(Boolean);
     portfolioList.replaceChildren(...cards);
+    if (isOwnProfile) {
+      const link = document.createElement('a');
+      link.href = 'Portfolio.html';
+      link.textContent = 'ไปที่ Portfolio Hub';
+      portfolioEmpty.replaceChildren('คุณยังไม่ได้โพสต์พอร์ตโฟลิโอ', document.createElement('br'), link);
+    } else {
+      portfolioEmpty.textContent = 'ผู้ใช้นี้ยังไม่มีพอร์ตโฟลิโอ';
+    }
     portfolioEmpty.hidden = cards.length > 0;
     if (!portfoliosReadFailed) portfolioError.hidden = true;
   }
@@ -297,10 +370,10 @@
       if (source) {
         const university = portfolioOptions.universities.find((entry) => entry.id === source.universityId);
         const faculty = portfolioOptions.faculties.find((entry) => entry.id === source.facultyId);
-        const profile = store.getState().profile;
-        const owner = source.author && typeof source.author.displayName === 'string' && source.author.displayName.trim()
-          ? source.author.displayName.trim()
-          : source.authorId === store.currentUserId ? `${profile.firstName} ${profile.lastName}`.trim() : 'ผู้สร้างไม่ระบุชื่อ';
+        const ownerProfile = publicProfiles.getById(source.authorId);
+        const owner = ownerProfile ? publicProfiles.getDisplayName(ownerProfile)
+          : source.author && typeof source.author.displayName === 'string' && source.author.displayName.trim()
+            ? source.author.displayName.trim() : 'ผู้สร้างไม่ระบุชื่อ';
         title = typeof source.caption === 'string' && source.caption.trim()
           ? source.caption.trim()
           : faculty ? `ผลงาน ${faculty.name}` : university ? `ผลงาน ${university.name}` : 'พอร์ตโฟลิโอ';
@@ -364,6 +437,7 @@
 
   // วาดรายการตามตัวกรองและเรียงด้วยเวลาที่บันทึกล่าสุด
   function renderSavedItems() {
+    if (!isOwnProfile || !savedList) return;
     savedList.replaceChildren();
     savedError.hidden = true;
     if (!profileContentLoaded) {
@@ -405,10 +479,10 @@
     revokeUrls(savedPostObjectUrls);
     savedPostContent.replaceChildren();
     savedPostOpener = opener;
-    const profile = store.getState().profile;
     const author = document.createElement('p');
     author.className = 'saved-post-viewer-author';
-    author.textContent = `${post.authorId === profile.userId ? `${profile.firstName} ${profile.lastName}`.trim() : post.name || post.username || 'ไม่ระบุผู้เขียน'} · ${post.time || post.createdAt || ''}`;
+    const authorProfile = publicProfiles.getById(post.authorId) || { ...post, nickname: post.name };
+    author.textContent = `${publicProfiles.getDisplayName(authorProfile)} · ${post.time || post.createdAt || ''}`;
     const text = document.createElement('p');
     text.className = 'saved-post-viewer-text';
     text.textContent = post.text || (post.imageBlob || post.image ? 'โพสต์รูปภาพ' : 'โพสต์ที่ไม่มีข้อความ');
@@ -473,19 +547,18 @@
     else if (item.type === 'portfolio') window.UniGoPortfolio.viewer.open(info.source, button);
   }
 
-  // แสดงรายการสื่อของโพสต์เจ้าของบัญชีและตัวอย่างสื่อจากการตอบกลับ
+  // แสดงสื่อของ viewedUser และ reply demo เฉพาะเจ้าของข้อมูลเดิม
   function renderProfileMedia() {
     revokeUrls(mediaImageUrls);
-    const profile = store.getState().profile;
-    const media = [sampleReplyMedia];
-    currentPosts.filter((post) => post.authorId === profile.userId && (post.imageBlob || post.image)).forEach((post) => {
+    const media = isOwnProfile ? [sampleReplyMedia] : [];
+    currentPosts.filter((post) => post.authorId === viewedUser.userId && (post.imageBlob || post.image)).forEach((post) => {
       const src = post.imageBlob ? URL.createObjectURL(post.imageBlob) : post.image;
       if (post.imageBlob) mediaImageUrls.push(src);
       media.push({
         id: `post-media-${post.id}`,
         src,
         alt: post.mediaKind === 'gif' ? 'GIF ที่แนบในโพสต์' : 'รูปที่แนบในโพสต์',
-        label: post.mediaKind === 'gif' ? 'GIF ในโพสต์' : 'สื่อจากโพสต์ของคุณ',
+        label: post.mediaKind === 'gif' ? 'GIF ในโพสต์' : `สื่อจากโพสต์ของ ${publicProfiles.getDisplayName(viewedUser)}`,
         sourcePostId: post.id,
       });
     });
@@ -505,7 +578,9 @@
       button.addEventListener('click', () => openMediaViewer(item, button));
       return button;
     }));
-    document.querySelector('#profile-media-empty').hidden = media.length > 0;
+    const empty = document.querySelector('#profile-media-empty');
+    empty.textContent = isOwnProfile ? 'ยังไม่มีสื่อที่คุณโพสต์หรือแนบไว้' : 'ผู้ใช้นี้ยังไม่มีสื่อ';
+    empty.hidden = media.length > 0;
   }
 
   // เปิดตัวดูสื่อพร้อมจำปุ่มเดิมสำหรับคืนโฟกัสและลิงก์ต้นทาง
@@ -668,55 +743,72 @@
       profileStatus.textContent = 'บันทึกการเปลี่ยนแปลงไม่สำเร็จ กรุณาลองอีกครั้ง';
     }
   });
-  savedList.addEventListener('click', (event) => {
-    if (event.target.closest('.saved-remove-button')) handleSavedItemRemoval(event);
-    else handleSavedItemOpen(event);
-  });
-  savedFilters.forEach((button) => button.addEventListener('click', () => {
-    savedFilter = button.dataset.savedFilter;
-    savedFilters.forEach((filter) => {
-      const active = filter === button;
-      filter.classList.toggle('is-active', active);
-      filter.setAttribute('aria-pressed', String(active));
+  if (isOwnProfile) {
+    savedList.addEventListener('click', (event) => {
+      if (event.target.closest('.saved-remove-button')) handleSavedItemRemoval(event);
+      else handleSavedItemOpen(event);
     });
-    renderSavedItems();
-  }));
-  savedPostClose.addEventListener('click', () => savedPostDialog.close());
-  savedPostDialog.addEventListener('click', (event) => {
-    if (event.target === savedPostDialog) savedPostDialog.close();
-  });
-  savedPostDialog.addEventListener('close', () => {
-    revokeUrls(savedPostObjectUrls);
-    savedPostContent.replaceChildren();
-    if (savedPostOpener && document.contains(savedPostOpener)) savedPostOpener.focus();
-    else if (document.querySelector('#profile-tab-saved').getAttribute('aria-selected') === 'true') {
-      savedFilters.find((filter) => filter.dataset.savedFilter === savedFilter)?.focus();
-    }
-    savedPostOpener = null;
-  });
+    savedFilters.forEach((button) => button.addEventListener('click', () => {
+      savedFilter = button.dataset.savedFilter;
+      savedFilters.forEach((filter) => {
+        const active = filter === button;
+        filter.classList.toggle('is-active', active);
+        filter.setAttribute('aria-pressed', String(active));
+      });
+      renderSavedItems();
+    }));
+    savedPostClose.addEventListener('click', () => savedPostDialog.close());
+    savedPostDialog.addEventListener('click', (event) => {
+      if (event.target === savedPostDialog) savedPostDialog.close();
+    });
+    savedPostDialog.addEventListener('close', () => {
+      revokeUrls(savedPostObjectUrls);
+      savedPostContent.replaceChildren();
+      if (savedPostOpener && document.contains(savedPostOpener)) savedPostOpener.focus();
+      else if (document.querySelector('#profile-tab-saved')?.getAttribute('aria-selected') === 'true') {
+        savedFilters.find((filter) => filter.dataset.savedFilter === savedFilter)?.focus();
+      }
+      savedPostOpener = null;
+    });
+  }
   window.addEventListener('unigo-profile-state-change', (event) => {
-    updateProfileHeader(event.detail);
-    renderProfilePosts();
-    renderProfileMedia();
-    renderOwnedPortfolios();
-    renderSavedItems();
+    currentUser = event.detail.profile;
+    if (isOwnProfile) {
+      viewedUser = publicProfiles.getById(currentUser.userId);
+      updateProfileHeader(event.detail);
+      renderProfilePosts();
+      renderProfileMedia();
+      renderOwnedPortfolios();
+      renderSavedItems();
+    }
     syncProfileBookmarkButtons();
   });
   window.addEventListener('unigo-saved-items-change', () => {
     syncProfileBookmarkButtons();
-    if (!updatingSavedItems && document.querySelector('#profile-tab-saved').getAttribute('aria-selected') === 'true') renderSavedItems();
+    const savedTab = document.querySelector('#profile-tab-saved');
+    if (isOwnProfile && !updatingSavedItems && savedTab && savedTab.getAttribute('aria-selected') === 'true') renderSavedItems();
   });
   window.addEventListener('storage', (event) => {
     if (event.key !== 'unigo-profile-demo-v1') return;
-    updateProfileHeader();
-    renderProfilePosts();
-    renderProfileMedia();
-    renderOwnedPortfolios();
-    renderSavedItems();
+    currentUser = store.getState().profile;
+    if (isOwnProfile) {
+      viewedUser = publicProfiles.getById(currentUser.userId);
+      updateProfileHeader();
+      renderProfilePosts();
+      renderProfileMedia();
+      renderOwnedPortfolios();
+      renderSavedItems();
+    }
     syncProfileBookmarkButtons();
   });
-  window.addEventListener('pagehide', cleanUpProfileUrls);
+  window.addEventListener('pagehide', () => {
+    cleanUpProfileUrls();
+    if (profileCoverUrl) URL.revokeObjectURL(profileCoverUrl);
+  });
   window.UniGoProfile = {
+    isOwnProfile,
+    get currentUser() { return store.getState().profile; },
+    get viewedUser() { return viewedUser; },
     activateTab: activateProfileTab,
     updateHeader: updateProfileHeader,
     showStatus(message) { document.querySelector('#profile-status').textContent = message; },

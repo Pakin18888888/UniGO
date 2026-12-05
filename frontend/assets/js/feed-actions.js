@@ -2,19 +2,6 @@
 const trendingTags = ['พอร์ตโฟลิโอ', 'ชีวิตมหาวิทยาลัย', 'เทคนิคการเรียน', 'การสอบเข้า'];
 const tagsContainer = document.querySelector('#trending-tags');
 trendingTags.forEach((tag) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = `#${tag}`; tagsContainer.append(button); });
-const users = [{ name: 'พิม อาร์.', username: 'pimlRearns' }, { name: 'พิม เค.', username: 'pimlearns' }, { name: 'ไบรท์', username: 'bright' }, { name: 'นีน่า', username: 'nina' }];
-const usersContainer = document.querySelector('#suggested-users');
-// สุ่มลำดับสมาชิกตัวอย่างทุกครั้งที่เปิดหน้า
-users.sort(() => Math.random() - 0.5).forEach((user) => {
-  const row = document.createElement('div'); row.className = 'suggestion';
-  row.innerHTML = '<div class="avatar"></div><span><strong></strong><small></small></span><button type="button" class="follow-button" aria-pressed="false">ติดตาม</button>';
-  row.querySelector('strong').textContent = user.name; row.querySelector('small').textContent = `@${user.username}`; usersContainer.append(row);
-});
-usersContainer.addEventListener('click', (event) => {
-  const button = event.target.closest('.follow-button'); if (!button) return;
-  const following = button.getAttribute('aria-pressed') !== 'true';
-  button.setAttribute('aria-pressed', String(following)); button.textContent = following ? 'กำลังติดตาม' : 'ติดตาม';
-});
 
 // ค้นหาโพสต์จากข้อความ ชื่อ และ hashtag ในฟีดที่แสดงอยู่
 const feedSearch = document.querySelector('#feed-search');

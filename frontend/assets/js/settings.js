@@ -6,12 +6,10 @@
   const tabs = [...document.querySelectorAll('[data-settings-tab]')];
   const panels = [...document.querySelectorAll('[data-settings-panel]')];
   const settingsNavigation = document.querySelector('.settings-navigation');
-  const openerButton = document.querySelector('#open-settings');
-  const firstName = document.querySelector('#settings-first-name');
-  const lastName = document.querySelector('#settings-last-name');
   const username = document.querySelector('#settings-username');
   const email = document.querySelector('#settings-email');
   const emailStatus = document.querySelector('#settings-email-status');
+  const emailVerificationState = document.querySelector('#settings-email-verification-state');
   const verifyEmailButton = document.querySelector('#verify-new-email');
   const currentPassword = document.querySelector('#settings-current-password');
   const newPassword = document.querySelector('#settings-new-password');
@@ -53,8 +51,6 @@
 
   // เติมข้อมูล committed ลงฟอร์มและล้างข้อมูลลับเก่าก่อนเปิด modal
   function fillFormFromDraft() {
-    firstName.value = draft.profile.firstName;
-    lastName.value = draft.profile.lastName;
     username.value = draft.profile.username;
     email.value = draft.profile.email;
     document.querySelector('#settings-new-device').checked = draft.preferences.newDeviceAlerts;
@@ -64,6 +60,7 @@
     clearPasswordFields();
     lastEmailInput = email.value.trim();
     emailStatus.textContent = '';
+    emailVerificationState.textContent = draft.profile.emailVerified === false ? 'ยังไม่ยืนยันอีเมล (เดโม)' : 'ยืนยันอีเมลแล้ว (สถานะเดโม)';
     updateUsernameRemaining();
     updateEmailControls();
     clearAllErrors();
@@ -85,18 +82,19 @@
   function updateEmailControls() {
     const hasPending = Boolean(draft && draft.pendingEmail);
     verifyEmailButton.hidden = !hasPending;
-    if (hasPending && draft.emailVerifiedFor === draft.pendingEmail) {
-      emailStatus.textContent = 'ยืนยันอีเมลใหม่นี้ในสถานะจำลองแล้ว · ไม่มีการส่งอีเมลจริง';
-    } else if (hasPending && !emailStatus.textContent) {
-      emailStatus.textContent = 'ยังไม่ได้ยืนยันอีเมลใหม่';
+    if (hasPending) {
+      const verified = draft.emailVerifiedFor === draft.pendingEmail;
+      emailVerificationState.textContent = verified ? 'อีเมลใหม่ผ่านการยืนยันจำลองแล้ว' : 'ยังไม่ยืนยันอีเมลใหม่ (เดโม)';
+      if (verified) emailStatus.textContent = 'ยืนยันอีเมลใหม่นี้ในสถานะจำลองแล้ว · ไม่มีการส่งอีเมลจริง';
+      else if (!emailStatus.textContent) emailStatus.textContent = 'ยังไม่ได้ยืนยันอีเมลใหม่';
+    } else if (draft) {
+      emailVerificationState.textContent = draft.profile.emailVerified === false ? 'ยังไม่ยืนยันอีเมล (เดโม)' : 'ยืนยันอีเมลแล้ว (สถานะเดโม)';
     }
   }
 
   // คัดลอกค่าฟอร์มลง draft โดยไม่เขียน storage
   function syncDraftFromForm() {
     if (!draft) return;
-    draft.profile.firstName = firstName.value;
-    draft.profile.lastName = lastName.value;
     draft.profile.username = username.value;
     const nextEmail = email.value.trim();
     if (nextEmail !== lastEmailInput) {
@@ -132,31 +130,28 @@
   // ล้าง error ทุกหมวดก่อนการตรวจรอบใหม่
   function clearAllErrors() {
     [
-      ['settings-first-name', 'settings-first-name-error'], ['settings-last-name', 'settings-last-name-error'],
       ['settings-username', 'settings-username-error'], ['settings-email', 'settings-email-error'],
       ['settings-current-password', 'settings-current-password-error'], ['settings-new-password', 'settings-new-password-error'],
       ['settings-confirm-password', 'settings-confirm-password-error'],
     ].forEach(([inputId, errorId]) => setFieldError(inputId, errorId, ''));
   }
 
-  // ตรวจข้อมูลส่วนตัว ความปลอดภัย และความเป็นส่วนตัวก่อน commit
+  // ตรวจข้อมูลบัญชีและความปลอดภัยก่อน commit
   function validateAllCategories() {
     syncDraftFromForm();
     clearAllErrors();
     const errors = [];
-    const personal = [];
-    if (!draft.profile.firstName.trim()) personal.push(['personal', 'settings-first-name', 'settings-first-name-error', 'กรุณากรอกชื่อ']);
-    if (!draft.profile.lastName.trim()) personal.push(['personal', 'settings-last-name', 'settings-last-name-error', 'กรุณากรอกนามสกุล']);
-    if (!draft.profile.username.trim()) personal.push(['personal', 'settings-username', 'settings-username-error', 'กรุณากรอกชื่อผู้ใช้']);
+    const account = [];
+    if (!draft.profile.username.trim()) account.push(['account', 'settings-username', 'settings-username-error', 'กรุณากรอกชื่อผู้ใช้']);
     else if (draft.profile.username.trim() !== committedState.profile.username && getUsernameUsage().remaining === 0) {
-      personal.push(['personal', 'settings-username', 'settings-username-error', 'เปลี่ยนชื่อผู้ใช้ครบ 3 ครั้งในเดือนนี้แล้ว']);
+      account.push(['account', 'settings-username', 'settings-username-error', 'เปลี่ยนชื่อผู้ใช้ครบ 3 ครั้งในเดือนนี้แล้ว']);
     }
-    if (!draft.pendingEmail && !email.value.trim()) personal.push(['personal', 'settings-email', 'settings-email-error', 'กรุณากรอกอีเมล']);
-    else if (!email.checkValidity()) personal.push(['personal', 'settings-email', 'settings-email-error', 'กรุณากรอกอีเมลให้ถูกต้อง']);
+    if (!draft.pendingEmail && !email.value.trim()) account.push(['account', 'settings-email', 'settings-email-error', 'กรุณากรอกอีเมล']);
+    else if (!email.checkValidity()) account.push(['account', 'settings-email', 'settings-email-error', 'กรุณากรอกอีเมลให้ถูกต้อง']);
     else if (draft.pendingEmail && draft.emailVerifiedFor !== draft.pendingEmail) {
-      personal.push(['personal', 'settings-email', 'settings-email-error', 'กรุณาจำลองยืนยันอีเมลใหม่นี้ก่อนบันทึก']);
+      account.push(['account', 'settings-email', 'settings-email-error', 'กรุณาจำลองยืนยันอีเมลใหม่นี้ก่อนบันทึก']);
     }
-    errors.push(...personal);
+    errors.push(...account);
 
     const security = [];
     const passwordValues = [currentPassword.value, newPassword.value, confirmPassword.value];
@@ -220,16 +215,35 @@
   }
 
   // เปิด modal ด้วยสำเนา committed state และโฟกัสช่องแรก
-  function openSettings() {
+  function openSettings(opener = null) {
+    if (dialog.open) return;
     committedState = store.getState();
     draft = createDraft(committedState);
     draftDirty = false;
-    returnFocus = document.activeElement || openerButton;
+    returnFocus = opener && document.contains(opener) ? opener : document.querySelector('#menu-toggle');
     fillFormFromDraft();
-    activateSettingsTab('personal');
+    updateAccountDeletionStatus();
+    activateSettingsTab('account');
     dialog.showModal();
     document.body.classList.add('settings-modal-open');
-    firstName.focus();
+    username.focus();
+  }
+
+  // แสดงสถานะคำขอลบบัญชีเดิมโดยไม่แก้ข้อมูลระหว่างเปิด Settings
+  function updateAccountDeletionStatus() {
+    const status = document.querySelector('#settings-deletion-status');
+    const request = committedState.accountDeletionRequest;
+    if (!request) {
+      status.textContent = 'ยังไม่มีคำขอลบบัญชี';
+      return;
+    }
+    if (!Number.isFinite(Date.parse(request.scheduledDeletionAt))) {
+      status.textContent = 'มีคำขอลบบัญชีจำลอง แต่ไม่พบวันที่กำหนดที่ถูกต้อง';
+      return;
+    }
+    const date = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'long' })
+      .format(new Date(request.scheduledDeletionAt));
+    status.textContent = `มีคำขอลบบัญชีจำลอง · กำหนดหลังครบ 30 วัน: ${date}`;
   }
 
   // เปลี่ยนสถานะยืนยันอีเมลของ draft โดยไม่ส่งข้อความออกไปจริง
@@ -243,6 +257,7 @@
     }
     draft.emailVerifiedFor = draft.pendingEmail;
     emailStatus.textContent = 'จำลองการยืนยันอีเมลใหม่แล้ว · ไม่มีการส่งอีเมลจริง';
+    emailVerificationState.textContent = 'อีเมลใหม่ผ่านการยืนยันจำลองแล้ว';
     updateEmailControls();
   }
 
@@ -269,11 +284,9 @@
       ...current,
       profile: {
         ...current.profile,
-        firstName: draft.profile.firstName.trim(),
-        lastName: draft.profile.lastName.trim(),
         username: draft.profile.username.trim(),
         email: draft.pendingEmail || current.profile.email,
-        bio: draft.profile.bio,
+        emailVerified: draft.pendingEmail ? true : current.profile.emailVerified !== false,
       },
       preferences: { ...current.preferences, ...draft.preferences },
       usernameUsage: { monthKey: usage.monthKey, used: usage.used },
@@ -283,7 +296,7 @@
     if (usernameChanged) {
       if (usage.remaining === 0) {
         setFieldError('settings-username', 'settings-username-error', 'เปลี่ยนชื่อผู้ใช้ครบ 3 ครั้งในเดือนนี้แล้ว');
-        focusFirstError([['personal', 'settings-username']]);
+        focusFirstError([['account', 'settings-username']]);
         return;
       }
       next.usernameUsage.used += 1;
@@ -299,7 +312,7 @@
       draft = null;
       draftDirty = false;
       dialog.close();
-      window.UniGoProfile.showStatus(notice);
+      window.UniGoProfile?.showStatus(notice);
     } catch {
       document.querySelector('#settings-form-status').textContent = 'บันทึกไม่สำเร็จ ข้อมูลร่างยังอยู่ กรุณาลองอีกครั้ง';
     }
@@ -324,7 +337,6 @@
     else clearPasswordFields();
   }
 
-  openerButton.addEventListener('click', openSettings);
   document.querySelector('#close-settings').addEventListener('click', cancelSettings);
   document.querySelector('#cancel-settings').addEventListener('click', cancelSettings);
   dialog.addEventListener('cancel', handleSettingsCancel);
@@ -338,7 +350,17 @@
   updateSettingsTabOrientation();
   window.addEventListener('resize', updateSettingsTabOrientation);
 
+  // เปิด Settings หลัง Sidebar พามายัง Profile
+  const initialAction = new URL(window.location.href).searchParams.get('action');
+  if (initialAction === 'settings') {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('action');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    openSettings(document.querySelector('#menu-toggle'));
+  }
+
   window.UniGoProfileSettings = {
+    open: openSettings,
     hasUnsavedChanges() { return draftDirty || passwordFields.some((input) => input.value.length > 0); },
     discardAndClose,
   };

@@ -2,6 +2,7 @@
 (function () {
   const options = window.UniGoPortfolio.options;
   const profileStore = window.UniGoProfileStore;
+  const publicProfiles = window.UniGoPublicProfiles;
   const cards = document.querySelector('#portfolio-cards');
   const empty = document.querySelector('#portfolio-empty');
   const loadError = document.querySelector('#portfolio-load-error');
@@ -112,10 +113,13 @@
       const universityName = document.createElement('span');
       universityName.textContent = university.name;
       details.append(facultyName, universityName);
-      if (portfolio.author && typeof portfolio.author.displayName === 'string' && portfolio.author.displayName.trim()) {
+      const owner = publicProfiles.getById(portfolio.authorId);
+      const ownerName = owner ? publicProfiles.getDisplayName(owner)
+        : portfolio.author && typeof portfolio.author.displayName === 'string' ? portfolio.author.displayName.trim() : '';
+      if (ownerName) {
         const author = document.createElement('span');
         author.className = 'portfolio-card-author';
-        author.textContent = portfolio.author.displayName;
+        author.textContent = ownerName;
         details.append(author);
       }
       openButton.append(cover, details);
@@ -204,21 +208,9 @@
     });
   }
   window.addEventListener('unigo-saved-items-change', syncPortfolioBookmarks);
+  window.addEventListener('unigo-profile-state-change', () => renderCards());
   window.addEventListener('storage', (event) => {
-    if (event.key === 'unigo-profile-demo-v1') syncPortfolioBookmarks();
-  });
-
-  const menuButton = document.querySelector('#portfolio-menu-toggle');
-  const settingsMenu = document.querySelector('#portfolio-settings-menu');
-  menuButton.addEventListener('click', () => {
-    settingsMenu.hidden = !settingsMenu.hidden;
-    menuButton.setAttribute('aria-expanded', String(!settingsMenu.hidden));
-  });
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('.menu-area')) {
-      settingsMenu.hidden = true;
-      menuButton.setAttribute('aria-expanded', 'false');
-    }
+    if (event.key === 'unigo-profile-demo-v1') renderCards();
   });
 
   window.UniGoPortfolio.feed = { addPortfolio };

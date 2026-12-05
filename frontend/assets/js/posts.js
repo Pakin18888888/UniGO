@@ -1,5 +1,6 @@
 // วาดโพสต์ตัวอย่างและโพสต์ที่สร้างไว้ในเครื่องสำหรับหน้า Feed
 const profileStore = window.UniGoProfileStore;
+const publicProfiles = window.UniGoPublicProfiles;
 const samplePosts = profileStore.getDemoPosts();
 const postsContainer = document.querySelector('#posts');
 const overlay = document.querySelector('#composer-overlay');
@@ -10,12 +11,33 @@ const submitPostButton = document.querySelector('#submit-post');
 let selectedAttachment = null;
 let isSavingPost = false;
 const renderedObjectUrls = [];
+let renderedPosts = [];
 
-// แสดงชื่อและบทบาทล่าสุดของผู้ใช้ปัจจุบันโดยอ้างอิง stable user ID
+// แสดงข้อมูลสาธารณะของผู้เขียนจาก stable user ID
 function getPostAuthor(post) {
-  const profile = profileStore.getState().profile;
-  if (post.authorId !== profile.userId) return post;
-  return { ...post, name: `${profile.firstName} ${profile.lastName}`.trim(), username: profile.username, role: profile.role };
+  const profile = publicProfiles.getById(post.authorId) || {
+    userId: post.authorId, nickname: post.name || '', username: post.username || '', role: post.role || '',
+  };
+  return { ...post, profile, name: publicProfiles.getDisplayName(profile), username: profile.username || post.username, role: profile.role || post.role };
+}
+
+// อัปเดตชื่อและ Avatar ของผู้เขียนจากข้อมูลปัจจุบันโดยไม่กระทบ Like
+function syncPostAuthors() {
+  postsContainer.querySelectorAll('.post').forEach((article) => {
+    const post = renderedPosts.find((item) => item.id === article.dataset.postId);
+    if (!post) return;
+    const author = getPostAuthor(post);
+    const avatar = article.querySelector('.post-avatar-link .avatar');
+    const authorLink = article.querySelector('.post-author');
+    if (author.profile.userId) {
+      const href = publicProfiles.getProfileUrl(author.profile.userId);
+      article.querySelector('.post-avatar-link').href = href;
+      authorLink.href = href;
+    }
+    authorLink.textContent = `${author.name}  @${author.username || ''} ·`;
+    article.querySelector('.post-role').textContent = author.role || '';
+    if (avatar) publicProfiles.renderAvatar(avatar, author.profile);
+  });
 }
 
 // อัปเดตปุ่ม bookmark จาก store โดยไม่แตะสถานะถูกใจ
@@ -40,16 +62,23 @@ function createPost(post) {
   article.className = 'post card';
   article.dataset.postId = post.id || '';
   article.dataset.authorId = post.authorId || '';
-  article.innerHTML = '<div class="post-header"><span class="avatar"></span><span class="post-author"></span><span class="post-role"></span><span class="post-time"></span></div><p class="post-content"></p><div class="tags"></div><div class="post-actions"><button class="like-button" type="button" aria-pressed="false"></button><button class="comment-toggle" type="button"></button><button class="share-button" type="button" aria-label="แชร์โพสต์">↗</button><button class="saved-post-bookmark-button" type="button" aria-pressed="false"><span class="saved-bookmark-icon" aria-hidden="true"></span></button></div><div class="comments" hidden><div class="comment-list"></div><form class="comment-form"><input aria-label="เขียนความคิดเห็น" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form></div>';
-  article.querySelector('.post-author').textContent = `${author.name}  @${author.username} ·`;
+  article.innerHTML = '<div class="post-header"><a class="post-avatar-link"><span class="avatar"></span></a><a class="post-author"></a><span class="post-role"></span><span class="post-time"></span></div><p class="post-content"></p><div class="tags"></div><div class="post-actions"><button class="like-button" type="button" aria-pressed="false"></button><button class="comment-toggle" type="button"></button><button class="share-button" type="button" aria-label="แชร์โพสต์">↗</button><button class="saved-post-bookmark-button" type="button" aria-pressed="false"><span class="saved-bookmark-icon" aria-hidden="true"></span></button></div><div class="comments" hidden><div class="comment-list"></div><form class="comment-form"><input aria-label="เขียนความคิดเห็น" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form></div>';
+  if (author.profile.userId) {
+    const authorUrl = publicProfiles.getProfileUrl(author.profile.userId);
+    article.querySelector('.post-avatar-link').href = authorUrl;
+    article.querySelector('.post-author').href = authorUrl;
+  } else {
+    article.querySelector('.post-avatar-link').replaceWith(article.querySelector('.post-avatar-link').firstElementChild);
+    article.querySelector('.post-author').replaceWith(Object.assign(document.createElement('span'), { className: 'post-author', textContent: `${author.name}  @${author.username || ''} ·` }));
+  }
+  article.querySelector('.post-author').textContent = `${author.name}  @${author.username || ''} ·`;
   article.querySelector('.post-role').textContent = author.role;
   article.querySelector('.post-role').dataset.role = author.role;
   article.querySelector('.post-time').textContent = post.time || 'เมื่อสักครู่';
-  if (post.authorId === profileStore.currentUserId) {
-    const avatar = article.querySelector('.avatar');
-    avatar.classList.add('avatar-user');
-    avatar.textContent = 'N';
-  }
+  const avatar = article.querySelector('.post-avatar-link .avatar') || article.querySelector('.post-header > .avatar');
+  if (post.authorId === profileStore.currentUserId) avatar.classList.add('avatar-user');
+  avatar.setAttribute('aria-hidden', 'true');
+  publicProfiles.renderAvatar(avatar, author.profile);
 
   const content = article.querySelector('.post-content');
   const lines = (post.text || '').split('\n');
@@ -89,8 +118,10 @@ async function renderInitialPosts() {
   try {
     const savedPosts = await profileStore.getCommunityPosts();
     const posts = [...samplePosts, ...savedPosts].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    renderedPosts = posts;
     posts.forEach((post) => postsContainer.append(createPost(post)));
   } catch {
+    renderedPosts = samplePosts;
     samplePosts.forEach((post) => postsContainer.append(createPost(post)));
     postError.textContent = 'อ่านโพสต์ที่บันทึกไว้ในอุปกรณ์นี้ไม่สำเร็จ';
     postError.hidden = false;
@@ -98,8 +129,9 @@ async function renderInitialPosts() {
 }
 renderInitialPosts();
 window.addEventListener('unigo-saved-items-change', syncPostBookmarks);
+window.addEventListener('unigo-profile-state-change', syncPostAuthors);
 window.addEventListener('storage', (event) => {
-  if (event.key === 'unigo-profile-demo-v1') syncPostBookmarks();
+  if (event.key === 'unigo-profile-demo-v1') { syncPostBookmarks(); syncPostAuthors(); }
 });
 
 // เปิดหน้าต่างสร้างโพสต์และคืนโฟกัสเมื่อปิด
@@ -150,6 +182,7 @@ async function publishPost() {
   postError.hidden = true;
   try {
     await profileStore.saveCommunityPost(post);
+    renderedPosts = [post, ...renderedPosts];
     postsContainer.prepend(createPost(post));
     postText.value = '';
     imageInput.value = '';

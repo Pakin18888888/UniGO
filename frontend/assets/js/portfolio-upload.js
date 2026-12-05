@@ -221,7 +221,7 @@
         authorId: profileStore.currentUserId,
         author: {
           userId: profileStore.currentUserId,
-          displayName: `${profile.firstName} ${profile.lastName}`.trim(),
+          displayName: profileStore.getDisplayName(profile),
         },
         cover: coverFile,
         images: imageFiles.slice(),

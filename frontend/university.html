@@ -9,6 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
   <script src="assets/js/university-data.js" defer></script>
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/university.js" defer></script>
 </head>
@@ -25,11 +27,15 @@
       <a class="nav-link active university-nav-link" href="university.html" aria-current="page" aria-label="สำรวจมหาวิทยาลัย"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
       <span class="nav-link unavailable" title="หน้านี้ยังไม่พร้อมใช้งาน"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></span>
       <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat.svg" alt=""></span><span class="nav-label">แชท</span></a>
-      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์ของฉัน"><span class="avatar avatar-user avatar-small" aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></a>
+      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์ของฉัน"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></a>
     </nav>
     <div class="menu-area">
-      <div id="settings-menu" class="settings-menu" hidden><span>ตั้งค่า</span><span>ออกจากระบบ</span><small>จะเปิดใช้งานเมื่อเชื่อมระบบบัญชี</small></div>
-      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+      <div id="settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden>
+        <button type="button" role="menuitem" data-menu-action="settings">ตั้งค่า</button>
+        <hr role="separator">
+        <button type="button" role="menuitem" data-menu-action="logout">ออกจากระบบ</button>
+      </div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูบัญชี" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
     </div>
   </aside>
 

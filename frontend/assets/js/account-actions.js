@@ -36,8 +36,8 @@
   }
 
   // เปิดคำยืนยันออกจากระบบและแจ้งเรื่อง draft ที่ยังไม่บันทึก
-  function openLogoutDialog(event) {
-    logoutOpener = event.currentTarget;
+  function openLogoutDialog(opener = null) {
+    logoutOpener = opener && opener.currentTarget ? opener.currentTarget : opener || document.querySelector('#menu-toggle');
     const hasDraft = window.UniGoProfileSettings.hasUnsavedChanges();
     document.querySelector('#logout-draft-note').hidden = !hasDraft;
     logoutDialog.showModal();
@@ -137,7 +137,6 @@
     deleteDialog.close();
   }
 
-  document.querySelector('#open-logout-dialog').addEventListener('click', openLogoutDialog);
   document.querySelector('#cancel-logout').addEventListener('click', handleLogoutCancel);
   document.querySelector('#confirm-logout').addEventListener('click', handleLogoutConfirm);
   logoutDialog.addEventListener('cancel', handleLogoutCancel);
@@ -154,4 +153,14 @@
   deleteDialog.addEventListener('cancel', handleDeleteCancel);
   deleteDialog.addEventListener('close', handleDeleteDialogClose);
   otherReasonInput.addEventListener('change', handleOtherReasonChange);
+
+  // เปิด Logout จากเมนูร่วมและรองรับการส่งมาจาก Sidebar หน้าอื่น
+  const initialAction = new URL(window.location.href).searchParams.get('action');
+  if (initialAction === 'logout') {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('action');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    openLogoutDialog(document.querySelector('#menu-toggle'));
+  }
+  window.UniGoAccountActions = { openLogout: openLogoutDialog };
 }());

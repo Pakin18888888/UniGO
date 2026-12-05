@@ -28,6 +28,7 @@ const {
 // Import Post Routes
 const postRoutes = require('./routes/post.routes');
 const commentRoutes = require('./routes/comment.routes');
+const hashtagRoutes = require('./routes/hashtag.routes');
 
 // Import Post Controller
 const {
@@ -62,6 +63,7 @@ app.use('/api/v1/auth', authRoutes);
 // Profile Routes
 app.use('/api/v1/profiles', profileRoutes);
 app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/hashtags', hashtagRoutes);
 
 // Serve Avatar Files
 app.use(

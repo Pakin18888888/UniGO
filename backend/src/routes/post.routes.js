@@ -40,6 +40,8 @@ const {
     create: createComment
 } = require('../controllers/comment.controller');
 
+const { create: reportPost } = require('../controllers/report.controller');
+
 const router = express.Router();
 
 const createPostLimiter = rateLimit({
@@ -90,6 +92,17 @@ const commentWriteLimiter = rateLimit({
     }
 });
 
+const postReportLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: 'Too many post report requests.'
+    }
+});
+
 // GET: Feed
 router.get(
     '/',
@@ -113,6 +126,15 @@ router.post(
     requirePostCsrf,
     commentWriteLimiter,
     createComment
+);
+
+// POST: Report a post
+router.post(
+    '/:postId/reports',
+    requireAuth,
+    requirePostCsrf,
+    postReportLimiter,
+    reportPost
 );
 
 // POST: Create post

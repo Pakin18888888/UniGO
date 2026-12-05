@@ -30,6 +30,8 @@ const postRoutes = require('./routes/post.routes');
 const commentRoutes = require('./routes/comment.routes');
 const hashtagRoutes = require('./routes/hashtag.routes');
 const reportRoutes = require('./routes/report.routes');
+const portfolioRoutes = require('./routes/portfolio.routes');
+const { optionalAuth } = require('./middleware/optional-auth');
 
 // Import Post Controller
 const {
@@ -63,9 +65,18 @@ app.use('/api/v1/auth', authRoutes);
 
 // Profile Routes
 app.use('/api/v1/profiles', profileRoutes);
+
+// User Routes
 app.use('/api/v1/users', userRoutes);
+
+// Hashtag and Report Routes
 app.use('/api/v1/hashtags', hashtagRoutes);
+
+// Portfolio Routes
 app.use('/api/v1/reports', reportRoutes);
+
+// Portfolio Routes
+app.use('/api/v1/portfolios', portfolioRoutes);
 
 // Serve Avatar Files
 app.use(
@@ -90,6 +101,12 @@ app.use('/api/v1/comments', commentRoutes);
 app.get(
     '/uploads/posts/:filename',
     servePostImage
+);
+
+app.get(
+    '/uploads/portfolio/:filename',
+    optionalAuth,
+    require('./controllers/portfolio.controller').serveImage
 );
 
 // 404 - Route Not Found

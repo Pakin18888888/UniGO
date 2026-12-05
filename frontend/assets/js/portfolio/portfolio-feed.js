@@ -146,19 +146,6 @@
     render();
   });
 
-  const menuButton = document.querySelector('#portfolio-menu-toggle');
-  const settingsMenu = document.querySelector('#portfolio-settings-menu');
-  menuButton.addEventListener('click', () => {
-    settingsMenu.hidden = !settingsMenu.hidden;
-    menuButton.setAttribute('aria-expanded', String(!settingsMenu.hidden));
-  });
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('.menu-area')) {
-      settingsMenu.hidden = true;
-      menuButton.setAttribute('aria-expanded', 'false');
-    }
-  });
-
   window.UniGoPortfolio.feed = { addPortfolio };
   function openSearchResult() {
     const editId = new URLSearchParams(location.search).get('edit');

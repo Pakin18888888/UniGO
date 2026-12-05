@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef3fa">
+  <title>เข้าสู่ระบบ | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/peak-pages.css">
+  <script src="assets/js/routes.js" defer></script>
+  <script src="assets/js/login.js" defer></script>
+</head>
+<body>
+  <main class="login-page login-layout">
+    <section class="login-hero" aria-labelledby="login-hero-title">
+      <a class="login-brand" href="index.html" aria-label="UniGO! หน้าเข้าสู่ระบบ">UNIGo!</a>
+      <div class="login-hero-copy">
+        <h1 id="login-hero-title" class="login-hero-title">ก้าวต่อไปของคุณ<br>เริ่มต้นไปด้วยกัน</h1>
+        <p class="login-hero-description">พื้นที่สำหรับเรียนรู้ แบ่งปัน<br>และค้นหาเส้นทางสู่มหาวิทยาลัย</p>
+      </div>
+    </section>
+
+    <section class="login-panel" aria-labelledby="login-title">
+      <div class="login-card">
+        <header class="login-card-heading">
+          <h2 id="login-title">ยินดีต้อนรับกลับ</h2>
+          <p>เข้าสู่ระบบเพื่อกลับสู่ชุมชนของคุณ</p>
+        </header>
+
+        <form id="login-form" class="login-form" novalidate>
+          <div class="login-field">
+            <label for="login-identifier">ชื่อผู้ใช้หรืออีเมล</label>
+            <input
+              class="login-input"
+              id="login-identifier"
+              name="identifier"
+              type="text"
+              placeholder="กรอกชื่อผู้ใช้หรืออีเมล"
+              autocomplete="username"
+              aria-describedby="login-identifier-error"
+              required
+            >
+            <p class="login-error" id="login-identifier-error" role="alert" hidden></p>
+          </div>
+
+          <div class="login-field">
+            <label for="login-password">รหัสผ่าน</label>
+            <input
+              class="login-input"
+              id="login-password"
+              name="password"
+              type="password"
+              placeholder="กรอกรหัสผ่าน"
+              autocomplete="current-password"
+              aria-describedby="login-password-error"
+              required
+            >
+            <p class="login-error" id="login-password-error" role="alert" hidden></p>
+          </div>
+
+          <div class="login-options">
+            <!-- ตัวเลือกนี้ยังไม่สร้าง session หรือจดจำบัญชีจนกว่าจะเชื่อม Backend -->
+            <label class="login-remember" for="login-remember">
+              <input id="login-remember" name="remember" type="checkbox" autocomplete="off">
+              <span>จดจำการเข้าสู่ระบบ</span>
+            </label>
+            <a class="login-forgot" href="forgot-password.html">
+              ลืมรหัสผ่าน?
+            </a>
+          </div>
+
+          <button class="login-submit" type="submit">เข้าสู่ระบบ</button>
+        </form>
+
+        <p class="login-signup">ยังไม่มีบัญชี? <a href="register.html">สมัครสมาชิก</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

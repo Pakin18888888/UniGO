@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>สำรวจมหาวิทยาลัย | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/routes.js" defer></script>
+  <link rel="stylesheet" href="assets/css/peak-pages.css">
+  <script src="assets/js/university-data.js" defer></script>
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
+  <script src="assets/js/navigation.js" defer></script>
+  <script src="assets/js/university.js" defer></script>
+</head>
+<body class="university-body">
+  <header class="topbar">
+    <a class="logo" href="Social%20Community.html">UNIGo!</a>
+    <label class="search-box" aria-label="ค้นหาใน UniGO"><span aria-hidden="true">⌕</span><input type="search" placeholder="ค้นหา" aria-label="ค้นหาใน UniGO"></label>
+  </header>
+
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <nav class="navigation">
+      <a class="nav-link" href="Social%20Community.html"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <a class="nav-link active university-nav-link" href="university.html" aria-current="page" aria-label="สำรวจมหาวิทยาลัย"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
+      <a class="nav-link" href="Exam%20Library.html"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat.svg" alt=""></span><span class="nav-label">แชท</span></a>
+      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์ของฉัน"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">N</span><span class="nav-label">โปรไฟล์</span></a>
+    </nav>
+    <div class="menu-area">
+      <div id="settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden>
+        <a role="menuitem" href="profile.html?action=settings&amp;return=university.html">ตั้งค่า</a>
+        <hr role="separator">
+        <a role="menuitem" href="profile.html?action=logout&amp;return=university.html">ออกจากระบบ</a>
+      </div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูบัญชี" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+    </div>
+  </aside>
+
+  <main class="university-main">
+    <header class="university-heading">
+      <h1>สำรวจมหาวิทยาลัย</h1>
+      <p>ค้นหามหาลัยที่ใช่ คณะที่ชอบ สาขาที่โดนใจ</p>
+      <p class="university-data-notice" id="university-data-notice"></p>
+    </header>
+
+    <section class="university-explorer" aria-label="ค้นหามหาวิทยาลัย คณะ และสาขา">
+      <div class="university-tabs" role="tablist" aria-label="หมวดการสำรวจ">
+        <button class="university-tab is-active" id="university-tab-universities" type="button" role="tab" aria-selected="true" aria-controls="university-panel" tabindex="0" data-university-tab="universities">มหาวิทยาลัย</button>
+        <button class="university-tab" id="university-tab-faculties" type="button" role="tab" aria-selected="false" aria-controls="university-panel" tabindex="-1" data-university-tab="faculties">คณะ</button>
+        <button class="university-tab" id="university-tab-subjects" type="button" role="tab" aria-selected="false" aria-controls="university-panel" tabindex="-1" data-university-tab="subjects">สาขา</button>
+      </div>
+
+      <div class="university-search-card">
+        <label class="university-visually-hidden" for="university-search">ค้นหามหาวิทยาลัย</label>
+        <input class="university-search" id="university-search" type="search" placeholder="ค้นหามหาวิทยาลัย" autocomplete="off" aria-label="ค้นหามหาวิทยาลัย">
+        <button class="university-search-clear" id="university-search-clear" type="button" aria-label="ล้างคำค้น" hidden>×</button>
+        <details class="university-filter-disclosure" id="university-filter-disclosure">
+          <summary aria-label="เปิดหรือปิดตัวกรอง"><span>ตัวกรอง</span><span aria-hidden="true">⌄</span></summary>
+          <div class="university-filter-panel">
+            <label for="university-province-filter">จังหวัด/พื้นที่ในชุดข้อมูล</label>
+            <select id="university-province-filter">
+              <option value="all">ทุกจังหวัด/พื้นที่</option>
+            </select>
+            <p>ตัวกรองนี้ใช้เฉพาะพื้นที่ที่มีในข้อมูลตัวอย่าง</p>
+            <button id="university-clear-filters" type="button">ล้างตัวกรอง</button>
+          </div>
+        </details>
+      </div>
+
+      <p class="university-results-status" id="university-results-status" role="status" aria-live="polite"></p>
+      <section class="university-view" id="university-panel" role="tabpanel" aria-labelledby="university-tab-universities" tabindex="0" aria-label="รายการข้อมูล">
+        <div class="university-view-content" id="university-view-content"></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

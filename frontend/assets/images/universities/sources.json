@@ -1,0 +1,61 @@
+[
+  {
+    "id": "chulalongkorn",
+    "file": "chulalongkorn.webp",
+    "source": "User-provided replacement"
+  },
+  {
+    "id": "mahidol",
+    "page": "https://en.wikipedia.org/wiki/Mahidol_University",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Mahidol_U.svg",
+    "file": "mahidol.svg"
+  },
+  {
+    "id": "chiang-mai",
+    "page": "https://en.wikipedia.org/wiki/Chiang_Mai_University",
+    "image": "https://upload.wikimedia.org/wikipedia/en/2/25/Chiang_mai_university_logo.png",
+    "file": "chiang-mai.png"
+  },
+  {
+    "id": "thammasat",
+    "page": "https://en.wikipedia.org/wiki/Thammasat_University",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/3/32/Emblem_of_Thammasat_University.svg",
+    "file": "thammasat.svg"
+  },
+  {
+    "id": "kasetsart",
+    "page": "https://en.wikipedia.org/wiki/Kasetsart_University",
+    "image": "https://upload.wikimedia.org/wikipedia/en/0/07/Kasetsart_University_Logo.svg",
+    "file": "kasetsart.svg"
+  },
+  {
+    "id": "prince-of-songkla",
+    "page": "https://en.wikipedia.org/wiki/Prince_of_Songkla_University",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Prince_of_Songkla_University_Emblem.svg?download=1",
+    "file": "prince-of-songkla.svg"
+  },
+  {
+    "id": "khon-kaen",
+    "page": "https://en.wikipedia.org/wiki/Khon_Kaen_University",
+    "image": "https://upload.wikimedia.org/wikipedia/en/6/6e/Khon_Kaen_University_logo.jpg",
+    "file": "khon-kaen.jpg"
+  },
+  {
+    "id": "kmutt",
+    "page": "https://en.wikipedia.org/wiki/King_Mongkut%27s_University_of_Technology_Thonburi",
+    "image": "https://upload.wikimedia.org/wikipedia/en/7/76/Seal_of_King_Mongkut%27s_University_of_Technology_Thonburi.svg?download=1",
+    "file": "kmutt.svg"
+  },
+  {
+    "id": "kmitl",
+    "page": "https://en.wikipedia.org/wiki/King_Mongkut%27s_Institute_of_Technology_Ladkrabang",
+    "image": "https://upload.wikimedia.org/wikipedia/en/2/20/King_Mongkut%27s_Institute_of_Technology_Ladkrabang_logo.svg?download=1",
+    "file": "kmitl.svg"
+  },
+  {
+    "id": "kmutnb",
+    "page": "https://www.kmutnb.ac.th/about/sign.aspx?lang=th",
+    "image": "https://www.kmutnb.ac.th/KMUTNB/media/kmutnb/images/kmutnb_index_Logo_1.png",
+    "file": "kmutnb.png"
+  }
+]

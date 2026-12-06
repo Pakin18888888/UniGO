@@ -1,0 +1,52 @@
+{
+  "checkedAt": "2026-12-06",
+  "scope": "Named faculties, colleges and degree-teaching institutes for each university. The combined filter is the union of these lists, without a limit on category count. Names of different faculties are not merged. Includes graduate units; does not represent a guarantee of admissions in a particular year.",
+  "sources": {
+    "chulalongkorn": [
+      "https://intranet.chula.ac.th/phonebook/",
+      "https://www.reg.chula.ac.th/Name_Timetable.pdf",
+      "https://www.chula.ac.th/news/412704/",
+      "https://cuagri.chula.ac.th/post-bc/ประกาศการเปลี่ยนจาก-สำน/"
+    ],
+    "mahidol": [
+      "https://li.mahidol.ac.th/e-theses/faculties",
+      "https://graduate.mahidol.ac.th/thai/prospective-students/?g=th&p=curriculum",
+      "https://apply.cm.mahidol.ac.th/web/?catid=2&id=68&view=article",
+      "https://openhouse.mahidol.ac.th/faculties/am/am-1/"
+    ],
+    "chiang-mai": [
+      "https://www.cmu.ac.th/Content/University/CMUPhoneContact.pdf",
+      "https://www.cmu.ac.th/th/faculty/the_graduate_school/Aboutus"
+    ],
+    "thammasat": [
+      "https://tu.ac.th/academic/programs/"
+    ],
+    "kasetsart": [
+      "https://www.ku.ac.th/th/dean-and-director",
+      "https://medicine.ku.ac.th/"
+    ],
+    "prince-of-songkla": [
+      "https://www.psu.ac.th/?page=faculty&type=02"
+    ],
+    "khon-kaen": [
+      "https://www.kku.ac.th/wp-content/uploads/2025/04/KKU-OIT2568-OIT01-01-1.pdf"
+    ],
+    "kmutt": [
+      "https://www.kmutt.ac.th/education/curriculum/"
+    ],
+    "kmitl": [
+      "https://curriculum.kmitl.ac.th/",
+      "https://curriculum.kmitl.ac.th/campus/2"
+    ],
+    "kmutnb": [
+      "https://www.kmutnb.ac.th/faculty-and-agencies/bangkok.aspx",
+      "https://www.kmutnb.ac.th/faculty-and-agencies.aspx",
+      "https://www.kmutnb.ac.th/faculty-and-agencies/rayong-campus.aspx"
+    ]
+  },
+  "notes": [
+    "Chulalongkorn School of Agricultural Resources was renamed Faculty of Integrated Agricultural Sciences in 2026.",
+    "CMU Graduate School was renamed Multidisciplinary and Interdisciplinary School in 2023; the old name is excluded.",
+    "Old portfolios are preserved. A broad legacy faculty ID is resolved to a specific faculty name only when the mapping is unambiguous."
+  ]
+}

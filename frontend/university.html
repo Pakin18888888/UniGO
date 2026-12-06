@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>สำรวจมหาวิทยาลัย | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/account-service.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
+  <script src="assets/js/routes.js" defer></script>
+  <link rel="stylesheet" href="assets/css/peak-pages.css">
+  <script src="assets/js/navigation.js" defer></script>
+  <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/portfolio-options.js" defer></script>
+  <script src="assets/js/portfolio-storage.js" defer></script>
+  <script src="assets/js/social-storage.js" defer></script>
+  <script src="assets/js/following.js" defer></script>
+  <script src="assets/js/exam-service.js" defer></script>
+  <script src="assets/js/global-search-data.js" defer></script>
+  <script src="assets/js/global-search.js" defer></script>
+  <script src="assets/js/university-metadata.js" defer></script>
+  <script src="assets/js/university-programs.js" defer></script>
+  <script src="assets/js/university-data.js" defer></script>
+  <script src="assets/js/university.js" defer></script>
+</head>
+<body class="university-body">
+  <header class="topbar">
+    <a class="logo" href="Social%20Community.html">UNIGo!</a>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
+  </header>
+
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <nav class="navigation">
+      <a class="nav-link" href="Social%20Community.html" aria-label="หน้าหลัก"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link" href="Portfolio.html" aria-label="ศูนย์รวมพอร์ตโฟลิโอ"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <a class="nav-link active" href="university.html" aria-current="page" aria-label="สำรวจมหาวิทยาลัย"><span class="nav-icon"><img src="assets/icons/university-active.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
+      <a class="nav-link" href="Exam%20Library.html" aria-label="คลังข้อสอบ"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link" href="Live%20Chat.html" aria-label="แชท"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
+      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์"><span class="nav-icon"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">U</span></span><span class="nav-label">โปรไฟล์</span></a>
+    </nav>
+    <div class="menu-area">
+      <div id="settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden>
+        <button type="button" role="menuitem" data-menu-action="settings">ตั้งค่า</button>
+        <button type="button" role="menuitem" data-menu-action="logout">ออกจากระบบ</button>
+      </div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูบัญชี" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+    </div>
+  </aside>
+
+  <main class="university-shell">
+    <section class="university-page" aria-label="สำรวจมหาวิทยาลัย">
+    <header class="university-heading">
+      <h1>สำรวจมหาวิทยาลัย</h1>
+      <p>ค้นหามหาลัยที่ใช่ คณะที่ชอบ สาขาที่โดนใจ</p>
+    </header>
+
+    <section class="university-explorer card" aria-label="ค้นหามหาวิทยาลัย คณะ และสาขา">
+      <div class="university-tabs" role="tablist" aria-label="หมวดการสำรวจ">
+        <button class="university-tab is-active" id="university-tab-universities" type="button" role="tab" aria-selected="true" aria-controls="university-panel" tabindex="0" data-university-tab="universities">มหาวิทยาลัย</button>
+        <button class="university-tab" id="university-tab-faculties" type="button" role="tab" aria-selected="false" aria-controls="university-panel" tabindex="-1" data-university-tab="faculties">คณะ</button>
+        <button class="university-tab" id="university-tab-subjects" type="button" role="tab" aria-selected="false" aria-controls="university-panel" tabindex="-1" data-university-tab="subjects">สาขา</button>
+      </div>
+
+      <div class="university-search-card">
+        <label class="university-visually-hidden" for="university-search">ค้นหามหาวิทยาลัย</label>
+        <input class="university-search" id="university-search" type="search" placeholder="ค้นหามหาวิทยาลัย" autocomplete="off" aria-label="ค้นหามหาวิทยาลัย">
+      </div>
+
+      <p class="university-results-status" id="university-results-status" role="status" aria-live="polite"></p>
+      <section class="university-view" id="university-panel" role="tabpanel" aria-labelledby="university-tab-universities" tabindex="0" aria-label="รายการข้อมูล">
+        <div class="university-view-content" id="university-view-content"></div>
+      </section>
+    </section>
+    </section>
+  </main>
+</body>
+</html>

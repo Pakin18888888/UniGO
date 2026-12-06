@@ -1,0 +1,189 @@
+{
+  "checkedAt": "2026-12-06",
+  "scope": "มหาวิทยาลัยและคณะใช้รายการเดียวกับหน้าแชร์พอร์ต สาขารวบรวมจากรายการหลักสูตรและเอกสารทางการที่ตรวจสอบได้ ไม่ใช่การยืนยันว่าเปิดรับสมัครทุกสาขาในรอบปัจจุบันหรือครบทุกหลักสูตร",
+  "maintenance": "เพิ่มหรือแก้สาขาใน university-programs.js พร้อม URL ทางการและวันที่ตรวจสอบ ห้ามคัดลอกสาขาข้ามมหาวิทยาลัย",
+  "coverage": [
+    {
+      "universityId": "kmutt",
+      "facultiesWithPrograms": 7,
+      "programs": 54,
+      "sources": [
+        "https://eds.kmutt.ac.th/curriculum/courses-offered/foe",
+        "https://eds.kmutt.ac.th/curriculum/courses-offered/fsci",
+        "https://eds.kmutt.ac.th/curriculum/courses-offered/fiet",
+        "https://eds.kmutt.ac.th/curriculum/courses-offered/sit",
+        "https://eds.kmutt.ac.th/curriculum/courses-offered/soad",
+        "https://eds.kmutt.ac.th/curriculum/courses-offered/fibo",
+        "https://eds.kmutt.ac.th/curriculum/courses-offered/ibp"
+      ]
+    },
+    {
+      "universityId": "kmitl",
+      "facultiesWithPrograms": 17,
+      "programs": 154,
+      "sources": [
+        "https://oaq.kmitl.ac.th/curriculum/engineering/",
+        "https://oaq.kmitl.ac.th/curriculum/science/",
+        "https://oaq.kmitl.ac.th/curriculum/information-technology/",
+        "https://oaq.kmitl.ac.th/curriculum/industrial-education/",
+        "https://oaq.kmitl.ac.th/curriculum/agricultural-technology/",
+        "https://oaq.kmitl.ac.th/curriculum/business-administration/",
+        "https://oaq.kmitl.ac.th/curriculum/liberal-arts/",
+        "https://oaq.kmitl.ac.th/curriculum/architecture/",
+        "https://oaq.kmitl.ac.th/curriculum/food-industry/",
+        "https://oaq.kmitl.ac.th/curriculum/advanced-manufacturing-innovation/",
+        "https://oaq.kmitl.ac.th/curriculum/nanotechnology/",
+        "https://oaq.kmitl.ac.th/curriculum/music-engineering/",
+        "https://oaq.kmitl.ac.th/curriculum/international-aviation/",
+        "https://curriculum.kmitl.ac.th/campus/2",
+        "https://curriculum.kmitl.ac.th/faculty/10",
+        "https://curriculum.kmitl.ac.th/faculty/11",
+        "https://curriculum.kmitl.ac.th/faculty/12"
+      ]
+    },
+    {
+      "universityId": "prince-of-songkla",
+      "facultiesWithPrograms": 33,
+      "programs": 135,
+      "sources": [
+        "https://www.psu.ac.th/?fac=08&page=course",
+        "https://www.psu.ac.th/?fac=06&page=course",
+        "https://www.psu.ac.th/?fac=11&page=course",
+        "https://www.psu.ac.th/?fac=35&page=course",
+        "https://www.psu.ac.th/?fac=12&page=course",
+        "https://www.psu.ac.th/?fac=09&page=course",
+        "https://www.psu.ac.th/?fac=15&page=course",
+        "https://www.psu.ac.th/?fac=43&page=course",
+        "https://www.psu.ac.th/?fac=14&page=course",
+        "https://www.psu.ac.th/?fac=26&page=course",
+        "https://www.psu.ac.th/?fac=61&page=course",
+        "https://www.psu.ac.th/?fac=13&page=course",
+        "https://www.psu.ac.th/?fac=45&page=course",
+        "https://www.psu.ac.th/?fac=53&page=course",
+        "https://www.psu.ac.th/?fac=77&page=course",
+        "https://www.psu.ac.th/?fac=76&page=course",
+        "https://www.psu.ac.th/?fac=10&page=course",
+        "https://www.psu.ac.th/?fac=54&page=course",
+        "https://www.psu.ac.th/?fac=36&page=course",
+        "https://www.psu.ac.th/?fac=B5&page=course",
+        "https://www.psu.ac.th/?fac=16&page=course",
+        "https://www.psu.ac.th/?fac=29&page=course",
+        "https://www.psu.ac.th/?fac=07&page=course",
+        "https://www.psu.ac.th/?fac=23&page=course",
+        "https://www.psu.ac.th/?fac=62&page=course",
+        "https://www.psu.ac.th/?fac=48&page=course",
+        "https://www.psu.ac.th/?fac=70&page=course",
+        "https://www.psu.ac.th/?fac=72&page=course",
+        "https://www.psu.ac.th/?fac=63&page=course",
+        "https://www.psu.ac.th/?fac=64&page=course",
+        "https://www.psu.ac.th/?fac=71&page=course",
+        "https://www.psu.ac.th/?fac=46&page=course",
+        "https://www.psu.ac.th/?fac=66&page=course"
+      ]
+    },
+    {
+      "universityId": "thammasat",
+      "facultiesWithPrograms": 23,
+      "programs": 125,
+      "sources": [
+        "https://tu.ac.th/academic/programs/"
+      ]
+    },
+    {
+      "universityId": "kasetsart",
+      "facultiesWithPrograms": 29,
+      "programs": 183,
+      "sources": [
+        "https://ku.ac.th/th/bachelor-degree"
+      ]
+    },
+    {
+      "universityId": "chulalongkorn",
+      "facultiesWithPrograms": 20,
+      "programs": 125,
+      "sources": [
+        "https://www.reg.chula.ac.th/admissions/thai/bprograms/"
+      ]
+    },
+    {
+      "universityId": "chiang-mai",
+      "facultiesWithPrograms": 22,
+      "programs": 120,
+      "sources": [
+        "https://admission.reg.cmu.ac.th/tcas/files_download/%E0%B8%84%E0%B9%88%E0%B8%B2%E0%B8%98%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B9%80%E0%B8%99%E0%B8%B5%E0%B8%A2%E0%B8%A1%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2.pdf"
+      ]
+    },
+    {
+      "universityId": "mahidol",
+      "facultiesWithPrograms": 21,
+      "programs": 70,
+      "sources": [
+        "https://openhouse.mahidol.ac.th/faculties/si/",
+        "https://openhouse.mahidol.ac.th/faculties/ra/",
+        "https://openhouse.mahidol.ac.th/faculties/dt/",
+        "https://openhouse.mahidol.ac.th/faculties/ns/",
+        "https://openhouse.mahidol.ac.th/faculties/py/",
+        "https://openhouse.mahidol.ac.th/faculties/pt/",
+        "https://openhouse.mahidol.ac.th/faculties/mt/",
+        "https://openhouse.mahidol.ac.th/faculties/la/",
+        "https://openhouse.mahidol.ac.th/faculties/sh/",
+        "https://openhouse.mahidol.ac.th/faculties/vs/",
+        "https://openhouse.mahidol.ac.th/faculties/ms/",
+        "https://openhouse.mahidol.ac.th/faculties/ss/",
+        "https://openhouse.mahidol.ac.th/faculties/ka/",
+        "https://openhouse.mahidol.ac.th/faculties/am/",
+        "https://openhouse.mahidol.ac.th/faculties/na/",
+        "https://openhouse.mahidol.ac.th/faculties/eg/",
+        "https://openhouse.mahidol.ac.th/faculties/sc/",
+        "https://openhouse.mahidol.ac.th/faculties/ph/",
+        "https://openhouse.mahidol.ac.th/faculties/en/",
+        "https://openhouse.mahidol.ac.th/faculties/crs/",
+        "https://openhouse.mahidol.ac.th/faculties/ic/"
+      ]
+    },
+    {
+      "universityId": "khon-kaen",
+      "facultiesWithPrograms": 9,
+      "programs": 25,
+      "sources": [
+        "https://www.en.kku.ac.th/web/programs1",
+        "https://admissions.kku.ac.th/faculty/md/",
+        "https://admissions.kku.ac.th/faculty/nu/",
+        "https://admissions.kku.ac.th/faculty/ams/",
+        "https://admissions.kku.ac.th/faculty/ph/",
+        "https://admissions.kku.ac.th/faculty/dt/",
+        "https://admissions.kku.ac.th/faculty/ps/",
+        "https://admissions.kku.ac.th/faculty/vet/",
+        "https://api.computing.kku.ac.th/storage/documents/1665979333-2402-planC.pdf"
+      ]
+    },
+    {
+      "universityId": "kmutnb",
+      "facultiesWithPrograms": 10,
+      "programs": 40,
+      "sources": [
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=17",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=30",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=32",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=33",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=34",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=35",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=36",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=45",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=46",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=47",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=48",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=50",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=51",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=54",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=56",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=57",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=58",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=60",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=61",
+        "https://www.admission.kmutnb.ac.th/sites/default/files/2026-11/data_entranceatkmutnb_70N.pdf#page=62"
+      ]
+    }
+  ],
+  "omitted": "คณะที่ยังไม่มีสาขาซึ่งตรวจสอบได้แสดงลิงก์หลักสูตรทางการ ไม่เพิ่มชื่อสาขาโดยเดา; วิทยาลัยสมทบ มก. ที่ไม่ได้อยู่ในรายการหน้าแชร์พอร์ตไม่ได้เพิ่มในหน้านี้"
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ศูนย์รวมพอร์ตโฟลิโอ | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/account-service.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
+  <script src="assets/js/routes.js" defer></script>
+  <script src="assets/js/navigation.js" defer></script>
+  <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/portfolio-options.js" defer></script>
+  <script src="assets/js/portfolio-storage.js" defer></script>
+  <script src="assets/js/saved-storage.js" defer></script>
+  <script src="assets/js/saved-button.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-viewer.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-engagement.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-likes.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-card.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-manage.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-pagination.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-feed.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-upload.js" defer></script>
+  <script src="assets/js/portfolio/portfolio-dropdown.js" defer></script>
+  <script src="assets/js/exam-service.js" defer></script>
+  <script src="assets/js/social-storage.js" defer></script>
+  <script src="assets/js/global-search-data.js" defer></script>
+  <script src="assets/js/following.js" defer></script>
+  <script src="assets/js/global-search.js" defer></script>
+</head>
+<body class="portfolio-body">
+  <header class="topbar">
+    <a class="logo" href="Social%20Community.html">UNIGo!</a>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
+  </header>
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <nav class="navigation">
+      <a class="nav-link" href="Social%20Community.html" aria-label="หน้าหลัก"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link active" href="Portfolio.html" aria-current="page" aria-label="ศูนย์รวมพอร์ตโฟลิโอ"><span class="nav-icon"><img src="assets/icons/portfolio-active.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <a class="nav-link" href="university.html" aria-label="สำรวจมหาวิทยาลัย"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
+      <a class="nav-link" href="Exam%20Library.html" aria-label="คลังข้อสอบ"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link" href="Live%20Chat.html" aria-label="แชท"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
+      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์"><span class="nav-icon"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">U</span></span><span class="nav-label">โปรไฟล์</span></a>
+    </nav>
+    <div class="menu-area">
+      <div id="settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden>
+        <button type="button" role="menuitem" data-menu-action="settings">ตั้งค่า</button>
+        <button type="button" role="menuitem" data-menu-action="logout">ออกจากระบบ</button>
+      </div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูบัญชี" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+    </div>
+  </aside>
+
+  <main class="portfolio-shell">
+    <section class="portfolio-page" aria-labelledby="portfolio-title">
+      <header class="portfolio-heading">
+        <h1 id="portfolio-title">ศูนย์รวมพอร์ตโฟลิโอ</h1>
+        <p>แรงบันดาลใจจากพอร์ตของรุ่นพี่ แยกตามมหาวิทยาลัย</p>
+      </header>
+
+      <section class="portfolio-panel portfolio-popular" aria-labelledby="popular-title">
+        <div class="portfolio-section-heading"><h2 id="popular-title">มหาวิทยาลัยยอดนิยม</h2><span>อันดับตามจำนวนพอร์ตที่แชร์</span></div>
+        <div id="popular-universities" class="popular-layout" aria-live="polite"></div>
+      </section>
+
+      <section class="portfolio-filters" aria-label="ตัวกรองพอร์ต">
+        <button id="portfolio-filter-all" class="filter-all is-selected" type="button" aria-pressed="true">ทั้งหมด</button>
+        <div class="filter-select">
+          <select id="portfolio-filter-university" hidden aria-label="เลือกมหาวิทยาลัย"><option value="">เลือกมหาวิทยาลัย</option></select>
+          <details class="portfolio-dropdown" data-select="portfolio-filter-university">
+            <summary><span>เลือกมหาวิทยาลัย</span><span aria-hidden="true">▾</span></summary>
+            <div class="portfolio-dropdown-options" aria-label="เลือกมหาวิทยาลัย"></div>
+          </details>
+        </div>
+        <div class="filter-select">
+          <select id="portfolio-filter-faculty" hidden aria-label="คณะ"><option value="">คณะ</option></select>
+          <details class="portfolio-dropdown" data-select="portfolio-filter-faculty">
+            <summary><span>คณะ</span><span aria-hidden="true">▾</span></summary>
+            <div class="portfolio-dropdown-options" aria-label="คณะ"></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="portfolio-panel portfolio-feed-panel" aria-label="รายการพอร์ตโฟลิโอ">
+        <div id="portfolio-cards" class="portfolio-grid" aria-live="polite"></div>
+        <nav id="portfolio-pagination" class="portfolio-pagination" aria-label="หน้ารายการพอร์ต" hidden></nav>
+        <p id="portfolio-empty" class="portfolio-empty" hidden>ยังไม่มีพอร์ตที่ตรงกับตัวกรอง ลองเลือกตัวกรองอื่นหรือแชร์พอร์ตแรกของคุณ</p>
+        <p id="portfolio-load-error" class="portfolio-error" role="alert" hidden>โหลดพอร์ตไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองอีกครั้ง</p>
+      </section>
+    </section>
+  </main>
+
+  <button id="open-portfolio-form" class="portfolio-fab" type="button" aria-label="แชร์พอร์ตโฟลิโอ"><span class="portfolio-plus" aria-hidden="true"></span></button>
+
+  <div id="portfolio-form-overlay" class="portfolio-overlay" hidden>
+    <section class="portfolio-modal portfolio-form-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-form-title" aria-describedby="portfolio-form-description">
+      <header class="portfolio-modal-heading">
+        <div><h2 id="portfolio-form-title">แชร์พอร์ตโฟลิโอของคุณ</h2><p id="portfolio-form-description">แบ่งปันผลงานและประสบการณ์กับเพื่อน ๆ</p></div>
+        <button id="close-portfolio-form" class="portfolio-close" type="button" aria-label="ปิดหน้าต่าง">×</button>
+      </header>
+      <form id="portfolio-form" novalidate>
+        <div class="portfolio-form-content">
+          <label class="portfolio-field" for="portfolio-caption"><span>แคปชัน <small>(ไม่บังคับ)</small></span><textarea id="portfolio-caption" maxlength="500" placeholder="เล่าเกี่ยวกับพอร์ตหรือประสบการณ์ของคุณ..."></textarea></label>
+
+          <fieldset class="portfolio-fieldset">
+            <legend>อัปโหลดพอร์ตโฟลิโอ</legend>
+            <p class="portfolio-help">เพิ่มรูปหน้าปกและผลงานของคุณ</p>
+            <div class="portfolio-upload-grid">
+              <div class="portfolio-upload-column">
+                <label class="portfolio-dropzone portfolio-cover-drop" for="portfolio-cover-input">
+                  <span class="upload-symbol" aria-hidden="true">↑</span><strong>เลือกรูปเพื่ออัปโหลดหน้าปก</strong><span>หรือลากไฟล์มาวางที่นี่</span>
+                </label>
+                <input id="portfolio-cover-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
+                <div id="portfolio-cover-preview" class="portfolio-preview-list" aria-live="polite"></div>
+              </div>
+              <div class="portfolio-upload-column">
+                <label id="portfolio-images-dropzone" class="portfolio-dropzone" for="portfolio-images-input" tabindex="0">
+                  <span class="upload-symbol" aria-hidden="true">↑</span><strong>เลือกไฟล์เพื่ออัปโหลดพอร์ตโฟลิโอ</strong><span>หรือลากไฟล์มาวางที่นี่</span>
+                </label>
+                <input id="portfolio-images-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                <p class="portfolio-help">JPEG, PNG หรือ WebP · ไม่เกิน 12 รูป รูปละ 8 MB และทั้งหมดไม่เกิน 50 MB · เรียงตามลำดับที่เลือก</p>
+                <div id="portfolio-images-preview" class="portfolio-preview-list" aria-live="polite"></div>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="portfolio-fieldset portfolio-category-fieldset">
+            <legend>หมวดหมู่พอร์ตโฟลิโอ</legend>
+            <div class="portfolio-category-grid">
+              <div class="portfolio-field">
+                <span id="portfolio-university-label">มหาวิทยาลัย</span>
+                <select id="portfolio-university" hidden required aria-label="มหาวิทยาลัย"><option value="">เลือกมหาวิทยาลัย</option></select>
+                <details class="portfolio-dropdown portfolio-form-dropdown" data-select="portfolio-university">
+                  <summary aria-labelledby="portfolio-university-label portfolio-university-value"><span id="portfolio-university-value">เลือกมหาวิทยาลัย</span><span aria-hidden="true">▾</span></summary>
+                  <div class="portfolio-dropdown-options" aria-label="มหาวิทยาลัย"></div>
+                </details>
+              </div>
+              <div class="portfolio-field">
+                <span id="portfolio-faculty-label">คณะ</span>
+                <select id="portfolio-faculty" hidden required aria-label="คณะ"><option value="">เลือกคณะ</option></select>
+                <details class="portfolio-dropdown portfolio-form-dropdown" data-select="portfolio-faculty">
+                  <summary aria-labelledby="portfolio-faculty-label portfolio-faculty-value"><span id="portfolio-faculty-value">เลือกคณะ</span><span aria-hidden="true">▾</span></summary>
+                  <div class="portfolio-dropdown-options" aria-label="คณะ"></div>
+                </details>
+              </div>
+            </div>
+            <p class="portfolio-help">เลือกหมวดหมู่เพื่อให้ผู้ใช้ค้นหาพอร์ตของคุณได้ง่ายขึ้น</p>
+          </fieldset>
+          <p id="portfolio-form-status" class="portfolio-form-status" role="alert" hidden></p>
+        </div>
+        <footer class="portfolio-form-footer"><button id="cancel-portfolio-form" class="portfolio-cancel" type="button">ยกเลิก</button><button id="submit-portfolio" class="portfolio-submit" type="submit">แชร์พอร์ต</button></footer>
+      </form>
+    </section>
+  </div>
+
+  <div id="portfolio-viewer-overlay" class="portfolio-overlay portfolio-viewer-overlay" hidden>
+    <section id="portfolio-viewer" class="portfolio-modal portfolio-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-viewer-title" tabindex="-1">
+      <button id="close-portfolio-viewer" class="portfolio-close" type="button" aria-label="ปิดรายละเอียดพอร์ต">×</button>
+      <div class="portfolio-viewer-sidebar">
+        <div id="portfolio-viewer-author" class="portfolio-viewer-author"></div>
+        <p id="portfolio-viewer-caption" class="portfolio-viewer-caption" hidden></p>
+        <div class="portfolio-viewer-heading"><h2 id="portfolio-viewer-title">รายละเอียดพอร์ต</h2><p id="portfolio-viewer-category"></p></div>
+        <div class="post-actions portfolio-social-actions">
+          <button id="portfolio-like" type="button" aria-label="ถูกใจพอร์ต" aria-pressed="false"><img src="assets/icons/heart.svg" alt=""><span>0</span></button>
+          <button id="portfolio-comment" type="button" aria-label="เขียนความคิดเห็น"><img src="assets/icons/comment.svg" alt=""><span>0</span></button>
+          <button id="portfolio-share" type="button" aria-label="แชร์พอร์ต"><img src="assets/icons/share.svg" alt=""><span>0</span></button>
+        </div>
+        <div id="portfolio-comment-list" class="comments"></div>
+        <form id="portfolio-comment-form" class="comment-form"><input aria-label="ความคิดเห็นพอร์ต" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form>
+        <p id="portfolio-social-status" class="portfolio-social-status" role="status"></p>
+      </div>
+      <div id="portfolio-viewer-images" class="portfolio-viewer-images"></div>
+      <nav class="portfolio-viewer-controls" aria-label="เปลี่ยนหน้าพอร์ต"><button id="portfolio-page-previous" type="button" aria-label="หน้าก่อนหน้า">‹</button><span id="portfolio-page-count" aria-live="polite"></span><button id="portfolio-page-next" type="button" aria-label="หน้าถัดไป">›</button></nav>
+    </section>
+  </div>
+</body>
+</html>

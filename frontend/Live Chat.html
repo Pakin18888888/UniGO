@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>แชท | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/account-service.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
+  <script src="assets/js/routes.js" defer></script>
+  <script src="assets/js/navigation.js" defer></script>
+  <script src="assets/js/following.js" defer></script>
+  <script src="assets/js/chat/chat-service.js" defer></script>
+  <script src="assets/js/chat/chat-messages.js" defer></script>
+  <script src="assets/js/chat/chat-list.js" defer></script>
+  <script src="assets/js/chat/chat-add.js" defer></script>
+  <script src="assets/js/chat/chat-group.js" defer></script>
+  <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/portfolio-options.js" defer></script>
+  <script src="assets/js/portfolio-storage.js" defer></script>
+  <script src="assets/js/exam-service.js" defer></script>
+  <script src="assets/js/social-storage.js" defer></script>
+  <script src="assets/js/global-search-data.js" defer></script>
+  <script src="assets/js/global-search.js" defer></script>
+</head>
+<body class="chat-body">
+  <header class="topbar">
+    <a class="logo" href="Social%20Community.html">UNIGo!</a>
+    <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
+  </header>
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <nav class="navigation">
+      <a class="nav-link" href="Social%20Community.html" aria-label="หน้าหลัก"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link" href="Portfolio.html" aria-label="ศูนย์รวมพอร์ตโฟลิโอ"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <a class="nav-link" href="university.html" aria-label="สำรวจมหาวิทยาลัย"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
+      <a class="nav-link" href="Exam%20Library.html" aria-label="คลังข้อสอบ"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link active" href="Live%20Chat.html" aria-current="page" aria-label="แชท"><span class="nav-icon"><img src="assets/icons/chat-figma.png" alt=""></span><span class="nav-label">แชท</span></a>
+      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์"><span class="nav-icon"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">U</span></span><span class="nav-label">โปรไฟล์</span></a>
+    </nav>
+    <div class="menu-area">
+      <div id="settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden>
+        <button type="button" role="menuitem" data-menu-action="settings">ตั้งค่า</button>
+        <button type="button" role="menuitem" data-menu-action="logout">ออกจากระบบ</button>
+      </div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูบัญชี" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+    </div>
+  </aside>
+
+  <main class="chat-shell">
+    <section id="chat-workspace" class="chat-workspace" aria-label="แชท">
+      <aside id="chat-list-pane" class="chat-list-pane" aria-label="รายการแชท">
+        <header class="chat-list-heading">
+          <h1>แชท</h1>
+          <button id="chat-add-open" class="chat-add-open" type="button" aria-haspopup="dialog" aria-controls="chat-add-overlay">+ เพิ่ม</button>
+        </header>
+        <label class="visually-hidden" for="chat-search">ค้นหาชื่อแชท</label>
+        <input id="chat-search" class="chat-search" type="search" placeholder="ค้นหาคนหรือกลุ่มแชท" autocomplete="off">
+        <div class="chat-filters" role="group" aria-label="กรองรายการแชท">
+          <button type="button" class="chat-filter is-selected" data-chat-filter="all" aria-pressed="true">ทั้งหมด</button>
+          <button type="button" class="chat-filter" data-chat-filter="direct" aria-pressed="false">บุคคล</button>
+          <button type="button" class="chat-filter" data-chat-filter="group" aria-pressed="false">กลุ่ม</button>
+        </div>
+        <p id="chat-list-status" class="chat-list-status" role="status">กำลังโหลดรายการแชท…</p>
+        <div id="chat-list-items" class="chat-list-items" aria-live="polite"></div>
+      </aside>
+
+      <section id="chat-room-pane" class="chat-room-pane" aria-label="ห้องสนทนา">
+        <div id="chat-room-empty" class="chat-room-empty">
+          <p>เลือกแชทจากรายการเพื่อเริ่มสนทนา</p>
+          <small id="chat-room-empty-status">รายการแชทจะแสดงเมื่อเชื่อมต่อระบบแล้ว</small>
+        </div>
+        <header id="chat-room-header" class="chat-room-header" hidden>
+          <button id="chat-back-to-list" class="chat-back-to-list" type="button" aria-label="กลับไปยังรายการแชท">‹ <span>กลับ</span></button>
+          <button id="chat-room-avatar" class="chat-avatar chat-room-avatar" type="button" aria-label="เปลี่ยนรูปกลุ่ม" disabled></button>
+          <div class="chat-room-heading-copy"><h2 id="chat-room-name" tabindex="-1"></h2><p id="chat-room-details"></p></div>
+          <div id="chat-group-menu-area" class="chat-group-menu-area" hidden>
+            <button id="chat-group-menu-toggle" type="button" aria-label="ตัวเลือกกลุ่ม" aria-expanded="false">•••</button>
+            <div id="chat-group-menu" class="chat-group-menu" hidden><button id="chat-group-members" type="button">สมาชิกกลุ่ม</button><button id="chat-group-leave" type="button">ออกจากกลุ่ม</button></div>
+          </div>
+          <input id="chat-group-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        </header>
+        <div id="chat-room-content" class="chat-room-content" hidden>
+          <p id="chat-messages-status" class="chat-messages-status" role="status" hidden></p>
+          <div id="chat-message-list" class="chat-message-list" aria-live="polite" aria-relevant="additions text"></div>
+          <form id="chat-composer" class="chat-composer" hidden>
+            <label class="visually-hidden" for="chat-message-input">พิมพ์ข้อความ</label>
+            <textarea id="chat-message-input" rows="1" maxlength="5000" placeholder="พิมพ์ข้อความ..." disabled></textarea>
+            <button id="chat-send-button" type="submit" disabled>ส่งข้อความ</button>
+          </form>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="chat-add-overlay" class="chat-dialog-overlay" hidden>
+    <section class="chat-add-dialog" role="dialog" aria-modal="true" aria-labelledby="chat-add-title" aria-describedby="chat-add-description" tabindex="-1">
+      <header class="chat-add-dialog-header">
+        <div><h2 id="chat-add-title">เพิ่มแชท</h2><p id="chat-add-description">เพิ่มแชทได้เฉพาะคนที่คุณติดตาม ส่งข้อความแรกเพื่อให้อีกฝ่ายเห็นแชท</p></div>
+        <button id="chat-add-close" class="chat-add-close" type="button" aria-label="ปิดหน้าต่าง">×</button>
+      </header>
+      <div class="chat-add-content">
+        <label class="visually-hidden" for="chat-friend-search">ค้นหาเพื่อน</label>
+        <input id="chat-friend-search" class="chat-search" type="search" placeholder="ค้นหาคนที่คุณติดตาม" autocomplete="off">
+        <p id="chat-friend-status" class="chat-friend-status" role="status">กำลังโหลดรายชื่อเพื่อน…</p>
+        <div id="chat-friend-results" class="chat-friend-results" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+  <dialog id="chat-group-dialog" class="chat-group-dialog" aria-labelledby="chat-group-dialog-title"><button id="chat-group-dialog-close" class="chat-add-close" type="button" aria-label="ปิด">×</button><h2 id="chat-group-dialog-title"></h2><div id="chat-group-dialog-body"></div><p id="chat-group-status" role="status"></p></dialog>
+</body>
+</html>

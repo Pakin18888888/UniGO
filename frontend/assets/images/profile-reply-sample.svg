@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+  <title id="title">ตัวอย่างสื่อจากการตอบกลับ</title>
+  <desc id="desc">ภาพประกอบโต๊ะอ่านหนังสือ โปสเตอร์ และแล็ปท็อปในโทนสีฟ้า</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8dcff"/>
+      <stop offset="1" stop-color="#0077ff"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eaf3ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" rx="28" fill="url(#bg)"/>
+  <circle cx="527" cy="91" r="43" fill="#ffe374" opacity=".92"/>
+  <path d="M0 332c93-35 170-24 250 6s172 42 390-15v97H0z" fill="#edf5ff" opacity=".9"/>
+  <rect x="116" y="65" width="245" height="208" rx="15" fill="url(#paper)"/>
+  <rect x="139" y="88" width="199" height="107" rx="9" fill="#d6eaff"/>
+  <path d="M154 174l53-54 44 39 36-28 39 34v18H154z" fill="#78b7f5"/>
+  <circle cx="292" cy="115" r="13" fill="#ffe374"/>
+  <rect x="141" y="214" width="127" height="10" rx="5" fill="#0878ff" opacity=".7"/>
+  <rect x="141" y="235" width="174" height="8" rx="4" fill="#9db9d9"/>
+  <rect x="390" y="155" width="154" height="116" rx="12" fill="#14233b"/>
+  <rect x="400" y="165" width="134" height="91" rx="5" fill="#eaf3ff"/>
+  <path d="M370 278h194l-18 20H389z" fill="#dbe7f5"/>
+  <path d="M165 318h287" stroke="#718097" stroke-width="8" stroke-linecap="round" opacity=".35"/>
+  <text x="320" y="378" text-anchor="middle" fill="#14233b" font-family="sans-serif" font-size="23" font-weight="700">ตัวอย่างไฟล์แนบจากการตอบกลับ</text>
+</svg>

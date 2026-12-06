@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>สมัครสมาชิก | UniGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/peak-pages.css">
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/account-service.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
+  <script src="assets/js/routes.js" defer></script>
+  <script src="assets/js/register.js" defer></script>
+</head>
+<body>
+  <main class="register-page">
+    <a class="register-brand" href="index.html" aria-label="UniGO! กลับหน้าเข้าสู่ระบบ">UNIGo!</a>
+
+    <section class="register-card" aria-labelledby="register-title">
+      <header class="register-heading">
+        <h1 id="register-title">สร้างบัญชีของคุณ</h1>
+        <p>สำหรับนักเรียนและนักศึกษา</p>
+      </header>
+
+      <form id="register-form" class="register-form" novalidate>
+        <div class="register-name-row">
+          <div class="register-field">
+            <label for="register-given-name">ชื่อ</label>
+            <input
+              class="register-input"
+              id="register-given-name"
+              name="given-name"
+              type="text"
+              placeholder="กรอกชื่อ"
+              autocomplete="given-name"
+              aria-describedby="register-given-name-error"
+              required
+            >
+            <p class="register-error" id="register-given-name-error" role="alert" hidden></p>
+          </div>
+          <div class="register-field">
+            <label for="register-family-name">นามสกุล</label>
+            <input
+              class="register-input"
+              id="register-family-name"
+              name="family-name"
+              type="text"
+              placeholder="กรอกนามสกุล"
+              autocomplete="family-name"
+              aria-describedby="register-family-name-error"
+              required
+            >
+            <p class="register-error" id="register-family-name-error" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="register-field">
+          <label for="register-nickname">ชื่อเล่น (ชื่อที่แสดง)</label>
+          <input class="register-input" id="register-nickname" name="nickname" type="text" autocomplete="nickname" placeholder="กรอกชื่อเล่นที่ต้องการแสดง" aria-describedby="register-nickname-error" required />
+          <p class="register-error" id="register-nickname-error" role="alert" hidden></p>
+        </div>
+
+        <div class="register-field">
+          <label for="register-username">ชื่อผู้ใช้</label>
+          <input
+            class="register-input"
+            id="register-username"
+            name="username"
+            type="text"
+            placeholder="ตั้งชื่อผู้ใช้"
+            autocomplete="username"
+            aria-describedby="register-username-error"
+            required
+          >
+          <p class="register-error" id="register-username-error" role="alert" hidden></p>
+        </div>
+
+        <div class="register-field">
+          <label for="register-email">อีเมล</label>
+          <input
+            class="register-input"
+            id="register-email"
+            name="email"
+            type="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            inputmode="email"
+            aria-describedby="register-email-error"
+            required
+          >
+          <p class="register-error" id="register-email-error" role="alert" hidden></p>
+        </div>
+
+        <div class="register-field">
+          <label for="register-password">รหัสผ่าน</label>
+          <input
+            class="register-input"
+            id="register-password"
+            name="new-password"
+            type="password"
+            placeholder="ตั้งรหัสผ่าน"
+            autocomplete="new-password"
+            aria-describedby="register-password-error"
+            required
+          >
+          <p class="register-error" id="register-password-error" role="alert" hidden></p>
+        </div>
+
+        <div class="register-field">
+          <label for="register-confirm-password">ยืนยันรหัสผ่าน</label>
+          <input
+            class="register-input"
+            id="register-confirm-password"
+            name="confirm-password"
+            type="password"
+            placeholder="กรอกรหัสผ่านอีกครั้ง"
+            autocomplete="new-password"
+            aria-describedby="register-confirm-password-error"
+            required
+          >
+          <p class="register-error" id="register-confirm-password-error" role="alert" hidden></p>
+        </div>
+
+        <div class="register-consent-group">
+          <label class="register-consent" for="register-consent">
+            <input
+              id="register-consent"
+              name="consent"
+              type="checkbox"
+              aria-describedby="register-consent-error"
+              required
+            >
+            <span>ยอมรับข้อกำหนดการใช้งานและรับทราบนโยบายความเป็นส่วนตัว</span>
+          </label>
+          <p class="register-error" id="register-consent-error" role="alert" hidden></p>
+        </div>
+
+        <button class="register-submit" type="submit">สมัครสมาชิก</button>
+      </form>
+
+      <p class="register-signin">มีบัญชีอยู่แล้ว? <a href="index.html">เข้าสู่ระบบ</a></p>
+    </section>
+  </main>
+</body>
+</html>

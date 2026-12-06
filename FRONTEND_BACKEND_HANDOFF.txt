@@ -1,0 +1,96 @@
+UniGO — Frontend account integration on main
+Updated: 2026-12-06 (Asia/Bangkok)
+
+สิ่งที่รวมแล้ว
+1. ทุกหน้าใช้ profile-store.js / account-service.js / public-profiles.js ชุดเดียวกัน
+2. Register เก็บชื่อ นามสกุล username อีเมล แล้วส่งไป Onboarding
+3. Onboarding เก็บโรล การศึกษา ประวัติ ความสนใจ และรูปก่อนเปิดหน้าฟีด
+4. Feed, Portfolio, Profile, Sidebar และความคิดเห็นใช้ตัวตนจาก userId เดียวกัน
+5. Profile อ่านโพสต์จาก UniGoPostStorage และพอร์ตจาก UniGoPortfolio.storage
+6. ปุ่มบันทึกในหน้าต่าง ๆ และ Saved ภายใน Profile ใช้ metadata บัญชีชุดเดียวกัน
+7. Header ของ Profile และ University ใช้ช่องค้นหาเดียวกับ Feed
+8. ไม่มีผู้ใช้ Nina / Pim / โพสต์ตัวอย่าง / รูปตอบกลับตัวอย่างเป็นค่าเริ่มต้นอีก
+9. ไม่มีรหัสผ่านหรือ token ถูกเก็บใน localStorage / IndexedDB
+
+โหมด Frontend ปัจจุบัน
+- โปรไฟล์ปัจจุบัน 1 บัญชีในเบราว์เซอร์ เก็บใน localStorage: unigo-profile-v1
+- รูป avatar/cover เป็น Blob ใน IndexedDB: unigo-profile-content / profileAssets
+- Posts: unigo-posts-local; portfolios: unigo-portfolio-local
+- Saved snapshots: unigo-saved-local; metadata อยู่ใน profile-store
+- Following และ portfolio likes แยก key ตาม userId
+- การลงทะเบียนใหม่สลับโปรไฟล์ปัจจุบัน ไม่ใช่ฐานข้อมูลหลายบัญชี
+- Login ทดลองจับคู่ username/email ที่เคยสมัครในเครื่อง ไม่ตรวจรหัสผ่าน
+- Logout ล้าง session ทดลอง เก็บโปรไฟล์ไว้เพื่อกลับเข้ามาทดลองได้
+- ข้อมูลเหล่านี้เป็นข้อมูล UI/cache ไม่ใช่หลักฐานการยืนยันตัวตนหรือสิทธิ์
+- ไม่อ่านโปรไฟล์ตัวอย่างจาก unigo-profile-demo-v1 เดิม และไม่ล้าง DB ผลงานซ้ำ
+
+Account adapter
+สร้างไฟล์เชื่อม API ให้กำหนด window.UniGoAccountBackend ก่อน scripts ของหน้า
+บริการทุกตัวต้อง reject เมื่อผิดพลาด และไม่ resolve ก่อน server บันทึกเสร็จ
+Frontend ไม่กำหนด URL API ให้ เพราะยังต้องใช้ contract ของทีม Backend
+
+รูปแบบ Profile:
+{ userId, firstName, lastName, username, email, emailVerified,
+  nickname, displayName?, role, education, bio, avatarUrl?, followingCount, followerCount }
+role: นักเรียน / นักศึกษา / บุคคลทั่วไป
+userId ต้องเป็น stable ID เดียวกับ authorId ของโพสต์ และ author.id ของพอร์ต
+
+เมธอดที่ account-service เรียก:
+register({ firstName, lastName, username, email, password }) -> Profile
+login({ identifier, password }) -> Profile
+updateProfile({ state, assets?, security? }) -> { profile: Profile }
+logout() -> Promise
+requestPasswordReset({ email }) -> Promise
+validateResetToken({ token }) -> { valid: true }
+resetPassword({ token, password }) -> { confirmed: true }
+verifyEmail({ email }) -> { verified: true } เมื่อยืนยันเสร็จจริงแล้ว
+requestAccountDeletion({ reasons, otherReason }) -> { confirmed: true }
+
+state มี profile, preferences, interests, registered, onboardingComplete และข้อมูล UI
+ส่งเฉพาะ field ที่ API รองรับไป server ไม่ส่งทั้ง state เข้า database โดยตรง
+assets: { avatar: Blob|null, cover: Blob|null } โดย null หมายถึงลบรูป
+security: { currentPassword, newPassword } เป็นข้อมูลชั่วคราว ไม่ persist
+updateProfile ต้องตรวจและ commit โปรไฟล์/รูป/การเปลี่ยนรหัสผ่านให้สำเร็จก่อนตอบ
+Email verification ต้องยืนยันสิทธิ์ผ่าน server ไม่เชื่อสถานะ verified จาก client
+Reset token ต้องตรวจอายุและสิทธิ์บน server; ?demo=1 ไม่เปิดฟอร์มอีก
+รูปจาก server ใช้ avatarUrl; adapter ต้องรองรับการโหลด/แก้/ลบ cover และ avatar ด้วย
+
+Content adapter
+window.UniGoContentBackend = { posts: { getAll, save, remove }, portfolios: { getAll, save, remove } }
+getAll() -> array ของข้อมูลที่อนุญาตให้ผู้ใช้เห็น
+save(record) -> Promise หลัง server ยืนยันการบันทึก
+remove(id) -> Promise หลัง server ยืนยันการลบ
+ไม่มี adapter จะใช้ IndexedDB เดิม เมื่อมี adapter แล้ว error จะไม่ fallback เป็น local success
+เก็บ id ที่ Frontend สร้างไว้ให้ตรงกับ server หรือเพิ่มขั้น map id ใน adapter ก่อนนำเข้าระบบจริง
+Post: { id, authorId, name, role, text, tags: [], images: [URL หรือ data URL], createdAt, likes, comments, shares }
+Portfolio: { id, author: { id, displayName, username?, role }, universityId, facultyId, caption, cover: Blob, images: [Blob], createdAt }
+ตัวดูพอร์ตปัจจุบันรับ Blob: adapter ต้องแปลงรูปจาก API ให้เป็น Blob ก่อนส่งให้ UI
+อย่าใช้ name หรือ role จาก client เพื่อยืนยันสิทธิ์แก้/ลบ ต้องใช้ session บน server
+
+ส่วนที่ยังรอ Backend
+- สมัครบัญชีจริง, ตรวจรหัสผ่าน, session/cookie, ตรวจชื่อผู้ใช้ซ้ำ และสิทธิ์ทุกการกระทำ
+- โหลดโปรไฟล์ตาม session จริงเมื่อเปิดเว็บใหม่/หมดอายุ ไม่ใช้ cache เป็นการยืนยันตัวตน
+- Upload รูปขึ้น server และ sync ข้อมูลข้ามเครื่อง
+- Likes, comments, shares, following, bookmarks ยังมีสถานะ local/ในหน่วยความจำ
+  ต้องต่อ API และยอดจาก server เพิ่ม ไม่ใช่จำนวนรวมของผู้ใช้จริง
+- Public users / suggestions / search people รับข้อมูลผ่าน window.UniGoPublicUsers
+  ต้องเติมข้อมูลสาธารณะจริงก่อนโหลด UI; ไม่ส่งข้อมูลส่วนตัวหรือโปรไฟล์ร่าง
+- Chat มี contract ใน assets/js/chat/chat-service.js ใช้ window.UniGoChatBackend
+  ยังไม่มี socket.io; ใช้ session บัญชีเดียวกับ Account และยืนยันข้อความหลัง server รับ
+- Exam ใช้ assets/js/exam-service.js ที่ /api/exams ตาม contract เดิม
+- รายงานปัญหา/การแจ้งเตือน/การตั้งค่าความปลอดภัยต้องมี endpoint และบังคับใช้ฝั่ง server
+- Email, reset password และ delete account แสดงสถานะรอเชื่อมเมื่อยังไม่มี adapter
+
+การตรวจ
+node --test tests/frontend-account.test.cjs
+ทดสอบข้อมูลข้ามขั้น, รูป Blob, การไม่เก็บ secret, error/rollback, bookmarks และ script dependencies
+ตรวจ JavaScript syntax ทุกไฟล์และ HTML script references / IDs
+ไม่ได้เปิดหรือควบคุมเบราว์เซอร์ ตามความต้องการของผู้ใช้
+
+วิธีทดลอง
+1. เปิดผ่าน dev server origin เดียวกันทุกหน้า (หลีกเลี่ยงการเปิด HTML คนละ origin)
+2. Register -> Onboarding: เลือกรูป/โรล -> ยืนยัน
+3. เปิด Feed / Portfolio / Profile: ชื่อและรูปต้องมาจากบัญชีเดียวกัน
+4. สร้างโพสต์/พอร์ต แล้วเปิด Profile เพื่อดูผลงานและรายการบันทึก
+5. Logout แล้ว Login ด้วย username/email ที่สมัครในเบราว์เซอร์นี้
+การทดลองนี้ไม่ใช่ระบบ authentication ที่ใช้จริง

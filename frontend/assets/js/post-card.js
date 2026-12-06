@@ -12,20 +12,12 @@ function createPost(post) {
   const currentUser = window.UniGoPortfolio.currentUser;
   const isOwnPost = window.UniGoPortfolio.isOwnPost(post);
   author.textContent = isOwnPost ? currentUser.displayName : post.name;
-  // ชื่อและโรลอยู่ด้วยกัน โดยสีอ้างอิงจากโรลของเจ้าของโพสต์
-  const authorRole = isOwnPost ? currentUser.role : post.role;
   window.UniGoPublicProfiles.renderAvatar(article.querySelector('.avatar'), {
     ...(isOwnPost ? currentUser : post),
     userId: isOwnPost ? currentUser.id : post.authorId,
     displayName: isOwnPost ? currentUser.displayName : post.name,
   });
-  if (authorRole) {
-    const role = document.createElement('span');
-    role.className = 'post-role';
-    role.dataset.role = authorRole;
-    role.textContent = authorRole;
-    author.append(' · ', role);
-  }
+  // Post APIs intentionally expose public profile fields only, not authorization roles.
   article.querySelector('.post-time').textContent = post.time;
   if (window.UniGoPortfolio.isOwnPost(post)) {
     const menu = article.querySelector('.post-more-menu');
@@ -50,11 +42,15 @@ function createPost(post) {
   }
   article.querySelector('.like-count').textContent = post.likes;
   article.querySelector('.comment-count').textContent = post.comments;
-  article.querySelector('.share-count').textContent = post.shares || 0;
+  article.querySelector('.share-count').hidden = true;
   article.dataset.likes = post.likes;
   article.dataset.comments = post.comments;
-  article.dataset.shares = post.shares || 0;
   article.dataset.shareText = post.text;
+  if (typeof post.isLikedByMe === 'boolean') {
+    const likeButton = article.querySelector('.like-button');
+    likeButton.setAttribute('aria-pressed', String(post.isLikedByMe));
+    likeButton.querySelector('img').src = post.isLikedByMe ? 'assets/icons/heart-active.svg' : 'assets/icons/heart.svg';
+  }
   const images = post.images || (post.image ? [post.image] : []);
   if (images.length) {
     article.classList.add('post-with-images');

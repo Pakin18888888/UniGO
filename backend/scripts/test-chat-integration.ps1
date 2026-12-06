@@ -585,7 +585,7 @@ const mysql=require('mysql2/promise');
 } finally {
     if ($databaseVerified -and $locationPushed) {
         foreach ($fixture in $fixtures) {
-            if ($fixture.session) { try { $null=Invoke-Api -Path '/api/v1/auth/logout' -Method 'POST' -Session $fixture.session } catch {} }
+            if ($fixture.session) { try { $null=Invoke-Api -Path '/api/v1/auth/logout' -Method 'POST' -Session $fixture.session -Headers @{ 'X-UniGO-CSRF'='1' } } catch {} }
         }
         $cleanup=@'
 const mysql=require('mysql2/promise');

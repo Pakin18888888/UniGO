@@ -17,6 +17,7 @@
   viewer.append(area);
   let current = null;
   let deleting = false;
+  let restoring = false;
 
   function closeMenu() {
     menu.hidden = true;
@@ -28,14 +29,15 @@
     button.textContent = text;
     button.addEventListener('click', callback);
     menu.append(button);
+    return button;
   }
-  action('แก้ไขพอร์ต', () => {
+  const editAction = action('แก้ไขพอร์ต', () => {
     if (!window.UniGoPortfolio.isOwnPortfolio(current) || deleting) return;
     closeMenu();
     if (window.UniGoPortfolio.upload) window.UniGoPortfolio.upload.edit(current);
     else location.href = `Portfolio.html?edit=${encodeURIComponent(current.id)}`;
   });
-  action('ลบพอร์ต', async () => {
+  const deleteAction = action('ลบพอร์ต', async () => {
     if (!window.UniGoPortfolio.isOwnPortfolio(current) || deleting) return;
     if (!window.confirm('ต้องการลบพอร์ตนี้พร้อมรูปภาพหรือไม่?')) return;
     const portfolio = current;
@@ -53,9 +55,54 @@
       closeMenu();
     }
   });
+  const restoreAction = action('กู้คืนพอร์ต', async () => {
+    if (!window.UniGoPortfolio.isOwnPortfolio(current) || !current?.deletedAt || restoring) return;
+    restoring = true;
+    restoreAction.disabled = true;
+    try {
+      await window.UniGoPortfolio.storage.restore();
+      document.dispatchEvent(new Event('portfolio:changed'));
+      window.UniGoPortfolio.viewer.close();
+    } catch (error) {
+      window.alert(error.message || 'กู้คืนพอร์ตไม่ได้ กรุณาลองอีกครั้ง');
+    } finally {
+      restoring = false;
+      restoreAction.disabled = false;
+    }
+  });
+  const deletedItems = document.createElement('div');
+  deletedItems.className = 'portfolio-manage-deleted-items';
+  menu.append(deletedItems);
   document.addEventListener('portfolio:viewer-opened', (event) => {
     current = event.detail;
     area.hidden = !window.UniGoPortfolio.isOwnPortfolio(current);
+    editAction.hidden = Boolean(current?.deletedAt);
+    deleteAction.hidden = Boolean(current?.deletedAt);
+    restoreAction.hidden = !current?.deletedAt;
+    deletedItems.replaceChildren();
+    if (!current?.deletedAt) {
+      (current?.deletedItems || []).forEach((item) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `กู้คืนรูป: ${item.title || 'ผลงาน'}`;
+        button.addEventListener('click', async () => {
+          if (restoring || !window.UniGoPortfolio.isOwnPortfolio(current)) return;
+          restoring = true;
+          button.disabled = true;
+          try {
+            await window.UniGoPortfolio.storage.restoreItem(item.id);
+            document.dispatchEvent(new Event('portfolio:changed'));
+            window.UniGoPortfolio.viewer.close();
+          } catch (error) {
+            window.alert(error.message || 'กู้คืนรูปไม่ได้ กรุณาลองอีกครั้ง');
+          } finally {
+            restoring = false;
+            button.disabled = false;
+          }
+        });
+        deletedItems.append(button);
+      });
+    }
     closeMenu();
   });
   document.addEventListener('portfolio:viewer-closed', () => { current = null; closeMenu(); });

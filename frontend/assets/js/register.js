@@ -128,21 +128,29 @@ async function handleRegisterSubmit(event) {
 
   const button = registerForm.querySelector('[type="submit"]');
   if (button.disabled) return;
+  const restingLabel = button.textContent;
   button.disabled = true;
+  button.textContent = 'กำลังสมัครสมาชิก…';
   try {
     await window.UniGoAccount.register({
       firstName: givenNameInput.value.trim(), lastName: familyNameInput.value.trim(),
       nickname: nicknameInput.value.trim(),
       username: usernameInput.value.trim(), email: emailInput.value.trim(),
       password: passwordInput.value,
+      confirmPassword: confirmationInput.value,
+      acceptTerms: consentInput.checked,
     });
-    window.location.assign(window.UniGoRoutes.onboarding);
+    const loginUrl = new URL(window.UniGoRoutes.login, window.location.href);
+    loginUrl.searchParams.set('registered', '1');
+    loginUrl.searchParams.set('next', '/frontend/onboarding.html');
+    window.location.assign(`${loginUrl.pathname}${loginUrl.search}`);
   } catch (error) {
     setFieldError(emailInput, error.message || 'บันทึกข้อมูลไม่ได้ กรุณาลองใหม่');
   } finally {
     passwordInput.value = '';
     confirmationInput.value = '';
     button.disabled = false;
+    button.textContent = restingLabel;
   }
 }
 

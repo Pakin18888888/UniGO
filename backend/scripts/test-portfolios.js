@@ -13,6 +13,11 @@ const sharp = require('sharp');
 
 const { DB_NAME, DB_USER, connectionOptions } = require('./test-db-config');
 
+if (process.env.UNIGO_ISOLATED_TEST === '1'
+    && (DB_NAME !== 'unigo_integration_test' || process.env.APP_DB_NAME !== DB_NAME)) {
+    throw new Error('Isolated Portfolio tests require both database targets to be unigo_integration_test.');
+}
+
 const fixture = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 const testStorageDir = path.join(os.tmpdir(), `unigo-portfolio-${fixture}`);
 process.env.NODE_ENV = 'test';
@@ -216,6 +221,102 @@ test('Public portfolio rejects invalid and unavailable users', async () => {
     assert.equal((await request(`/api/v1/users/${users.inactive.id}/portfolio`)).status, 404);
     assert.equal((await request(`/api/v1/users/${users.inactive.id}/portfolio/items`)).status, 404);
 });
+test('Public portfolio directory returns only safe active public rows with a cover preview', async () => {
+    const r = await request('/api/v1/portfolios?limit=50');
+    assert.equal(r.status, 200);
+    const result = r.body.data;
+    assert(Array.isArray(result.portfolios));
+    const listed = result.portfolios.find(item => item.id === users.directoryPublic.portfolioId);
+    assert(listed, 'The public fixture portfolio should be discoverable.');
+    assertId('Directory portfolio ID', listed.id);
+    assertId('Directory user ID', listed.userId);
+    assert.equal(listed.visibility, 'public');
+    assert.equal(listed.coverUrl, users.directoryPublic.imageUrl);
+    assert.deepEqual(Object.keys(listed).sort(), ['createdAt', 'coverUrl', 'id', 'owner', 'summary', 'title', 'userId', 'visibility'].sort());
+    assert.deepEqual(Object.keys(listed.owner).sort(), ['avatarUrl', 'displayName', 'id', 'username'].sort());
+    assert(!Object.hasOwn(listed.owner, 'email'));
+    assert(!Object.hasOwn(listed.owner, 'role'));
+    assert(!Object.hasOwn(listed, 'imageKey'));
+    const ids = result.portfolios.map(item => item.id);
+    assert(!ids.includes(users.directoryPrivate.portfolioId), 'Private portfolio must not be listed.');
+    assert(!ids.includes(users.inactivePortfolio), 'Inactive owner portfolio must not be listed.');
+    const removedItem = await request(`/api/v1/portfolios/me/items/${users.directoryPublic.deletedItem}`, { method: 'DELETE', cookie: users.directoryPublic.cookie });
+    assert.equal(removedItem.status, 200);
+    assert.equal((await request(users.directoryPublic.deletedItemImageUrl)).status, 404);
+    const itemList = await request(`/api/v1/users/${users.directoryPublic.id}/portfolio/items`);
+    assert.equal(itemList.status, 200);
+    assert(itemList.body.data.items.some(item => item.id === users.directoryPublic.firstItem));
+    assert(!itemList.body.data.items.some(item => item.id === users.directoryPublic.deletedItem));
+    assert(itemList.body.data.items.every(item => !Object.hasOwn(item, 'imageKey') && !Object.hasOwn(item, 'deletedAt')));
+});
+test('Public portfolio directory validates bounded pagination and uses a stable cursor', async () => {
+    for (const query of ['limit=0', 'limit=51', 'limit=1.5', 'limit=1%20OR%201%3D1', 'cursor=invalid', 'limit=2&unknown=x']) {
+        assert.equal((await request(`/api/v1/portfolios?${query}`)).status, 400, `Query ${query} should be rejected.`);
+    }
+    const first = await request('/api/v1/portfolios?limit=1');
+    assert.equal(first.status, 200);
+    assert.equal(first.body.data.portfolios.length, 1);
+    assert.equal(typeof first.body.data.portfolios[0].id, 'string');
+    assert.equal(first.body.data.hasMore, true);
+    assert.equal(typeof first.body.data.nextCursor, 'string');
+    const second = await request(`/api/v1/portfolios?limit=1&cursor=${encodeURIComponent(first.body.data.nextCursor)}`);
+    assert.equal(second.status, 200);
+    assert.equal(second.body.data.portfolios.length, 1);
+    assert.notEqual(second.body.data.portfolios[0].id, first.body.data.portfolios[0].id);
+});
+test('Portfolio visibility changes refresh public detail, directory, item and image access', async () => {
+    const user = users.directoryPrivate;
+    assert.equal((await request(`/api/v1/users/${user.id}/portfolio`)).status, 404);
+    assert.equal((await request(`/api/v1/users/${user.id}/portfolio/items`)).status, 404);
+    assert.equal((await request(`/api/v1/users/${user.id}/portfolio`, { cookie: users.other.cookie })).status, 404);
+    assert.equal((await request(`/api/v1/users/${user.id}/portfolio/items`, { cookie: users.other.cookie })).status, 404);
+    assert.equal((await request(user.imageUrl)).status, 404);
+    assert.equal((await request(user.imageUrl, { cookie: users.other.cookie })).status, 404);
+    const ownerPrivateImage = await request(user.imageUrl, { cookie: user.cookie });
+    assert.equal(ownerPrivateImage.status, 200);
+    assert.equal(ownerPrivateImage.response.headers.get('cache-control'), 'private, no-store');
+
+    const publicResult = await request('/api/v1/portfolios/me', { method: 'PATCH', cookie: user.cookie, body: { visibility: 'public' } });
+    assert.equal(publicResult.status, 200);
+    assert.equal((await request(`/api/v1/users/${user.id}/portfolio`)).status, 200);
+    assert.equal((await request(`/api/v1/users/${user.id}/portfolio/items`)).status, 200);
+    const publicImage = await request(user.imageUrl);
+    assert.equal(publicImage.status, 200);
+    assert.equal(publicImage.response.headers.get('cache-control'), 'private, no-store');
+    assert.equal((await request(user.imageUrl, { cookie: users.other.cookie })).status, 200);
+    assert((await request('/api/v1/portfolios?limit=50')).body.data.portfolios.some(item => item.id === user.portfolioId));
+
+    const privateResult = await request('/api/v1/portfolios/me', { method: 'PATCH', cookie: user.cookie, body: { visibility: 'private' } });
+    assert.equal(privateResult.status, 200);
+    assert.equal((await request(`/api/v1/users/${user.id}/portfolio`)).status, 404);
+    assert.equal((await request(`/api/v1/users/${user.id}/portfolio/items`)).status, 404);
+    assert.equal((await request('/api/v1/portfolios?limit=50')).body.data.portfolios.some(item => item.id === user.portfolioId), false);
+    assert.equal((await request(user.imageUrl)).status, 404);
+    assert.equal((await request(user.imageUrl, { cookie: users.other.cookie })).status, 404);
+    assert.equal((await request(user.imageUrl, { cookie: user.cookie })).status, 200);
+});
+test('Deleted portfolios and inactive owners disappear from the public directory and image route', async () => {
+    const deleted = await request('/api/v1/portfolios/me', { method: 'DELETE', cookie: users.directoryDeleted.cookie });
+    assert.equal(deleted.status, 200);
+    const list = await request('/api/v1/portfolios?limit=50');
+    assert.equal(list.status, 200);
+    assert(!list.body.data.portfolios.some(item => item.id === users.directoryDeleted.portfolioId));
+    assert.equal((await request(`/api/v1/users/${users.directoryDeleted.id}/portfolio`)).status, 404);
+    assert.equal((await request(`/api/v1/users/${users.directoryDeleted.id}/portfolio/items`)).status, 404);
+    assert.equal((await request(users.directoryDeleted.imageUrl)).status, 404);
+
+    await pool.execute('UPDATE users SET is_active = 0 WHERE id = ?', [users.directoryPublic.id]);
+    try {
+        const inactive = await request('/api/v1/portfolios?limit=50');
+        assert.equal(inactive.status, 200);
+        assert(!inactive.body.data.portfolios.some(item => item.id === users.directoryPublic.portfolioId));
+        assert.equal((await request(`/api/v1/users/${users.directoryPublic.id}/portfolio`)).status, 404);
+        assert.equal((await request(`/api/v1/users/${users.directoryPublic.id}/portfolio/items`)).status, 404);
+        assert.equal((await request(users.directoryPublic.imageUrl)).status, 404);
+    } finally {
+        await pool.execute('UPDATE users SET is_active = 1 WHERE id = ?', [users.directoryPublic.id]);
+    }
+});
 test('Update validates fields and unknown protected keys', async () => {
     assert.equal((await request('/api/v1/portfolios/me', { method: 'PATCH', cookie: users.owner.cookie, body: {} })).status, 400);
     assert.equal((await request('/api/v1/portfolios/me', { method: 'PATCH', cookie: users.owner.cookie, body: { userId: users.other.id } })).status, 400);
@@ -377,6 +478,24 @@ test('Unauthenticated mutations and inactive/session-revoked users are rejected'
 test('Foreign key prevents deleting a user with a portfolio', async () => {
     await assert.rejects(pool.execute('DELETE FROM users WHERE id = ?', [users.owner.id]), error => error.code === 'ER_ROW_IS_REFERENCED_2');
 });
+test('Isolated item rate limit still returns HTTP 429 after 30 requests', async () => {
+    const statuses = [];
+    for (let index = 0; index < 31; index++) {
+        const result = await request('/api/v1/portfolios/me/items', {
+            method: 'POST',
+            cookie: users.rateLimit.cookie,
+            body: {}
+        });
+        statuses.push(result.status);
+    }
+    assert.deepEqual(statuses.slice(0, 30), Array(30).fill(422));
+    assert.equal(statuses[30], 429);
+    const [rows] = await pool.execute(
+        'SELECT COUNT(*) AS itemCount FROM portfolio_items WHERE portfolio_id IN (SELECT id FROM portfolios WHERE user_id = ?)',
+        [users.rateLimit.id]
+    );
+    assert.equal(Number(rows[0].itemCount), 0);
+});
 test('Database consistency and cleanup cover only fixtures from this run', async () => {
     const [rows] = await pool.execute(
         `SELECT (SELECT COUNT(*) FROM users WHERE id IN (${userIds.map(() => '?').join(',')})) AS users,
@@ -391,9 +510,10 @@ test('Database consistency and cleanup cover only fixtures from this run', async
 });
 
 async function setup() {
-    const [identity] = await pool.query('SELECT DATABASE() AS db, CURRENT_USER() AS account');
+    const [identity] = await pool.query('SELECT DATABASE() AS db, CURRENT_USER() AS account, VERSION() AS version');
     assert.equal(identity[0].db, DB_NAME, 'Refusing to run outside the test database.');
     assert.equal(identity[0].account, `${DB_USER}@${connectionOptions.host}`);
+    assert.match(String(identity[0].version), /^10\.11\.16-MariaDB/i, 'Portfolio tests require the verified MariaDB 10.11.16 runtime.');
     users.owner = await addUser('owner');
     users.other = await addUser('other');
     users.inactive = await addUser('inactive', 0);
@@ -403,6 +523,10 @@ async function setup() {
     );
     users.noPortfolio = await addUser('none');
     users.racer = await addUser('racer');
+    users.directoryPublic = await addUser('directory-public');
+    users.directoryPrivate = await addUser('directory-private');
+    users.directoryDeleted = await addUser('directory-deleted');
+    users.rateLimit = await addUser('rate-limit-probe');
     server = app.listen(0, '127.0.0.1');
     await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
     baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -412,7 +536,46 @@ async function setup() {
     users.inactive.cookie = await createSession(users.inactive);
     users.noPortfolio.cookie = await createSession(users.noPortfolio);
     users.racer.cookie = await createSession(users.racer);
+    users.directoryPublic.cookie = await createSession(users.directoryPublic);
+    users.directoryPrivate.cookie = await createSession(users.directoryPrivate);
+    users.directoryDeleted.cookie = await createSession(users.directoryDeleted);
+    users.rateLimit.cookie = await createSession(users.rateLimit);
     pngBuffer = await sharp({ create: { width: 2, height: 2, channels: 4, background: { r: 25, g: 120, b: 210, alpha: 1 } } }).png().toBuffer();
+
+    for (const [user, title, visibility] of [
+        [users.directoryPublic, `Public directory ${fixture}`, 'public'],
+        [users.directoryPrivate, `Private directory ${fixture}`, 'private'],
+        [users.directoryDeleted, `Deleted directory ${fixture}`, 'public']
+    ]) {
+        const portfolio = await addPortfolio(user, { title, visibility });
+        assert.equal(portfolio.status, 201, `Unable to create ${visibility} directory fixture.`);
+    }
+    const directoryFirstItem = await addItem(users.directoryPublic, `Directory cover ${fixture}`);
+    const directoryDeletedItem = await addItem(users.directoryPublic, `Directory deleted item ${fixture}`);
+    assert.equal(directoryFirstItem.status, 201);
+    assert.equal(directoryDeletedItem.status, 201);
+    users.directoryPublic.firstItem = directoryFirstItem.body.data.item.id;
+    users.directoryPublic.deletedItem = directoryDeletedItem.body.data.item.id;
+    const directoryPublicImage = await imageRequest(users.directoryPublic.firstItem, users.directoryPublic.cookie);
+    assert.equal(directoryPublicImage.status, 200);
+    users.directoryPublic.imageUrl = directoryPublicImage.body.data.imageUrl;
+    const directoryDeletedItemImage = await imageRequest(users.directoryPublic.deletedItem, users.directoryPublic.cookie);
+    assert.equal(directoryDeletedItemImage.status, 200);
+    users.directoryPublic.deletedItemImageUrl = directoryDeletedItemImage.body.data.imageUrl;
+    const privateItem = await addItem(users.directoryPrivate, `Private directory item ${fixture}`);
+    assert.equal(privateItem.status, 201);
+    users.directoryPrivate.itemId = privateItem.body.data.item.id;
+    const directoryPrivateImage = await imageRequest(users.directoryPrivate.itemId, users.directoryPrivate.cookie);
+    assert.equal(directoryPrivateImage.status, 200);
+    users.directoryPrivate.imageUrl = directoryPrivateImage.body.data.imageUrl;
+    assert.match(users.directoryPublic.imageUrl, /^\/uploads\/portfolio\/[0-9a-f-]+\.webp$/i);
+    assert.match(users.directoryPrivate.imageUrl, /^\/uploads\/portfolio\/[0-9a-f-]+\.webp$/i);
+
+    const deletedPortfolioItem = await addItem(users.directoryDeleted, `Deleted directory image ${fixture}`);
+    assert.equal(deletedPortfolioItem.status, 201);
+    const deletedPortfolioImage = await imageRequest(deletedPortfolioItem.body.data.item.id, users.directoryDeleted.cookie);
+    assert.equal(deletedPortfolioImage.status, 200);
+    users.directoryDeleted.imageUrl = deletedPortfolioImage.body.data.imageUrl;
 }
 
 async function main() {

@@ -44,10 +44,24 @@
   });
 
   // มีรูปใช้ตัวดูภาพพร้อมโพสต์ ไม่มีรูปแสดงการ์ดโพสต์เต็มในหน้าต่าง
-  function openDetail(event) {
+  async function openDetail(event) {
     if (currentPost) return;
-    const post = event.target.closest('.post');
+    let post = event.target.closest('.post');
     if (!post) return;
+    const requestedId = post.dataset.id;
+    try {
+      const confirmed = await window.UniGoSocialApi.getPost(requestedId);
+      const freshCard = createPost(confirmed);
+      post.replaceWith(freshCard);
+      post = freshCard;
+    } catch (error) {
+      const status = document.createElement('p');
+      status.className = 'feed-action-status';
+      status.setAttribute('role', 'status');
+      status.textContent = error.message || 'โหลดรายละเอียดโพสต์ไม่ได้';
+      post.append(status);
+      return;
+    }
     returnFocus = event.detail.opener || event.target;
     const images = event.detail.images || [];
     let index = event.detail.index || 0;

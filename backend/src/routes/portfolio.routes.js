@@ -8,6 +8,11 @@ const { uploadPortfolioImage } = require('../middleware/portfolio-upload');
 const controller = require('../controllers/portfolio.controller');
 
 const router = express.Router();
+const isolatedPortfolioTestMode = process.env.UNIGO_ISOLATED_TEST === '1';
+if (isolatedPortfolioTestMode && process.env.APP_DB_NAME !== 'unigo_integration_test') {
+    throw new Error('Isolated Portfolio rate-limit mode requires APP_DB_NAME=unigo_integration_test.');
+}
+
 const portfolioWriteLimiter = rateLimit({
     windowMs: 5 * 60 * 1000,
     limit: 30,
@@ -15,13 +20,21 @@ const portfolioWriteLimiter = rateLimit({
     legacyHeaders: false,
     message: { success: false, message: 'Too many portfolio requests.' }
 });
-const portfolioItemWriteLimiter = rateLimit({
+const portfolioItemWriteLimiterOptions = {
     windowMs: 5 * 60 * 1000,
     limit: 30,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { success: false, message: 'Too many portfolio item requests.' }
-});
+};
+if (isolatedPortfolioTestMode) {
+    portfolioItemWriteLimiterOptions.keyGenerator = req => {
+        const userId = typeof req.authUser?.id === 'string' ? req.authUser.id : 'unauthenticated';
+        const routePath = req.route?.path || req.path;
+        return `portfolio-test:${userId}:${req.method}:${req.baseUrl}${routePath}`;
+    };
+}
+const portfolioItemWriteLimiter = rateLimit(portfolioItemWriteLimiterOptions);
 const portfolioImageWriteLimiter = rateLimit({
     windowMs: 5 * 60 * 1000,
     limit: 30,
@@ -33,6 +46,7 @@ const mainWrite = [requireAuth, requirePostCsrf, portfolioWriteLimiter];
 const itemWrite = [requireAuth, requirePostCsrf, portfolioItemWriteLimiter];
 const imageWrite = [requireAuth, requirePostCsrf, portfolioImageWriteLimiter];
 
+router.get('/', controller.listPublic);
 router.get('/me', requireAuth, controller.getMine);
 router.post('/', ...mainWrite, controller.create);
 router.patch('/me', ...mainWrite, controller.update);

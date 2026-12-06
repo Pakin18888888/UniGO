@@ -117,9 +117,6 @@ const MIN_AGE = 13;
 const MAX_AGE = 120;
 const MAX_UNIVERSITY_YEAR = 10;
 
-// Enable only after team approval and DB verification.
-const ALLOW_GENERAL = false;
-
 function validateOnboarding(body) {
     const fail = (status, message) => ({
         valid: false,
@@ -152,11 +149,7 @@ function validateOnboarding(body) {
 
     const { educationType, age } = body;
 
-    const allowedTypes = ['school', 'university'];
-
-    if (ALLOW_GENERAL) {
-        allowedTypes.push('general');
-    }
+    const allowedTypes = ['school', 'university', 'general'];
 
     if (!allowedTypes.includes(educationType)) {
         return fail(422, 'Invalid educationType.');
@@ -236,7 +229,6 @@ function validateOnboarding(body) {
 
     if (educationType === 'general') {
         const educationFields = [
-            'schoolName',
             'gradeLevel',
             'universityName',
             'universityYear'
@@ -247,6 +239,15 @@ function validateOnboarding(body) {
                 422,
                 'Education fields are not allowed for general users.'
             );
+        }
+
+        if (has('schoolName')) {
+            if (body.schoolName !== null && !validText(body.schoolName, 200)) {
+                return fail(422, 'Invalid schoolName.');
+            }
+            data.schoolName = typeof body.schoolName === 'string'
+                ? body.schoolName.trim()
+                : null;
         }
     }
 

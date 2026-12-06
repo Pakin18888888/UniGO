@@ -16,9 +16,9 @@ test('ลงทะเบียนต้องกรอกชื่อเล่�
   Object.entries(inputs).forEach(([id, value]) => { get('#register-' + id).value = value; });
   let submitted;
   let destination;
-  const context = vm.createContext({ document: { querySelector: get }, window: {
-    UniGoAccount: { register: async fields => { submitted = fields; } }, UniGoRoutes: { onboarding: 'onboarding.html' },
-    location: { assign: value => { destination = value; } },
+  const context = vm.createContext({ document: { querySelector: get }, URL, URLSearchParams, window: {
+    UniGoAccount: { register: async fields => { submitted = fields; } }, UniGoRoutes: { login: 'index.html' },
+    location: { href: 'http://localhost:3000/frontend/register.html', assign: value => { destination = value; } },
   } });
   vm.runInContext(fs.readFileSync(path.join(root, 'register.js'), 'utf8'), context);
   await context.handleRegisterSubmit({ preventDefault() {} });
@@ -27,7 +27,9 @@ test('ลงทะเบียนต้องกรอกชื่อเล่�
   get('#register-nickname').value = ' แจน ';
   await context.handleRegisterSubmit({ preventDefault() {} });
   assert.equal(submitted.nickname, 'แจน');
-  assert.equal(destination, 'onboarding.html');
+  assert.equal(submitted.confirmPassword, 'test-password');
+  assert.equal(submitted.acceptTerms, true);
+  assert.equal(destination, '/frontend/index.html?registered=1&next=%2Ffrontend%2Fonboarding.html');
 });
 
 test('หน้าสรุปแสดงปก รูป ชื่อเล่น โรล ชื่อผู้ใช้ และแนะนำตัว พร้อมข้อมูลเดิมด้านล่าง', () => {
@@ -39,9 +41,15 @@ test('หน้าสรุปแสดงปก รูป ชื่อเล่
   const profile = { nickname: 'แจน', username: 'jan', coverUrl: 'cover.png' };
   const context = vm.createContext({
     document: { createElement: element, querySelector: () => summary },
-    window: { UniGoProfileStore: { getState: () => ({ profile }), getDisplayName: profile => profile.nickname } },
+    window: { UniGoProfileStore: {
+      getState: () => ({ profile }),
+      getVerifiedCurrentProfile: () => profile,
+      isCurrentAccountVerified: userId => userId === '42',
+      getDisplayName: profile => profile.nickname,
+    } },
     onboardingState: { role: 'student', intro: { photoUrl: 'blob:chosen-photo' },
       education: { student: { level: 'มัธยมศึกษา', grade: 'ม.6', school: 'โรงเรียน' } } },
+    currentAccount: { user: { id: '42' }, profile },
     bioInput: { value: 'กำลังเตรียมพอร์ต' }, interestInputs: [{ checked: true, value: 'พอร์ตโฟลิโอ' }], saveActiveRoleValues() {},
   });
   const source = fs.readFileSync(path.join(root, 'onboarding.js'), 'utf8');
@@ -59,4 +67,13 @@ test('หน้าสรุปแสดงปก รูป ชื่อเล่
   assert.equal(summary.children.length, 3);
   assert.ok(descendants(summary.children[1]).some(e => e.textContent === 'ข้อมูลการศึกษา'));
   assert.ok(descendants(summary.children[2]).some(e => e.textContent === 'ความสนใจ'));
+});
+
+test('Onboarding uses API-compatible age/year inputs and a spaced circular summary avatar', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'frontend/onboarding.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/css/peak-pages.css'), 'utf8');
+  assert.match(html, /id="onboarding-age" type="number" min="13" max="120"/);
+  assert.match(html, /id="university-year" type="number" min="1" max="10"/);
+  assert.match(css, /\.onboarding-summary-profile \.profile-avatar[\s\S]*?width: 88px;[\s\S]*?height: 88px;[\s\S]*?border-radius: 50%/);
+  assert.match(css, /\.onboarding-summary-profile \.profile-avatar \.user-avatar-image[\s\S]*?object-fit: cover/);
 });

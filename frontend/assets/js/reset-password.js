@@ -84,8 +84,11 @@ async function handleResetSubmit(event) {
   const status = document.querySelector('#reset-form-status');
   status.textContent = '';
   try {
-    const result = await window.UniGoAccount.request('resetPassword', { token: resetToken, password: resetPassword.value });
-    if (result?.confirmed !== true) throw new Error('ระบบยังไม่ยืนยันการเปลี่ยนรหัสผ่าน');
+    await window.UniGoAccount.request('resetPassword', {
+      token: resetToken,
+      newPassword: resetPassword.value,
+      confirmPassword: resetConfirmation.value,
+    });
   } catch (error) {
     status.textContent = error.message;
     button.disabled = false;
@@ -107,28 +110,18 @@ async function handleResetSubmit(event) {
   document.querySelector('#reset-success-title').focus();
 }
 
-// ให้ Backend ตรวจลิงก์ก่อนเปิดฟอร์มตั้งรหัสผ่าน
-async function initializeResetPage() {
+// แสดงฟอร์มเฉพาะเมื่อมี token; Backend ตรวจความถูกต้องและอายุเมื่อ submit
+function initializeResetPage() {
   resetFormState.hidden = true;
   resetLinkState.hidden = false;
   const invalid = document.querySelector('#reset-link-invalid');
-  const checking = document.querySelector('#reset-link-checking');
-  invalid.hidden = false;
-  if (!resetToken) return;
-  checking.hidden = false;
-  invalid.hidden = true;
-  try {
-    const result = await window.UniGoAccount.request('validateResetToken', { token: resetToken });
-    if (result?.valid !== true) throw new Error('ลิงก์ตั้งรหัสผ่านไม่ถูกต้องหรือหมดอายุ');
+  if (typeof resetToken === 'string' && /^[a-f0-9]{64}$/i.test(resetToken)) {
     resetLinkState.hidden = true;
     resetFormState.hidden = false;
-    document.querySelector('#reset-demo-notice').hidden = true;
-  } catch (error) {
-    invalid.textContent = error.message;
-    invalid.hidden = false;
-  } finally {
-    checking.hidden = true;
+    return;
   }
+  invalid.textContent = 'ลิงก์ตั้งรหัสผ่านไม่ถูกต้องหรือไม่มี token';
+  invalid.hidden = false;
 }
 
 resetInputs.forEach((input) => input.addEventListener('input', handleResetInput));

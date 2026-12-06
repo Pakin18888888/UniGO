@@ -15,9 +15,8 @@
         await navigator.clipboard.writeText(`${text}\n${url}`);
         button.title = 'คัดลอกข้อความโพสต์แล้ว';
       }
-      post.dataset.shares = Number(post.dataset.shares) + 1;
-      button.querySelector('.share-count').textContent = post.dataset.shares;
       button.querySelector('img').src = 'assets/icons/share-active.svg';
+      button.title = 'แชร์หรือคัดลอกโพสต์แล้ว (ไม่มีตัวนับยอดแชร์ใน API)';
     } catch (error) {
       if (error.name !== 'AbortError') button.title = 'แชร์ไม่สำเร็จ ลองอีกครั้ง';
     }

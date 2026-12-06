@@ -37,10 +37,12 @@
 
   // เก็บข้อมูลที่บันทึก เพื่อเชื่อมกับรายการบันทึกในหน้าโปรไฟล์เมื่อรวมงาน
   async function save(item) {
+    const ownerId = window.UniGoProfileStore.currentUserId;
+    if (!ownerId) throw new Error('กรุณายืนยันบัญชีก่อนบันทึกรายการ');
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction("items", "readwrite");
-      transaction.objectStore("items").put({ ...item, userId: window.UniGoProfileStore.currentUserId, key: `${window.UniGoProfileStore.currentUserId}:${item.type}:${item.id}`, savedAt: Date.now() });
+      transaction.objectStore("items").put({ ...item, userId: ownerId, key: `${ownerId}:${item.type}:${item.id}`, savedAt: Date.now() });
       transaction.oncomplete = () => {
         try {
           if (!window.UniGoProfileStore.hasSavedItem(item.type, item.id)) window.UniGoProfileStore.toggleSavedItem(item.type, item.id);
@@ -53,10 +55,12 @@
 
   // ยกเลิกการบันทึกรายการตามประเภทและ id
   async function remove(type, id) {
+    const ownerId = window.UniGoProfileStore.currentUserId;
+    if (!ownerId) throw new Error('กรุณายืนยันบัญชีก่อนแก้ไขรายการที่บันทึก');
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction("items", "readwrite");
-      transaction.objectStore("items").delete(`${window.UniGoProfileStore.currentUserId}:${type}:${id}`);
+      transaction.objectStore("items").delete(`${ownerId}:${type}:${id}`);
       transaction.oncomplete = () => {
         try { window.UniGoProfileStore.removeSavedItem(type, id); resolve(); }
         catch (error) { reject(error); }

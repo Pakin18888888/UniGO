@@ -105,27 +105,7 @@
   // ส่งเหตุผลขอลบบัญชีและรอการยืนยันจาก Backend
   async function handleDeleteSubmit(event) {
     event.preventDefault();
-    const validation = validateDeleteRequest();
-    if (validation.missingReason) { reasonInputs[0].focus(); return; }
-    if (validation.missingConsent) { deleteConsent.focus(); return; }
-    const button = document.querySelector('#confirm-delete');
-    if (button.disabled) return;
-    button.disabled = true;
-    try {
-      const response = await window.UniGoAccount.request('requestAccountDeletion', {
-        reasons: validation.selected.map((input) => input.value),
-        otherReason: otherReasonInput.checked ? otherReasonDetail.value.trim() : '',
-      });
-      if (response?.confirmed !== true) throw new Error('ระบบยังไม่ยืนยันคำขอลบบัญชี');
-      await window.UniGoAccount.logout();
-      deleteDialog.close();
-      window.UniGoProfileSettings.discardAndClose();
-      window.location.assign('index.html');
-    } catch (error) {
-      document.querySelector('#delete-form-status').textContent = error.message || 'ส่งคำขอไม่สำเร็จ กรุณาลองใหม่';
-    } finally {
-      button.disabled = false;
-    }
+    document.querySelector('#delete-form-status').textContent = 'การขอลบบัญชียังไม่มี Backend API รองรับ';
   }
 
   // Escape ปิดเฉพาะกล่องยืนยันบนสุดและเก็บ draft Settings ไว้

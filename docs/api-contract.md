@@ -118,21 +118,12 @@ Login credential failures must use a generic message.
 ```json
 {
   "success": true,
-  "message": "Registration successful.",
+  "message": "สมัครสมาชิกสำเร็จ",
   "data": {
     "user": {
       "id": "1",
       "username": "student01",
-      "email": "student@example.com",
-      "role": "user",
-      "isActive": true
-    },
-    "profile": {
-      "userId": "1",
-      "firstName": "Example",
-      "lastName": "Student",
-      "educationType": null,
-      "onboardingCompletedAt": null
+      "email": "student@example.com"
     }
   }
 }
@@ -142,15 +133,12 @@ Login credential failures must use a generic message.
 
 - 400: Invalid request
 - 409: Username or email already exists
-- 422: Validation failed
-- 429: Too many requests
 - 500: Internal server error
 
 #### Notes
 
 - Registration does not automatically grant admin access.
-- Whether registration automatically logs in the user
-  must be finalized before implementation.
+- Registration does not create an authenticated session.
 - Successful registration leads to onboarding.
 
 ---
@@ -230,14 +218,14 @@ Login credential failures must use a generic message.
 
 - No JSON body required.
 - Browser sends the session cookie.
+- Send `X-UniGO-CSRF: 1` from the same allowed origin.
 
 #### Success Response: 200 OK
 
 ```json
 {
   "success": true,
-  "message": "Logout successful.",
-  "data": null
+  "message": "ออกจากระบบสำเร็จ"
 }
 ```
 
@@ -245,12 +233,15 @@ Login credential failures must use a generic message.
 
 - Destroy the server-side session.
 - Clear the matching session cookie.
-- Protect the endpoint against CSRF.
-- Repeated logout behavior must be consistent.
+- Require an authenticated session before CSRF validation.
+- Require `X-UniGO-CSRF: 1` and reject a disallowed `Origin` with 403.
+- The `/api/auth/logout` legacy alias uses the same middleware.
+- A repeated logout using the destroyed session returns 401.
 
 #### Errors
 
 - 401: Unauthenticated
+- 403: Missing/invalid CSRF proof or disallowed Origin
 - 500: Internal server error
 
 ---
@@ -637,18 +628,36 @@ The 64 Kin-owned `/api/v1` endpoints above are implemented. Endpoint-specific re
 }
 ```
 
+#### General User Request
+
+```json
+{
+  "educationType": "general",
+  "age": 30,
+  "schoolName": "Example College"
+}
+```
+
 #### Validation Rules
 - educationType is required.
-- Allowed values: school, university.
-- age is required and must be in an agreed range.
+- Allowed values: school, university, general.
+- age is required and must be an integer from 13 through 120.
 - For school:
   - schoolName is required.
   - gradeLevel is required.
   - University fields must not be submitted.
 - For university:
   - universityName is required.
-  - universityYear is required.
-  - School fields must not be submitted.
+  - universityYear is an integer from 1 through 10.
+- For general users:
+  - age is required.
+  - schoolName is optional and represents the most recent educational institution.
+  - gradeLevel, universityName and universityYear must not be submitted.
+- General users are an educationType, not an authorization role. The server continues to derive authorization role from the authenticated account.
+- The current schema has no separate fields for education level, highest education or interests. Those UI values are not persisted.
+- General-user status is saved through PATCH /api/v1/profiles/me as statusText; it is not part of the onboarding request.
+- For university users, schoolName and gradeLevel must not be submitted.
+- For school students, universityName and universityYear must not be submitted.
 - Validate all values on the server.
 - Clear fields belonging to the previous
   education type when switching types.
@@ -3268,6 +3277,21 @@ Jan should:
 - Send authenticated cookies for private APIs.
 - Include CSRF protection for write operations.
 - Never use hidden UI controls as security.
+
+### 16.9.1 Public Portfolio Directory
+
+- Method: GET
+- Path: `/api/v1/portfolios`
+- Authentication: Not required; public directory access.
+- Query parameters:
+  - `limit`: optional integer from 1 to 50; default 20.
+  - `cursor`: optional opaque base64url cursor returned by the previous page.
+- Search behavior: Returns only portfolios with `visibility = public`, no portfolio soft-delete timestamp, and an active owner account.
+- Ordering: Stable descending order by `createdAt`, then portfolio ID.
+- Pagination: Cursor based; response contains `data.portfolios`, `data.nextCursor` (string or null), and `data.hasMore`.
+- Public portfolio fields: `id`, `userId`, `title`, `summary`, `visibility`, `createdAt`, `owner` (`id`, `username`, `displayName`, `avatarUrl`), and `coverUrl` (string or null). IDs are decimal strings. Private account fields and item storage keys are never returned.
+- Cover behavior: Uses the first non-deleted portfolio item with an image, ordered by item sort order and ID. The image endpoint checks current account and portfolio visibility on every request.
+- Responses: 200 on success; 400 for invalid or unknown query parameters; 500 for an internal error.
 
 ### 16.10 Pending Decisions
 

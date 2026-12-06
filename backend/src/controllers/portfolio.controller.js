@@ -6,12 +6,14 @@ const {
     validateMainPortfolio,
     validateIncludeDeleted,
     validatePortfolioItem,
-    validateOrder
+    validateOrder,
+    validatePublicPortfolioQuery
 } = require('../validators/portfolio.validator');
 
 const messages = {
     myPortfolio: 'Portfolio retrieved successfully.',
     publicPortfolio: 'Public portfolio retrieved successfully.',
+    publicPortfolios: 'Public portfolios retrieved successfully.',
     createdPortfolio: 'Portfolio created successfully.',
     updatedPortfolio: 'Portfolio updated successfully.',
     deletedPortfolio: 'Portfolio deleted successfully.',
@@ -58,6 +60,16 @@ async function call(req, res, { label, message, operation, dataKey, status = 200
 
 function getMine(req, res) {
     return call(req, res, { label: 'Get my portfolio failed:', message: messages.myPortfolio, dataKey: 'portfolio', notFound: true, operation: () => service.getMyPortfolio(req.authUser.id) });
+}
+
+function listPublic(req, res) {
+    const validation = validatePublicPortfolioQuery(req.query);
+    if (!validation.valid) return res.status(validation.status).json({ success: false, message: validation.message });
+    return call(req, res, {
+        label: 'List public portfolios failed:',
+        message: messages.publicPortfolios,
+        operation: () => service.getPublicPortfolios(validation.data)
+    });
 }
 
 async function getPublic(req, res) {
@@ -140,6 +152,7 @@ async function serveImage(req, res) {
         const filePath = await service.getPortfolioImagePath(req.params.filename, req.authUser?.id ?? null);
         if (!filePath) return res.status(404).end();
         res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'private, no-store');
         res.type('image/webp');
         return res.sendFile(filePath);
     } catch (error) {
@@ -148,4 +161,4 @@ async function serveImage(req, res) {
     }
 }
 
-module.exports = { validateItemId, getMine, getPublic, create, update, remove, restore, getMyItems, getPublicItems, createItem, updateItem, removeItem, restoreItem, reorderItems, replaceImage, removeImage, serveImage };
+module.exports = { validateItemId, getMine, listPublic, getPublic, create, update, remove, restore, getMyItems, getPublicItems, createItem, updateItem, removeItem, restoreItem, reorderItems, replaceImage, removeImage, serveImage };

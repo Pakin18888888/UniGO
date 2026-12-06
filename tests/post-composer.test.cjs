@@ -15,17 +15,21 @@ test('หน้าต่างโพสต์ปิดด้วยกากบ�
       addEventListener(name, handler) { (listeners[name] ||= []).push(handler); },
       async fire(name, data = {}) { for (const handler of listeners[name] || []) await handler({ target: node, ...data }); },
       focus() {}, setAttribute() {}, querySelector: get, replaceChildren() {}, prepend() {},
+      append() {}, after() {},
     };
     nodes.set(selector, node);
     return node;
   }
   let fail = false;
-  const document = { querySelector: get, querySelectorAll: () => [], getElementById: () => null,
+  const document = { querySelector: get, querySelectorAll: () => [], getElementById: () => null, createElement: tag => get(`created:${tag}`),
     dispatchEvent() {}, addEventListener() {},
     documentElement: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } } };
-  const window = { UniGoPostStorage: { getAll: async () => [], save: async () => { if (fail) throw new Error('failed'); } },
+  const window = { addEventListener() {}, UniGoAccountReady: Promise.resolve({ user: { id: 'me' }, profile: {} }),
+    UniGoProfileStore: { getVerifiedCurrentUserId: () => 'me', isCurrentAccountVerified: id => id === 'me' },
+    UniGoPostStorage: { getAll: async () => [], save: async () => { if (fail) throw new Error('failed'); } },
     UniGoPortfolio: { currentUser: { id: 'me', displayName: 'แจน', role: 'นักเรียน' }, isOwnPost: () => true } };
-  const context = vm.createContext({ window, document, crypto: { randomUUID },
+  const context = vm.createContext({ window, document, crypto: { randomUUID }, URL, URLSearchParams,
+    location: { search: '', pathname: '/frontend/Social%20Community.html' },
     Event: class { constructor(type) { this.type = type; } }, createPost: () => ({}) });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/feed/posts.js'), 'utf8'), context);
   const overlay = get('#composer-overlay');

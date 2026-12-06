@@ -6,7 +6,7 @@ const onboardingState = {
     university: { level: "", year: "", school: "" },
     general: { education: "", status: "", school: "" },
   },
-  intro: { bio: "", interests: [], photoUrl: "", photoFile: null },
+  intro: { bio: "", interests: [], photoUrl: "", photoFile: null, photoRemoved: false },
 };
 
 const rolePanels = {
@@ -22,6 +22,7 @@ const educationForm = document.querySelector("#education-form");
 const introForm = document.querySelector("#intro-form");
 const confirmForm = document.querySelector("#confirm-form");
 const studentLevel = document.querySelector("#student-level");
+const ageInput = document.querySelector("#onboarding-age");
 const studentGrade = document.querySelector("#student-grade");
 const studentGradeOther = document.querySelector("#student-grade-other");
 const studentGradeSelectWrap = document.querySelector("#student-grade-select-wrap");
@@ -36,6 +37,7 @@ const interestInputs = [...document.querySelectorAll('input[name="interest"]')];
 const interestsError = document.querySelector("#interests-error");
 const objectUrls = new Set();
 let photoRequestNumber = 0;
+let currentAccount = null;
 
 const stepNames = { 1: "ข้อมูลการศึกษา", 2: "แนะนำตัวและความสนใจ", 3: "ตรวจสอบและยืนยัน" };
 const gradeOptions = {
@@ -164,12 +166,23 @@ function validateEducationStep() {
   } else {
     fields = [[document.querySelector("#general-status"), values.status, "กรุณาเลือกสถานะปัจจุบัน", "general-status-error"]];
   }
-  let firstInvalid = null;
+  const age = Number(ageInput.value);
+  const ageError = !Number.isInteger(age) || age < 13 || age > 120 ? "อายุต้องอยู่ระหว่าง 13 ถึง 120 ปี" : "";
+  setFieldError(ageInput, ageError, "onboarding-age-error");
+  let firstInvalid = ageError ? ageInput : null;
   fields.forEach(([input, value, message, errorId]) => {
     const error = value.trim().length === 0 ? message : "";
     setFieldError(input, error, errorId);
     if (error && !firstInvalid) firstInvalid = input;
   });
+  if (onboardingState.role === 'university') {
+    const year = Number(values.year);
+    const yearError = !Number.isInteger(year) || year < 1 || year > 10
+      ? 'กรุณากรอกชั้นปีเป็นตัวเลข 1 ถึง 10'
+      : '';
+    setFieldError(document.querySelector('#university-year'), yearError, 'university-year-error');
+    if (yearError && !firstInvalid) firstInvalid = document.querySelector('#university-year');
+  }
   return firstInvalid;
 }
 
@@ -183,14 +196,10 @@ function updateBioCounter() {
 function validateIntroStep() {
   onboardingState.intro.bio = bioInput.value;
   onboardingState.intro.interests = interestInputs.filter((input) => input.checked).map((input) => input.value);
-  const invalid = onboardingState.intro.interests.length === 0;
-  interestsError.textContent = invalid ? "กรุณาเลือกความสนใจอย่างน้อย 1 รายการ" : "";
-  interestsError.hidden = !invalid;
-  interestInputs.forEach((input) => {
-    if (invalid) input.setAttribute("aria-invalid", "true");
-    else input.removeAttribute("aria-invalid");
-  });
-  return invalid ? interestInputs[0] : null;
+  interestsError.textContent = "";
+  interestsError.hidden = true;
+  interestInputs.forEach((input) => input.removeAttribute("aria-invalid"));
+  return null;
 }
 
 // เปลี่ยนขั้น อัปเดต progress และนำ focus ไปยังหัวข้อใหม่
@@ -240,7 +249,17 @@ function updateSummary() {
   const container = document.querySelector("#onboarding-summary");
   container.replaceChildren();
   // ตัวอย่างการ์ดใช้ชื่อเล่นและชื่อผู้ใช้จากบัญชีที่สมัครจริง
-  const account = window.UniGoProfileStore.getState().profile;
+  const verifiedProfile = currentAccount?.profile;
+  const account = verifiedProfile && window.UniGoProfileStore.isCurrentAccountVerified(currentAccount.user.id)
+    ? verifiedProfile
+    : window.UniGoProfileStore.getVerifiedCurrentProfile();
+  if (!account) {
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'กำลังตรวจสอบบัญชีก่อนแสดงข้อมูล';
+    container.append(status);
+    return;
+  }
   const displayName = window.UniGoProfileStore.getDisplayName(account);
   const roleNames = { student: "นักเรียน", university: "นักศึกษา", general: "บุคคลทั่วไป" };
   const roleName = roleNames[onboardingState.role];
@@ -325,7 +344,7 @@ function updateSummary() {
   const interestHeading = document.createElement("h2");
   interestHeading.textContent = "ความสนใจ";
   interestSection.append(interestHeading);
-  appendSummaryRows(interestSection, [["หัวข้อที่สนใจ", onboardingState.intro.interests.join(", ")]]);
+  appendSummaryRows(interestSection, [["หัวข้อที่สนใจ", onboardingState.intro.interests.join(", ") || "ยังไม่เลือก (ความสนใจยังไม่บันทึกในระบบ)"]]);
   container.append(interestSection);
 }
 
@@ -399,6 +418,7 @@ function removeProfilePhoto() {
   const previousUrl = onboardingState.intro.photoUrl;
   onboardingState.intro.photoUrl = "";
   onboardingState.intro.photoFile = null;
+  onboardingState.intro.photoRemoved = true;
   profileImage.removeAttribute("src");
   profileImage.hidden = true;
   profileAvatar.hidden = false;
@@ -424,10 +444,9 @@ async function handleConfirmSubmit(event) {
   }
   const button = confirmForm.querySelector('[type="submit"]');
   if (button.disabled) return;
-  const store = window.UniGoProfileStore;
-  const current = store.getState();
-  if (!current.registered) {
-    window.location.assign(window.UniGoRoutes.register);
+  if (!currentAccount) {
+    const next = `${window.location.pathname}${window.location.search}`;
+    window.location.assign(`/frontend/index.html?next=${encodeURIComponent(next)}`);
     return;
   }
   button.disabled = true;
@@ -442,21 +461,33 @@ async function handleConfirmSubmit(event) {
   try {
     saveActiveRoleValues();
     const education = onboardingState.education[onboardingState.role];
-    const next = {
-      ...current, onboardingComplete: true,
-      profile: {
-        ...current.profile,
-        role: { student: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' }[onboardingState.role],
-        education: Object.values(education).filter(Boolean).join(' · '),
-        bio: bioInput.value.trim(),
-      },
-      interests: [...onboardingState.intro.interests],
+    const profileFields = { bio: bioInput.value.trim() || null };
+    if (onboardingState.role === 'general') profileFields.statusText = education.status.trim() || null;
+    await window.UniGoAuth.updateMyProfile(profileFields);
+    if (onboardingState.intro.photoFile) await window.UniGoAuth.uploadAvatar(onboardingState.intro.photoFile);
+    else if (onboardingState.intro.photoRemoved) await window.UniGoAuth.deleteAvatar();
+
+    const onboarding = {
+      educationType: { student: 'school', university: 'university', general: 'general' }[onboardingState.role],
+      age: Number(ageInput.value),
     };
-    const assets = await store.getProfileAssets();
-    await window.UniGoAccount.saveProfile(next, { ...assets, avatar: onboardingState.intro.photoFile });
+    if (onboardingState.role === 'student') {
+      onboarding.schoolName = education.school.trim();
+      onboarding.gradeLevel = (education.level === 'อื่น ๆ' ? education.gradeOther : education.grade).trim();
+    } else if (onboardingState.role === 'university') {
+      onboarding.universityName = education.school.trim();
+      onboarding.universityYear = Number(education.year);
+    } else if (education.school.trim()) {
+      onboarding.schoolName = education.school.trim();
+    }
+    const savedAccount = await window.UniGoAuth.completeOnboarding(onboarding);
+    if (savedAccount.user.id !== currentAccount.user.id || !savedAccount.onboardingComplete) {
+      throw new Error('เซิร์ฟเวอร์ยังไม่ยืนยันการตั้งค่าบัญชี');
+    }
+    currentAccount = savedAccount;
     window.location.assign(window.UniGoRoutes.home.replace(/ /g, "%20"));
-  } catch {
-    status.textContent = 'บันทึกไม่ได้ กรุณาลองอีกครั้ง ข้อมูลที่กรอกยังอยู่';
+  } catch (error) {
+    status.textContent = error?.message || 'บันทึกไม่ได้ กรุณาลองอีกครั้ง ข้อมูลที่กรอกยังอยู่';
   } finally {
     button.disabled = false;
   }
@@ -523,3 +554,62 @@ profileChooseButton.addEventListener("click", handleProfileChooseClick);
 profileInput.addEventListener("change", handleProfilePhotoChange);
 profileRemoveButton.addEventListener("click", removeProfilePhoto);
 window.addEventListener("pagehide", cleanUpPhotoUrls);
+
+async function initializeOnboarding() {
+  try {
+    currentAccount = await window.UniGoAuth.getCurrentAccount({ allowAdminWithoutProfile: true });
+    if (currentAccount.user.role === 'admin') {
+      window.location.replace('/frontend/admin.html');
+      return;
+    }
+    const profile = currentAccount.profile;
+    ageInput.value = profile.age ? String(profile.age) : '';
+    bioInput.value = profile.bio || '';
+    updateBioCounter();
+    if (profile.avatarUrl) {
+      onboardingState.intro.photoUrl = profile.avatarUrl;
+      profileImage.src = profile.avatarUrl;
+      profileImage.hidden = false;
+      profileAvatar.hidden = true;
+      profileChooseButton.textContent = 'เปลี่ยนรูป';
+      profileRemoveButton.hidden = false;
+    }
+    const role = { school: 'student', university: 'university', general: 'general' }[profile.educationType];
+    if (role) {
+      onboardingState.role = role;
+      document.querySelector(`input[name="onboarding-role"][value="${role}"]`).checked = true;
+      Object.entries(rolePanels).forEach(([key, panel]) => { panel.hidden = key !== role; });
+      document.querySelectorAll('.onboarding-role-option').forEach((option) => {
+        option.classList.toggle('is-selected', option.querySelector('input').checked);
+      });
+      if (role === 'student') {
+        const gradeValue = profile.gradeLevel || '';
+        const detectedLevel = Object.entries(gradeOptions).find(([, grades]) => grades.includes(gradeValue))?.[0] || 'อื่น ๆ';
+        studentLevel.value = detectedLevel;
+        updateStudentGradeOptions(false);
+        if (detectedLevel === 'อื่น ๆ') studentGradeOther.value = gradeValue;
+        else studentGrade.value = gradeValue;
+        document.querySelector('#student-school').value = profile.schoolName || '';
+        onboardingState.education.student.level = detectedLevel;
+        onboardingState.education.student.grade = detectedLevel === 'อื่น ๆ' ? '' : gradeValue;
+        onboardingState.education.student.gradeOther = detectedLevel === 'อื่น ๆ' ? gradeValue : '';
+        onboardingState.education.student.school = profile.schoolName || '';
+      } else if (role === 'university') {
+        document.querySelector('#university-year').value = profile.universityYear ? String(profile.universityYear) : '';
+        document.querySelector('#university-school').value = profile.universityName || '';
+        onboardingState.education.university.year = profile.universityYear ? String(profile.universityYear) : '';
+        onboardingState.education.university.school = profile.universityName || '';
+      } else {
+        document.querySelector('#general-status').value = profile.statusText || '';
+        document.querySelector('#general-school').value = profile.schoolName || '';
+        onboardingState.education.general.status = profile.statusText || '';
+        onboardingState.education.general.school = profile.schoolName || '';
+      }
+    }
+  } catch (error) {
+    const status = document.querySelector('#onboarding-load-status');
+    if (status) status.textContent = error.message || 'โหลดข้อมูลบัญชีไม่สำเร็จ กรุณาลองใหม่';
+  }
+}
+
+initializeOnboarding();

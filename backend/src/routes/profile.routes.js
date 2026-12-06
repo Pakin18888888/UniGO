@@ -14,6 +14,7 @@ const {
 const {
     requireAuth
 } = require('../middleware/require-auth');
+const { requirePostCsrf } = require('../middleware/post-csrf');
 
 const {
     uploadAvatar
@@ -24,12 +25,13 @@ const router = express.Router();
 // Private Profile
 router.get('/me', requireAuth, getMe);
 
-router.patch('/me', requireAuth, updateMe);
+router.patch('/me', requireAuth, requirePostCsrf, updateMe);
 
 // Onboarding
 router.put(
     '/me/onboarding',
     requireAuth,
+    requirePostCsrf,
     onboarding
 );
 
@@ -37,6 +39,7 @@ router.put(
 router.post(
     '/me/avatar',
     requireAuth,
+    requirePostCsrf,
     uploadAvatar,
     uploadMyAvatar
 );
@@ -45,6 +48,7 @@ router.post(
 router.delete(
     '/me/avatar',
     requireAuth,
+    requirePostCsrf,
     deleteMyAvatar
 );
 

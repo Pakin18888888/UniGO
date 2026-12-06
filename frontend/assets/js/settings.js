@@ -57,7 +57,7 @@
     clearPasswordFields();
     lastEmailInput = email.value.trim();
     emailStatus.textContent = '';
-    emailVerificationState.textContent = draft.profile.emailVerified === false ? 'ยังไม่ยืนยันอีเมล (เดโม)' : 'ยืนยันอีเมลแล้ว (สถานะเดโม)';
+    emailVerificationState.textContent = 'การแก้ไขและยืนยันอีเมลยังไม่มี API รองรับ';
     updateUsernameRemaining();
     updateEmailControls();
     clearAllErrors();
@@ -95,18 +95,11 @@
     draft && (draft.passwordChange = { current: '', next: '', confirm: '' });
   }
 
-  // แสดงปุ่มยืนยันเฉพาะเมื่อมีอีเมลใหม่ใน draft
+  // ซ่อนการยืนยันอีเมลไว้จนกว่า Backend จะมี workflow จริง
   function updateEmailControls() {
-    const hasPending = Boolean(draft && draft.pendingEmail);
-    verifyEmailButton.hidden = !hasPending;
-    if (hasPending) {
-      const verified = draft.emailVerifiedFor === draft.pendingEmail;
-      emailVerificationState.textContent = verified ? 'อีเมลใหม่ผ่านการยืนยันจำลองแล้ว' : 'ยังไม่ยืนยันอีเมลใหม่ (เดโม)';
-      if (verified) emailStatus.textContent = 'ยืนยันอีเมลใหม่นี้ในสถานะจำลองแล้ว · ไม่มีการส่งอีเมลจริง';
-      else if (!emailStatus.textContent) emailStatus.textContent = 'ยังไม่ได้ยืนยันอีเมลใหม่';
-    } else if (draft) {
-      emailVerificationState.textContent = draft.profile.emailVerified === false ? 'ยังไม่ยืนยันอีเมล (เดโม)' : 'ยืนยันอีเมลแล้ว (สถานะเดโม)';
-    }
+    verifyEmailButton.hidden = true;
+    verifyEmailButton.disabled = true;
+    emailVerificationState.textContent = 'การแก้ไขและยืนยันอีเมลยังไม่มี API รองรับ';
   }
 
   // คัดลอกค่าฟอร์มลง draft โดยไม่เขียน storage
@@ -117,7 +110,7 @@
     if (nextEmail !== lastEmailInput) {
       draft.emailVerifiedFor = '';
       emailStatus.textContent = nextEmail && nextEmail !== committedState.profile.email
-        ? 'อีเมลนี้ต้องยืนยันใหม่ก่อนบันทึก · ไม่มีการส่งอีเมลจริง'
+        ? 'การแก้ไขอีเมลยังไม่มี API รองรับ'
         : '';
       lastEmailInput = nextEmail;
     }
@@ -238,6 +231,7 @@
     returnFocus = opener && document.contains(opener) ? opener : document.querySelector('#menu-toggle');
     fillFormFromDraft();
     updateAccountDeletionStatus();
+    document.querySelector('#settings-form-status').textContent = 'แสดงข้อมูลจากบัญชีจริง; การเปลี่ยนค่าบัญชีและความเป็นส่วนตัวยังไม่รองรับโดย Backend';
     activateSettingsTab('account');
     dialog.showModal();
     document.body.classList.add('settings-modal-open');
@@ -247,42 +241,12 @@
   // แสดงสถานะคำขอลบบัญชีเดิมโดยไม่แก้ข้อมูลระหว่างเปิด Settings
   function updateAccountDeletionStatus() {
     const status = document.querySelector('#settings-deletion-status');
-    const request = committedState.accountDeletionRequest;
-    if (!request) {
-      status.textContent = 'ยังไม่มีคำขอลบบัญชี';
-      return;
-    }
-    if (!Number.isFinite(Date.parse(request.scheduledDeletionAt))) {
-      status.textContent = 'มีคำขอลบบัญชีจำลอง แต่ไม่พบวันที่กำหนดที่ถูกต้อง';
-      return;
-    }
-    const date = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'long' })
-      .format(new Date(request.scheduledDeletionAt));
-    status.textContent = `มีคำขอลบบัญชีจำลอง · กำหนดหลังครบ 30 วัน: ${date}`;
+    status.textContent = 'การขอลบบัญชียังไม่มี API รองรับ';
   }
 
   // รับสถานะยืนยันอีเมลจากระบบก่อนอนุญาตให้บันทึก
   async function handleDemoEmailVerification() {
-    syncDraftFromForm();
-    if (!draft.pendingEmail) return;
-    if (!email.checkValidity()) {
-      setFieldError('settings-email', 'settings-email-error', 'กรุณากรอกอีเมลให้ถูกต้องก่อนยืนยัน');
-      email.focus();
-      return;
-    }
-    const pendingEmail = draft.pendingEmail;
-    verifyEmailButton.disabled = true;
-    try {
-      const response = await window.UniGoAccount.request('verifyEmail', { email: pendingEmail });
-      if (!draft || draft.pendingEmail !== pendingEmail) return;
-      if (response?.verified !== true) throw new Error('กรุณายืนยันอีเมลตามขั้นตอนของระบบก่อน');
-      draft.emailVerifiedFor = pendingEmail;
-      updateEmailControls();
-    } catch (error) {
-      emailStatus.textContent = error.message;
-    } finally {
-      verifyEmailButton.disabled = false;
-    }
+    emailStatus.textContent = 'การยืนยันอีเมลยังไม่มี API รองรับ';
   }
 
   // สลับไปหมวดที่มี error แล้วโฟกัสช่องแรกที่ต้องแก้
@@ -292,59 +256,10 @@
     requestAnimationFrame(() => document.querySelector(`#${inputId}`).focus());
   }
 
-  // บันทึกทุกหมวดใน transaction เดียวของ localStorage หลังผ่าน validation ทั้งหมด
+  // ห้ามบันทึกข้อมูลส่วนตัวหรือความปลอดภัยในเครื่องเมื่อยังไม่มี Backend API
   async function handleSettingsSubmit(event) {
     event.preventDefault();
-    const errors = validateAllCategories();
-    if (errors.length) {
-      errors.forEach(([, inputId, errorId, message]) => setFieldError(inputId, errorId, message));
-      focusFirstError(errors);
-      document.querySelector('#settings-form-status').textContent = 'ยังบันทึกไม่ได้ กรุณาแก้ไขข้อมูลที่ระบุ';
-      return;
-    }
-    const current = store.getState();
-    const usage = getUsernameUsage(current);
-    const next = {
-      ...current,
-      profile: {
-        ...current.profile,
-        username: draft.profile.username.trim(),
-        email: draft.pendingEmail || current.profile.email,
-        emailVerified: draft.pendingEmail ? true : current.profile.emailVerified !== false,
-      },
-      preferences: { ...current.preferences, ...draft.preferences },
-      usernameUsage: { monthKey: usage.monthKey, used: usage.used },
-      securityDemo: { ...current.securityDemo },
-    };
-    const usernameChanged = next.profile.username !== current.profile.username;
-    if (usernameChanged) {
-      if (usage.remaining === 0) {
-        setFieldError('settings-username', 'settings-username-error', 'เปลี่ยนชื่อผู้ใช้ครบ 3 ครั้งในเดือนนี้แล้ว');
-        focusFirstError([['account', 'settings-username']]);
-        return;
-      }
-      next.usernameUsage.used += 1;
-    }
-    const changedPassword = passwordFields.some((input) => input.value.length > 0);
-    const security = changedPassword ? { currentPassword: currentPassword.value, newPassword: newPassword.value } : undefined;
-    const submit = form.querySelector('[type="submit"]');
-    if (submit.disabled) return;
-    submit.disabled = true;
-    try {
-      await window.UniGoAccount.saveProfile(next, undefined, security);
-      const notice = changedPassword
-        ? 'บันทึกการตั้งค่าและเปลี่ยนรหัสผ่านแล้ว'
-        : 'บันทึกการเปลี่ยนแปลงแล้ว';
-      clearPasswordFields();
-      draft = null;
-      draftDirty = false;
-      dialog.close();
-      window.UniGoProfile?.showStatus(notice);
-    } catch (error) {
-      document.querySelector('#settings-form-status').textContent = error.message || 'บันทึกไม่สำเร็จ ข้อมูลร่างยังอยู่ กรุณาลองอีกครั้ง';
-    } finally {
-      submit.disabled = false;
-    }
+    document.querySelector('#settings-form-status').textContent = 'ยังบันทึกไม่ได้: Username, Email, Password และความเป็นส่วนตัวยังไม่มี API ที่ปลอดภัยรองรับ';
   }
 
   // ติดตามการพิมพ์และเก็บค่าทุกหมวดไว้ใน draft ปัจจุบัน

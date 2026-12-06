@@ -1,4 +1,4 @@
-// จัดการฟอร์ม ตรวจไฟล์ แสดงตัวอย่าง และบันทึกพอร์ตลงเครื่องก่อนปิดหน้าต่าง
+// จัดการฟอร์มไฟล์ผลงานและบันทึก Portfolio ผ่าน API
 (function () {
   const overlay = document.querySelector('#portfolio-form-overlay');
   const form = document.querySelector('#portfolio-form');
@@ -6,9 +6,7 @@
   const closeButton = document.querySelector('#close-portfolio-form');
   const cancelButton = document.querySelector('#cancel-portfolio-form');
   const submitButton = document.querySelector('#submit-portfolio');
-  const coverInput = document.querySelector('#portfolio-cover-input');
   const imagesInput = document.querySelector('#portfolio-images-input');
-  const coverPreview = document.querySelector('#portfolio-cover-preview');
   const imagesPreview = document.querySelector('#portfolio-images-preview');
   const imagesDropzone = document.querySelector('#portfolio-images-dropzone');
   const universitySelect = document.querySelector('#portfolio-university');
@@ -24,11 +22,11 @@
     queueMicrotask(() => window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true));
   });
   const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
-  const maxFileBytes = 8 * 1024 * 1024;
+  const maxFileBytes = 5 * 1024 * 1024;
   const maxPortfolioImages = 12;
   const maxTotalBytes = 50 * 1024 * 1024;
-  let coverFile = null;
   let imageFiles = [];
+  let pendingItemIds = [];
   let previewUrls = [];
   let opener = null;
   let saving = false;
@@ -48,44 +46,59 @@
 
   function isValidImage(file) {
     if (!allowedTypes.has(file.type)) return 'รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP';
-    if (file.size > maxFileBytes) return 'ไฟล์แต่ละรูปต้องมีขนาดไม่เกิน 8 MB';
+    if (file.size > maxFileBytes) return 'ไฟล์แต่ละรูปต้องมีขนาดไม่เกิน 5 MB ตาม API';
     return '';
   }
 
   function selectedBytes() {
-    return (coverFile ? coverFile.size : 0) + imageFiles.reduce((total, file) => total + file.size, 0);
+    const size = (file) => file instanceof Blob ? file.size : 0;
+    return imageFiles.reduce((total, file) => total + size(file), 0);
   }
 
-  function makePreview(file, onRemove, label) {
+  function makePreview(file, index, label) {
     const item = document.createElement('div');
     item.className = 'portfolio-preview-item';
     const image = document.createElement('img');
-    image.src = URL.createObjectURL(file);
+    image.src = file instanceof Blob ? URL.createObjectURL(file) : file;
     image.alt = label;
-    previewUrls.push(image.src);
+    if (file instanceof Blob) previewUrls.push(image.src);
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'portfolio-preview-remove';
     remove.textContent = '×';
     remove.setAttribute('aria-label', `ลบ${label}`);
-    remove.addEventListener('click', onRemove);
-    item.append(image, remove);
+    remove.addEventListener('click', () => { imageFiles.splice(index, 1); renderPreviews(); });
+    const order = document.createElement('div');
+    order.className = 'portfolio-preview-order';
+    const up = document.createElement('button');
+    up.type = 'button';
+    up.textContent = '↑';
+    up.disabled = index === 0;
+    up.setAttribute('aria-label', `เลื่อน${label}ขึ้น`);
+    up.addEventListener('click', () => {
+      if (index < 1) return;
+      [imageFiles[index - 1], imageFiles[index]] = [imageFiles[index], imageFiles[index - 1]];
+      renderPreviews();
+    });
+    const down = document.createElement('button');
+    down.type = 'button';
+    down.textContent = '↓';
+    down.disabled = index >= imageFiles.length - 1;
+    down.setAttribute('aria-label', `เลื่อน${label}ลง`);
+    down.addEventListener('click', () => {
+      if (index >= imageFiles.length - 1) return;
+      [imageFiles[index], imageFiles[index + 1]] = [imageFiles[index + 1], imageFiles[index]];
+      renderPreviews();
+    });
+    order.append(up, down);
+    item.append(image, remove, order);
     return item;
   }
 
   function renderPreviews() {
     clearPreviewUrls();
-    coverPreview.replaceChildren();
     imagesPreview.replaceChildren();
-    if (coverFile) coverPreview.append(makePreview(coverFile, () => {
-      coverFile = null;
-      coverInput.value = '';
-      renderPreviews();
-    }, 'หน้าปก'));
-    imageFiles.forEach((file, index) => imagesPreview.append(makePreview(file, () => {
-      imageFiles.splice(index, 1);
-      renderPreviews();
-    }, `รูปผลงานลำดับที่ ${index + 1}`)));
+    imageFiles.forEach((file, index) => imagesPreview.append(makePreview(file, index, `รูปผลงานลำดับที่ ${index + 1}`)));
   }
 
   // รับรูปจาก input หรือพื้นที่ลากวาง พร้อมใช้กฎไฟล์เดียวกันทั้งสองทาง
@@ -102,7 +115,7 @@
         return;
       }
       if (totalBytes + file.size > maxTotalBytes) {
-        problems.push('ขนาดรูปทั้งหมดรวมหน้าปกต้องไม่เกิน 50 MB');
+        problems.push('ขนาดรูปผลงานทั้งหมดต้องไม่เกิน 50 MB');
         return;
       }
       accepted.push(file);
@@ -126,9 +139,9 @@
   function resetForm() {
     form.reset();
     editingPortfolio = null;
+    pendingItemIds = [];
     document.querySelector('#portfolio-form-title').textContent = 'แชร์พอร์ตโฟลิโอของคุณ';
     submitButton.textContent = 'แชร์พอร์ต';
-    coverFile = null;
     imageFiles = [];
     showStatus('', false);
     renderPreviews();
@@ -145,14 +158,15 @@
     if (saving || !window.UniGoPortfolio.isOwnPortfolio(portfolio)) return;
     resetForm();
     editingPortfolio = portfolio;
-    coverFile = portfolio.cover;
-    imageFiles = [...(portfolio.images || [])];
+    const activeItems = (portfolio.items || []).filter((item) => !item.deletedAt)
+      .sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder) || String(a.id).localeCompare(String(b.id)));
+    imageFiles = activeItems.length
+      ? activeItems.map((item) => item.imageUrl).filter(Boolean)
+      : [...(portfolio.cover ? [portfolio.cover] : []), ...(portfolio.images || [])];
+    pendingItemIds = activeItems.filter((item) => !item.imageUrl).map((item) => String(item.id));
     document.querySelector('#portfolio-caption').value = portfolio.caption || '';
-    universitySelect.value = portfolio.universityId;
-    window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
-    facultySelect.value = window.UniGoPortfolio.getFaculty(portfolio)?.id || '';
-    facultySelect.dispatchEvent(new Event('change'));
-    universitySelect.dispatchEvent(new Event('change'));
+    document.querySelector('#portfolio-summary').value = portfolio.summary || '';
+    document.querySelector('#portfolio-visibility').value = portfolio.visibility || 'private';
     document.querySelector('#portfolio-form-title').textContent = 'แก้ไขพอร์ตโฟลิโอ';
     submitButton.textContent = 'บันทึกการแก้ไข';
     renderPreviews();
@@ -162,36 +176,6 @@
   window.UniGoPortfolio.upload = { edit: editPortfolio };
   document.dispatchEvent(new Event('portfolio:upload-ready'));
 
-  // เลือกหน้าปกได้ทั้งจากปุ่มเลือกไฟล์และการลากวาง
-  function selectCover(file) {
-    if (!file || saving) return;
-    const error = isValidImage(file);
-    if (error) {
-      showStatus(`${file.name}: ${error}`, true);
-      coverInput.value = '';
-      return;
-    }
-    const imagesBytes = imageFiles.reduce((total, image) => total + image.size, 0);
-    if (file.size + imagesBytes > maxTotalBytes) {
-      showStatus('ขนาดรูปทั้งหมดรวมหน้าปกต้องไม่เกิน 50 MB', true);
-      coverInput.value = '';
-      return;
-    }
-    coverFile = file;
-    showStatus('', false);
-    renderPreviews();
-  }
-  coverInput.addEventListener('change', () => selectCover(coverInput.files[0]));
-  const coverDropzone = document.querySelector('.portfolio-cover-drop');
-  coverDropzone.addEventListener('dragover', (event) => event.preventDefault());
-  coverDropzone.addEventListener('drop', (event) => {
-    event.preventDefault();
-    if (event.dataTransfer.files.length !== 1) {
-      showStatus('กรุณาเลือกหน้าปกครั้งละหนึ่งรูป', true);
-      return;
-    }
-    selectCover(event.dataTransfer.files[0]);
-  });
   imagesInput.addEventListener('change', () => {
     addPortfolioImages(imagesInput.files);
     imagesInput.value = '';
@@ -231,7 +215,7 @@
   function setSaving(value) {
     saving = value;
     form.querySelectorAll('input, select, textarea, button').forEach((element) => {
-      element.disabled = value;
+      if (!element.closest('.portfolio-category-fieldset')) element.disabled = value;
     });
     closeButton.disabled = value;
   }
@@ -241,37 +225,32 @@
     event.preventDefault();
     if (saving) return;
     if (editingPortfolio && !window.UniGoPortfolio.isOwnPortfolio(editingPortfolio)) return;
-    if (!coverFile) { showStatus('กรุณาเลือกรูปหน้าปกก่อนแชร์', true); coverInput.focus(); return; }
-    if (!imageFiles.length) { showStatus('กรุณาเลือกรูปภายในพอร์ตอย่างน้อยหนึ่งรูป', true); imagesDropzone.focus(); return; }
-    if (!universitySelect.value || !facultySelect.value) { showStatus('กรุณาเลือกมหาวิทยาลัยและคณะ', true); const missingSelect = !universitySelect.value ? universitySelect : facultySelect;
-      overlay.querySelector(`[data-select="${missingSelect.id}"] summary`).focus(); return; }
-    if (!window.UniGoPortfolio.getFaculties(universitySelect.value).some((faculty) => faculty.id === facultySelect.value)) {
-      showStatus('กรุณาเลือกคณะที่ตรงกับมหาวิทยาลัย', true);
-      return;
-    }
+    const title = document.querySelector('#portfolio-caption').value.trim();
+    if (!title) { showStatus('กรุณาระบุชื่อพอร์ต', true); document.querySelector('#portfolio-caption').focus(); return; }
+    if (Array.from(title).length > 150) { showStatus('ชื่อพอร์ตต้องไม่เกิน 150 ตัวอักษรตาม API', true); return; }
     setSaving(true);
-    showStatus('กำลังบันทึกพอร์ตในอุปกรณ์นี้…', false);
+    showStatus('กำลังบันทึกพอร์ตใน UniGO!…', false);
     try {
       const portfolio = {
         ...(editingPortfolio || {}),
-        id: editingPortfolio ? editingPortfolio.id : crypto.randomUUID(),
+        id: editingPortfolio?.id,
         author: editingPortfolio?.author || { ...window.UniGoPortfolio.currentUser },
-        caption: document.querySelector('#portfolio-caption').value.trim(),
-        cover: coverFile,
+        caption: title,
+        summary: document.querySelector('#portfolio-summary').value.trim(),
+        visibility: document.querySelector('#portfolio-visibility').value,
+        cover: null,
+        pendingItemIds: pendingItemIds.slice(),
         images: imageFiles.slice(),
-        universityId: universitySelect.value,
-        facultyId: facultySelect.value,
         createdAt: editingPortfolio ? editingPortfolio.createdAt : new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
       await window.UniGoPortfolio.storage.save(portfolio);
-
-      window.UniGoPortfolio.feed.addPortfolio(portfolio);
+      await window.UniGoPortfolio.feed.reload();
       setSaving(false);
       closeForm(true);
     } catch (error) {
       setSaving(false);
-      showStatus(`บันทึกพอร์ตไม่สำเร็จ ข้อมูลในฟอร์มยังอยู่ กรุณาตรวจพื้นที่ว่างแล้วลองอีกครั้ง${error && error.name === 'QuotaExceededError' ? ' (พื้นที่จัดเก็บในอุปกรณ์ไม่เพียงพอ)' : ''}`, true);
+      showStatus(window.UniGoPortfolio.storage.formatError(error, 'บันทึกพอร์ตไม่สำเร็จ ข้อมูลในฟอร์มยังอยู่ กรุณาลองใหม่'), true);
     }
   });
 }());

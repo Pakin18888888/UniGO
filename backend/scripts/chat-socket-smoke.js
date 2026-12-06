@@ -195,7 +195,11 @@ function postLogout(cookie) {
   return new Promise((resolve, reject) => {
     const request = http.request(new URL('/api/v1/auth/logout', origin), {
       method: 'POST',
-      headers: { Cookie: cookie }
+      headers: {
+        Cookie: cookie,
+        Origin: origin,
+        'X-UniGO-CSRF': '1'
+      }
     }, response => {
       response.resume();
       response.on('end', () => resolve(response.statusCode));

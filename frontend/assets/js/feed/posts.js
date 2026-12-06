@@ -7,19 +7,112 @@ let readingImages = false;
 let editingPost = null;
 window.UniGoPublicPosts = [];
 
-// โหลดเฉพาะโพสต์ที่ผู้ใช้กดเผยแพร่ ไม่มีการเติมโพสต์ตัวอย่าง
-document.querySelector('#posts-empty').hidden = postsContainer.childElementCount > 0;
-window.UniGoFeedReady = window.UniGoPostStorage.getAll().then((items) => {
-  items.filter((item) => item.visibility !== 'private' && item.status !== 'draft' && !item.isDraft).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).forEach((post) => postsContainer.prepend(createPost(post)));
-  document.dispatchEvent(new Event('social:post-created'));
-}).catch(() => {
-  const empty = document.querySelector('#posts-empty');
-  empty.textContent = 'โหลดโพสต์ไม่ได้ กรุณาลองใหม่';
-  empty.hidden = false;
+// Keep public reading available, but hold the composer until the shared session/profile is verified.
+const composerCard = document.querySelector('.compose');
+const composerTrigger = document.querySelector('#open-composer');
+function syncComposerAccess(account) {
+  const authorizedIdentity = Boolean(account?.user?.id
+    && window.UniGoProfileStore.isCurrentAccountVerified?.(account.user.id));
+  if (composerCard) composerCard.hidden = !authorizedIdentity;
+  if (composerTrigger) composerTrigger.disabled = !authorizedIdentity;
+}
+syncComposerAccess(null);
+Promise.resolve(window.UniGoAccountReady || null).then(syncComposerAccess).catch(() => syncComposerAccess(null));
+window.addEventListener('unigo-account-state-change', (event) => {
+  if (event.detail?.status === 'authenticated' && event.detail.user && event.detail.profile) {
+    syncComposerAccess({ user: event.detail.user, profile: event.detail.profile });
+  } else {
+    syncComposerAccess(null);
+  }
 });
+
+// Feed and filters are read from the server; the cursor stays opaque to the page.
+const feedQuery = new URLSearchParams(location.search);
+const isSearchPage = /(^|\/)search\.html$/i.test(location.pathname);
+const isSearchPostList = isSearchPage && feedQuery.get('type') === 'post' && !feedQuery.get('id');
+const feedFilters = {
+  hashtag: feedQuery.get('tag')?.replace(/^#/, ''),
+  q: (!isSearchPage || isSearchPostList) ? (feedQuery.get('q') || undefined) : undefined,
+  authorId: feedQuery.get('authorId') || undefined
+};
+let feedCursor = null;
+let feedHasMore = false;
+let feedLoading = false;
+let feedGeneration = 0;
+let reloadAfterLoad = false;
+const feedStatus = document.createElement('p');
+feedStatus.className = 'empty-state';
+feedStatus.setAttribute('role', 'status');
+feedStatus.hidden = true;
+postsContainer.after(feedStatus);
+const moreFeedButton = document.createElement('button');
+moreFeedButton.type = 'button';
+moreFeedButton.className = 'primary-button feed-load-more';
+moreFeedButton.textContent = 'โหลดโพสต์เพิ่มเติม';
+moreFeedButton.hidden = true;
+feedStatus.after(moreFeedButton);
+
+async function loadFeed(reset) {
+  if (feedLoading) {
+    if (reset) { feedGeneration += 1; reloadAfterLoad = true; }
+    return;
+  }
+  if (!reset && !feedHasMore) return;
+  const generation = ++feedGeneration;
+  feedLoading = true;
+  moreFeedButton.disabled = true;
+  moreFeedButton.textContent = 'กำลังโหลด…';
+  if (reset) {
+    postsContainer.replaceChildren();
+    window.UniGoPublicPosts = [];
+    feedCursor = null;
+    document.querySelector('#posts-empty').textContent = 'กำลังโหลดโพสต์…';
+    document.querySelector('#posts-empty').hidden = false;
+    feedStatus.hidden = true;
+  }
+  try {
+    const result = await window.UniGoSocialApi.listPosts({ ...feedFilters, limit: 20, cursor: feedCursor });
+    if (generation !== feedGeneration) return;
+    result.posts.forEach((post) => postsContainer.append(createPost(post)));
+    feedCursor = result.nextCursor;
+    feedHasMore = Boolean(result.hasMore && feedCursor);
+    document.querySelector('#posts-empty').textContent = feedFilters.q || feedFilters.hashtag
+      ? 'ไม่พบโพสต์ที่ตรงกับตัวกรอง' : 'ยังไม่มีโพสต์ เริ่มแบ่งปันเรื่องราวของคุณได้เลย';
+    document.querySelector('#posts-empty').hidden = postsContainer.childElementCount > 0;
+    moreFeedButton.hidden = !feedHasMore;
+    feedStatus.hidden = true;
+    document.dispatchEvent(new Event('social:post-created'));
+  } catch (error) {
+    if (generation !== feedGeneration) return;
+    feedStatus.textContent = error.message || 'โหลดโพสต์ไม่ได้ กรุณาลองใหม่';
+    feedStatus.hidden = false;
+    if (reset) document.querySelector('#posts-empty').hidden = true;
+    moreFeedButton.hidden = true;
+  } finally {
+    feedLoading = false;
+    moreFeedButton.disabled = false;
+    moreFeedButton.textContent = 'โหลดโพสต์เพิ่มเติม';
+    if (reloadAfterLoad) {
+      reloadAfterLoad = false;
+      loadFeed(true);
+    }
+  }
+}
+moreFeedButton.addEventListener('click', () => loadFeed(false));
+const accountReady = Promise.resolve(window.UniGoAccountReady || null).catch(() => null);
+window.UniGoFeedReady = isSearchPage && !isSearchPostList ? accountReady : accountReady.then(() => loadFeed(true));
+window.UniGoReloadFeed = () => loadFeed(true);
+window.UniGoSetFeedFilter = (next) => {
+  if (Object.prototype.hasOwnProperty.call(next, 'hashtag')) feedFilters.hashtag = next.hashtag || undefined;
+  if (Object.prototype.hasOwnProperty.call(next, 'q')) feedFilters.q = next.q || undefined;
+  if (Object.prototype.hasOwnProperty.call(next, 'authorId')) feedFilters.authorId = next.authorId || undefined;
+  return loadFeed(true);
+};
 
 // ล็อกหน้าด้านหลังทั้งตอนสร้างและแก้ไขโพสต์
 function openComposer() {
+  const userId = window.UniGoProfileStore.getVerifiedCurrentUserId?.();
+  if (!userId || !window.UniGoProfileStore.isCurrentAccountVerified?.(userId)) return;
   overlay.hidden = false;
   document.documentElement.classList.add('post-composer-open');
   postText.focus();
@@ -83,6 +176,13 @@ function selectAttachment(url) {
 imageInput.addEventListener('change', async () => {
   const files = [...imageInput.files];
   if (!files.length || readingImages) return;
+  if (selectedImages.length + files.length > 4 || files.some((file) => file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+    const error = document.querySelector('#post-error');
+    error.textContent = 'โพสต์แนบรูปได้ไม่เกิน 4 รูป รูปละ 5 MB และรองรับ JPEG, PNG หรือ WebP';
+    error.hidden = false;
+    imageInput.value = '';
+    return;
+  }
   readingImages = true;
   document.querySelector('#submit-post').disabled = true;
   try {
@@ -113,17 +213,32 @@ document.querySelector('#submit-post').addEventListener('click', async () => {
   if (!text && !selectedImages.length) { document.querySelector('#post-error').textContent = 'กรุณาเขียนข้อความหรือเพิ่มรูปภาพก่อนโพสต์'; document.querySelector('#post-error').hidden = false; return; }
   const tags = [...new Set((text.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).map((tag) => tag.slice(1)))];
   const user = window.UniGoPortfolio.currentUser;
+  if (!user.id || !window.UniGoProfileStore.isCurrentAccountVerified?.(user.id)) {
+    const error = document.querySelector('#post-error');
+    error.textContent = 'กรุณาเข้าสู่ระบบและยืนยันบัญชีก่อนโพสต์';
+    error.hidden = false;
+    return;
+  }
   const original = editingPost;
   if (original && !window.UniGoPortfolio.isOwnPost(original)) return;
   const oldCard = original ? document.getElementById(`post-${original.id}`) : null;
-  const post = original
+  let post = original
     ? { ...original, authorId: original.authorId || user.id, text, tags, images: [...selectedImages], updatedAt: new Date().toISOString(), likes: Number(oldCard?.dataset.likes ?? original.likes), comments: Number(oldCard?.dataset.comments ?? original.comments), shares: Number(oldCard?.dataset.shares ?? original.shares ?? 0) }
     : { id: crypto.randomUUID(), authorId: user.id, name: user.displayName, role: user.role, time: 'เมื่อสักครู่', text, tags, likes: 0, comments: 0, images: [...selectedImages], createdAt: new Date().toISOString() };
   delete post.image;
   submit.disabled = true;
-  try { await window.UniGoPostStorage.save(post); }
-  catch {
-    document.querySelector('#post-error').textContent = 'บันทึกโพสต์ไม่ได้ กรุณาตรวจพื้นที่ว่างแล้วลองใหม่';
+  try { post = await window.UniGoPostStorage.save(post); }
+  catch (error) {
+    const formatError = typeof window.UniGoSocialApi?.formatMutationError === 'function'
+      ? window.UniGoSocialApi.formatMutationError
+      : (_error, fallback) => fallback;
+    if (error.partialSave && error.persistedPost && oldCard) {
+      const persisted = createPost(error.persistedPost);
+      oldCard.replaceWith(persisted);
+      document.querySelector('#post-error').textContent = `ข้อความถูกบันทึกแล้ว แต่การอัปเดตสื่อไม่ครบ: ${formatError(error, 'ตรวจสอบสื่อแล้วลองอีกครั้ง')}`;
+    } else {
+      document.querySelector('#post-error').textContent = formatError(error, 'บันทึกโพสต์ไม่ได้ กรุณาลองใหม่');
+    }
     document.querySelector('#post-error').hidden = false;
     submit.disabled = false;
     return;

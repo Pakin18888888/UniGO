@@ -1,19 +1,70 @@
 // แสดงข้อมูลโปรไฟล์จาก committed state และโพสต์จากแหล่งเดียวกับหน้าฟีด
-(function () {
+(async function () {
   const store = window.UniGoProfileStore;
   const publicProfiles = window.UniGoPublicProfiles;
-  let currentUser = store.getState().profile;
+  const profileApi = {};
+  window.UniGoProfile = profileApi;
+  let resolveProfileReady;
+  profileApi.ready = new Promise(resolve => { resolveProfileReady = resolve; });
+  profileApi.showStatus = message => { document.querySelector('#profile-status').textContent = message; };
+  let currentUser = null;
   const profileParams = new URL(window.location.href).searchParams;
   const hasRequestedUser = profileParams.has('user');
   const requestedUserId = profileParams.get('user');
-  let viewedUser = hasRequestedUser ? publicProfiles.getById(requestedUserId) : publicProfiles.getById(currentUser.userId);
-  const isOwnProfile = Boolean(viewedUser && viewedUser.userId === currentUser.userId);
+  let viewedUser = null;
+  let isOwnProfile = false;
+  let verifiedAccount = null;
+  try { verifiedAccount = await window.UniGoAuth.getCurrentAccount(); } catch { /* Public profile may be viewed as Guest. */ }
+  if (verifiedAccount && (!hasRequestedUser || verifiedAccount.user.id === requestedUserId)) {
+    currentUser = verifiedAccount.profile;
+    publicProfiles.setRemoteProfile(verifiedAccount.profile);
+    viewedUser = publicProfiles.getById(verifiedAccount.user.id);
+    isOwnProfile = true;
+  } else if (hasRequestedUser) {
+    try {
+      await window.UniGoAuth.getPublicProfile(requestedUserId);
+      viewedUser = publicProfiles.getById(requestedUserId);
+    } catch { viewedUser = null; }
+  }
   const profileLayout = document.querySelector('#profile-layout');
   const notFoundPanel = document.querySelector('#profile-not-found');
+  const notFoundTitle = document.querySelector('#profile-not-found-title');
+  const notFoundMessage = notFoundPanel.querySelector('p');
+
+  function hideOwnProfileUntilVerified() {
+    if (!isOwnProfile) return;
+    profileLayout.hidden = true;
+    profileContentGeneration += 1;
+    profileContentUserId = '';
+    currentPosts = [];
+    portfolios = [];
+    savedSnapshots = [];
+    postInteractions.clear();
+    notFoundPanel.hidden = false;
+    notFoundTitle.textContent = 'กำลังตรวจสอบบัญชี';
+    notFoundMessage.textContent = 'กำลังโหลดข้อมูลโปรไฟล์';
+    currentUser = null;
+    viewedUser = null;
+  }
+
+  function showVerifiedOwnProfile(profile) {
+    if (!isOwnProfile || !profile || !store.isCurrentAccountVerified(profile.userId)) return;
+    currentUser = profile;
+    viewedUser = publicProfiles.getById(profile.userId);
+    if (!viewedUser) return;
+    profileLayout.hidden = false;
+    notFoundPanel.hidden = true;
+    notFoundTitle.textContent = 'ไม่พบผู้ใช้';
+    notFoundMessage.textContent = 'ไม่พบโปรไฟล์ที่ตรงกับรหัสผู้ใช้นี้';
+    updateProfileHeader();
+    loadFollowSummary();
+    loadProfileContent();
+  }
   if (!viewedUser) {
     profileLayout.hidden = true;
     notFoundPanel.hidden = false;
     document.title = 'ไม่พบผู้ใช้ | UniGO!';
+    resolveProfileReady();
     return;
   }
   if (!isOwnProfile) {
@@ -24,6 +75,7 @@
   const tabButtons = [...document.querySelectorAll('[data-profile-tab]')];
   const tabPanels = [...document.querySelectorAll('.profile-panel[role="tabpanel"]')];
   const postList = document.querySelector('#profile-post-list');
+  const profilePostsMore = document.querySelector('#profile-posts-more');
   const portfolioList = document.querySelector('#profile-portfolio-list');
   const mediaList = document.querySelector('#profile-media-list');
   const portfolioEmpty = document.querySelector('#profile-portfolios-empty');
@@ -41,6 +93,12 @@
   let postsReadFailed = false;
   let portfoliosReadFailed = false;
   let profileContentLoaded = false;
+  let profileContentGeneration = 0;
+  let profileContentUserId = '';
+  let followListGeneration = 0;
+  let profilePostsCursor = null;
+  let profilePostsHasMore = false;
+  let profilePostsLoading = false;
   let savedFilter = 'all';
   let savedPostObjectUrls = [];
   let updatingSavedItems = false;
@@ -62,7 +120,7 @@
   // คืนสถานะ like และความคิดเห็นจาก model ในหน่วยความจำแทนการอ่านจากการ์ด
   function getPostInteraction(post) {
     if (!postInteractions.has(post.id)) {
-      postInteractions.set(post.id, { likes: Number(post.likes) || 0, liked: false, comments: Number(post.comments) || 0, replies: [] });
+      postInteractions.set(post.id, { likes: Number(post.likes) || 0, liked: post.isLikedByMe === true, comments: Number(post.comments) || 0, replies: [] });
     }
     return postInteractions.get(post.id);
   }
@@ -79,8 +137,13 @@
 
   // แสดง currentUser หรือ viewedUser และเคารพ preferences ของเจ้าของหน้า
   function updateProfileHeader(state = store.getState()) {
-    if (isOwnProfile) viewedUser = publicProfiles.getById(currentUser.userId);
-    const profile = isOwnProfile ? state.profile : viewedUser;
+    const verifiedProfile = isOwnProfile ? store.getVerifiedCurrentProfile() : null;
+    if (isOwnProfile && !verifiedProfile) return;
+    if (isOwnProfile) {
+      currentUser = verifiedProfile;
+      viewedUser = publicProfiles.getById(verifiedProfile.userId);
+    }
+    const profile = isOwnProfile ? verifiedProfile : viewedUser;
     const preferences = isOwnProfile ? state.preferences : viewedUser.preferences || {};
     document.title = `${publicProfiles.getDisplayName(profile)} | UniGO!`;
     document.querySelector('#profile-display-name').textContent = publicProfiles.getDisplayName(profile);
@@ -101,6 +164,103 @@
     renderProfileCover(profile);
   }
 
+  let currentFollowSummary = null;
+  async function loadFollowSummary() {
+    const profileId = String(viewedUser?.userId || '');
+    if (!/^\d+$/.test(profileId)) return;
+    const followButton = document.querySelector('#profile-follow-button');
+    try {
+      const summary = await window.UniGoSocialApi.getFollowSummary(profileId);
+      if (String(viewedUser?.userId || '') !== profileId) return;
+      currentFollowSummary = summary;
+      document.querySelector('#profile-followers').textContent = String(summary.followerCount);
+      document.querySelector('#profile-following').textContent = String(summary.followingCount);
+      if (followButton) {
+        const viewerId = store.getVerifiedCurrentUserId?.();
+        followButton.hidden = isOwnProfile || !viewerId || viewerId === profileId;
+        followButton.disabled = false;
+        followButton.textContent = summary.isFollowing ? 'กำลังติดตาม' : 'ติดตาม';
+        followButton.setAttribute('aria-pressed', String(summary.isFollowing === true));
+      }
+    } catch {
+      if (followButton) followButton.hidden = true;
+      profileStatus.textContent = 'โหลดจำนวนผู้ติดตามไม่ได้';
+    }
+  }
+
+  async function showFollowList(kind, cursor, append = false) {
+    const targetId = String(viewedUser?.userId || '');
+    if (!/^\d+$/.test(targetId) || !['followers', 'following'].includes(kind)) return;
+    const panel = document.querySelector('#profile-follow-list');
+    if (append && panel.dataset.kind !== kind) return;
+    const generation = ++followListGeneration;
+    panel.hidden = false;
+    panel.dataset.kind = kind;
+    panel.setAttribute('aria-busy', 'true');
+    if (!append) panel.replaceChildren();
+    panel.querySelector('[data-follow-status]')?.remove();
+    const status = document.createElement('p');
+    status.dataset.followStatus = 'true';
+    status.textContent = 'กำลังโหลดรายชื่อ…';
+    panel.append(status);
+    try {
+      const page = await window.UniGoSocialApi.listFollow(targetId, kind, { limit: 20, cursor });
+      if (generation !== followListGeneration || String(viewedUser?.userId || '') !== targetId || panel.dataset.kind !== kind) return;
+      status.remove();
+      const rows = page[kind] || [];
+      rows.forEach((entry) => {
+        const user = entry.user;
+        if (!user || typeof user.id !== 'string') return;
+        const href = 'profile.html?user=' + encodeURIComponent(user.id);
+        const row = document.createElement('div');
+        row.className = 'profile-follow-user';
+        const avatar = document.createElement('a');
+        avatar.className = 'avatar avatar-user profile-follow-user-avatar';
+        avatar.href = href;
+        avatar.setAttribute('aria-label', `โปรไฟล์ของ ${user.displayName || user.username}`);
+        window.UniGoPublicProfiles.renderAvatar(avatar, {
+          userId: user.id, username: user.username, displayName: user.displayName || '', avatarUrl: user.avatarUrl || ''
+        });
+        const identity = document.createElement('a');
+        identity.className = 'profile-follow-user-identity';
+        identity.href = href;
+        const name = document.createElement('strong');
+        name.textContent = user.displayName || user.username;
+        const username = document.createElement('span');
+        username.textContent = '@' + user.username;
+        identity.append(name, username);
+        row.append(avatar, identity);
+        panel.append(row);
+      });
+      panel.querySelector('[data-follow-more]')?.remove();
+      if (page.hasMore && page.nextCursor) {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.dataset.followMore = 'true';
+        more.textContent = 'โหลดเพิ่มเติม';
+        more.addEventListener('click', async () => {
+          if (more.disabled) return;
+          more.disabled = true;
+          try { await showFollowList(kind, page.nextCursor, true); }
+          finally { if (more.isConnected) more.disabled = false; }
+        });
+        panel.append(more);
+      }
+      if (!rows.length && !append) {
+        const empty = document.createElement('p');
+        empty.textContent = 'ยังไม่มีรายชื่อ';
+        panel.append(empty);
+      }
+    } catch (error) {
+      if (generation !== followListGeneration || String(viewedUser?.userId || '') !== targetId) return;
+      status.textContent = Number.isInteger(error?.status) && error.status > 0
+        ? `โหลดรายชื่อไม่ได้ (HTTP ${error.status})`
+        : 'เชื่อมต่อเพื่อโหลดรายชื่อไม่ได้';
+    } finally {
+      if (generation === followListGeneration) panel.setAttribute('aria-busy', 'false');
+    }
+  }
+
   // รูปปกใช้ URL ของบัญชีก่อนรูปในเครื่อง แบบเดียวกับหน้าต่างแก้ไข
   async function renderProfileCover(profile) {
     const cover = document.querySelector('#profile-cover');
@@ -109,11 +269,7 @@
     profileCoverUrl = '';
     cover.querySelector('img')?.remove();
     try {
-      let source = profile.coverUrl;
-      if (!source && profile.userId === store.currentUserId) {
-        const assets = await store.getProfileAssets(store.currentUserId);
-        source = assets.cover;
-      }
+      const source = profile.coverUrl;
       if (!source || token !== profileCoverLoad || !cover.isConnected) return;
       const image = document.createElement('img');
       if (typeof source === 'string') image.src = source;
@@ -148,7 +304,7 @@
     like.setAttribute('aria-pressed', String(interaction.liked));
     like.querySelector('img').src = interaction.liked ? 'assets/icons/heart-active.svg' : 'assets/icons/heart.svg';
     interaction.replies.forEach(message => card.querySelector('.comment-list').append(
-      publicProfiles.createComment(store.getState().profile, message.text, message.createdAt)));
+      publicProfiles.createComment(store.getVerifiedCurrentProfile(), message.text, message.createdAt)));
     return card;
   }
 
@@ -163,6 +319,8 @@
     const empty = document.querySelector('#profile-posts-empty');
     empty.textContent = isOwnProfile ? 'แชร์เรื่องราวของคุณสิ' : 'ผู้ใช้นี้ยังไม่มีโพสต์';
     empty.hidden = ownPosts.length > 0;
+    profilePostsMore.hidden = !profilePostsHasMore;
+    profilePostsMore.disabled = profilePostsLoading;
   }
 
   // ใช้การ์ดพอร์ตเดียวกับหน้าหลัก ทั้งรูป A4 ชื่อ โรล หัวใจ และปุ่มบันทึก
@@ -343,7 +501,7 @@
       document.querySelector('.profile-column').append(staging);
     }
     const source = window.UniGoPublicPosts.find(item => item.id === post.id);
-    card.dispatchEvent(new CustomEvent('post:open', {
+    return card.dispatchEvent(new CustomEvent('post:open', {
       bubbles: true,
       detail: {
         images: source?.images || [], index: 0, opener,
@@ -447,7 +605,7 @@
     const post = currentPosts.find(post => post.id === item.sourcePostId);
     const images = post.imageBlob ? [post.imageBlob] : (post.images || (post.image ? [post.image] : []));
     const sources = item.images || images;
-    card.dispatchEvent(new CustomEvent('post:open-image', {
+    return card.dispatchEvent(new CustomEvent('post:open-image', {
       bubbles: true, detail: { images: sources, index: item.index, opener },
     }));
   }
@@ -480,20 +638,27 @@
   }
 
   // กดใจและเปิดความคิดเห็นบนการ์ดโพสต์หรือตัวดูรูปของโปรไฟล์
-  function handleProfilePostClick(event) {
+  async function handleProfilePostClick(event) {
     const article = event.target.closest('.profile-post');
     if (!article) return;
     const likeButton = event.target.closest('.like-button');
     if (likeButton) {
       const post = currentPosts.find((item) => item.id === article.dataset.postId);
-      if (!post) return;
-      const interaction = getPostInteraction(post);
-      interaction.liked = !interaction.liked;
-      interaction.likes = Math.max(0, interaction.likes + (interaction.liked ? 1 : -1));
-      likeButton.setAttribute('aria-pressed', String(interaction.liked));
-      likeButton.querySelector('img').src = interaction.liked ? 'assets/icons/heart-active.svg' : 'assets/icons/heart.svg';
-      likeButton.querySelector('.like-count').textContent = interaction.likes;
-      article.dataset.likes = interaction.likes;
+      if (!post || likeButton.disabled) return;
+      likeButton.disabled = true;
+      try {
+        const result = await window.UniGoSocialApi.setLike(post.id, post.isLikedByMe !== true);
+        post.isLikedByMe = result.isLikedByMe;
+        post.likes = result.likeCount;
+        const interaction = getPostInteraction(post);
+        interaction.liked = result.isLikedByMe;
+        interaction.likes = result.likeCount;
+        likeButton.setAttribute('aria-pressed', String(result.isLikedByMe));
+        likeButton.querySelector('img').src = result.isLikedByMe ? 'assets/icons/heart-active.svg' : 'assets/icons/heart.svg';
+        likeButton.querySelector('.like-count').textContent = result.likeCount;
+        article.dataset.likes = result.likeCount;
+      } catch (error) { profileStatus.textContent = error.message || 'บันทึกการถูกใจไม่ได้'; }
+      finally { likeButton.disabled = false; }
       return;
     }
     const commentButton = event.target.closest('.comment-toggle');
@@ -501,58 +666,126 @@
       const comments = article.querySelector('.comments');
       comments.hidden = !comments.hidden;
       commentButton.querySelector('img').src = comments.hidden ? 'assets/icons/comment.svg' : 'assets/icons/comment-active.svg';
+      if (!comments.hidden && comments.dataset.loaded !== 'true') {
+        try {
+          const result = await window.UniGoSocialApi.listComments(article.dataset.postId, { limit: 20 });
+          const list = article.querySelector('.comment-list');
+          list.replaceChildren(...result.comments.map((item) => publicProfiles.createComment({
+            userId: item.author.id, username: item.author.username, displayName: item.author.displayName, avatarUrl: item.author.avatarUrl
+          }, item.content, item.createdAt)));
+          comments.dataset.loaded = 'true';
+        } catch (error) { profileStatus.textContent = error.message || 'โหลดความคิดเห็นไม่ได้'; }
+      }
     }
 
   }
 
   // เพิ่มความคิดเห็นในหน้า Profile และอัปเดตจำนวนบนการ์ด
-  function handleProfilePostComment(event) {
+  async function handleProfilePostComment(event) {
     if (!event.target.matches('.comment-form')) return;
     event.preventDefault();
     const input = event.target.querySelector('input');
     const text = input.value.trim();
     if (!text) return;
     const article = event.target.closest('.profile-post');
-    const comment = publicProfiles.createComment(store.getState().profile, text);
-    article.querySelector('.comment-list').append(comment);
     const post = currentPosts.find((item) => item.id === article.dataset.postId);
     if (!post) return;
-    const interaction = getPostInteraction(post);
-    interaction.replies.push({ text, createdAt: new Date().toISOString() });
-    interaction.comments += 1;
-    article.querySelector('.comment-count').textContent = interaction.comments;
-    article.dataset.comments = interaction.comments;
-    input.value = '';
+    const submit = event.target.querySelector('[type="submit"]');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    try {
+      const saved = await window.UniGoSocialApi.createComment(post.id, text);
+      const comment = publicProfiles.createComment({ userId: saved.author.id, username: saved.author.username,
+        displayName: saved.author.displayName, avatarUrl: saved.author.avatarUrl }, saved.content, saved.createdAt);
+      article.querySelector('.comment-list').append(comment);
+      const interaction = getPostInteraction(post);
+      interaction.comments += 1;
+      post.comments = interaction.comments;
+      article.querySelector('.comment-count').textContent = interaction.comments;
+      article.dataset.comments = interaction.comments;
+      article.querySelector('.comments').dataset.loaded = 'true';
+      input.value = '';
+    } catch (error) { profileStatus.textContent = error.message || 'ส่งความคิดเห็นไม่ได้'; }
+    finally { submit.disabled = false; }
   }
 
-  // อ่านโพสต์จาก IndexedDB กลาง โดยไม่อ่านข้อมูลย้อนจาก DOM
+  // อ่านโพสต์และพอร์ตจาก API โดยไม่ให้ response จากบัญชีก่อนเขียนทับหน้าปัจจุบัน
   async function loadProfileContent() {
+    const generation = ++profileContentGeneration;
+    const expectedUserId = String(viewedUser?.userId || '');
+    if (expectedUserId !== profileContentUserId) {
+      currentPosts = [];
+      portfolios = [];
+      savedSnapshots = [];
+      postInteractions.clear();
+      profileContentUserId = expectedUserId;
+    }
+    profilePostsCursor = null;
+    profilePostsHasMore = false;
     updateProfileHeader();
     renderProfilePosts();
     renderProfileMedia();
     try {
-      const savedPosts = await store.getCommunityPosts();
-      currentPosts = savedPosts;
+      const page = await window.UniGoSocialApi.listPosts({ authorId: expectedUserId, limit: 20 });
+      if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
+      currentPosts = page.posts;
+      profilePostsCursor = page.nextCursor;
+      profilePostsHasMore = Boolean(page.hasMore && page.nextCursor);
       postsReadFailed = false;
       renderProfilePosts();
       renderProfileMedia();
     } catch {
+      if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
       postsReadFailed = true;
-      profileStatus.textContent = 'โหลดโพสต์ที่สร้างในอุปกรณ์นี้ไม่สำเร็จ';
+      profileStatus.textContent = 'โหลดโพสต์จากเซิร์ฟเวอร์ไม่สำเร็จ';
     }
     try {
-      portfolios = await window.UniGoPortfolio.storage.getAll();
+      portfolios = isOwnProfile
+        ? await window.UniGoPortfolio.storage.getAll()
+        : await window.UniGoPortfolio.storage.getForUser(String(viewedUser.userId));
+      if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
       portfoliosReadFailed = false;
       renderOwnedPortfolios();
     } catch {
+      if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
       portfoliosReadFailed = true;
-      portfolioError.textContent = 'อ่านพอร์ตจาก IndexedDB ไม่สำเร็จ';
+      portfolioError.textContent = 'โหลดพอร์ตจากเซิร์ฟเวอร์ไม่สำเร็จ';
       portfolioError.hidden = false;
     }
     try { savedSnapshots = await window.UniGoSaved.getAll(); }
-    catch { profileStatus.textContent = 'อ่านรายละเอียดรายการบันทึกบางส่วนไม่ได้ กรุณาลองใหม่'; }
+    catch {
+      if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
+      profileStatus.textContent = 'อ่านรายละเอียดรายการบันทึกบางส่วนไม่ได้ กรุณาลองใหม่';
+    }
+    if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
     profileContentLoaded = true;
     renderSavedItems();
+  }
+
+  async function loadMoreProfilePosts() {
+    if (profilePostsLoading || !profilePostsHasMore || !profilePostsCursor) return;
+    const generation = profileContentGeneration;
+    const expectedUserId = String(viewedUser?.userId || '');
+    profilePostsLoading = true;
+    profilePostsMore.disabled = true;
+    profilePostsMore.textContent = 'กำลังโหลด…';
+    try {
+      const page = await window.UniGoSocialApi.listPosts({ authorId: expectedUserId, limit: 20, cursor: profilePostsCursor });
+      if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
+      currentPosts = currentPosts.concat(page.posts);
+      profilePostsCursor = page.nextCursor;
+      profilePostsHasMore = Boolean(page.hasMore && page.nextCursor);
+      renderProfilePosts();
+    } catch (error) {
+      if (generation === profileContentGeneration && expectedUserId === String(viewedUser?.userId || '')) {
+        profileStatus.textContent = error.message || 'โหลดโพสต์เพิ่มเติมไม่ได้';
+      }
+    } finally {
+      profilePostsLoading = false;
+      profilePostsMore.disabled = false;
+      profilePostsMore.textContent = 'โหลดโพสต์เพิ่มเติม';
+      profilePostsMore.hidden = !profilePostsHasMore;
+    }
   }
 
   // คืน Object URL ที่ใช้ในรายการสื่อและโพสต์เมื่อออกจากหน้า
@@ -568,8 +801,33 @@
     button.addEventListener('keydown', handleProfileTabKeydown);
   });
   const postRoot = document.querySelector('.profile-column');
+  profilePostsMore.addEventListener('click', loadMoreProfilePosts);
   postRoot.addEventListener('click', handleProfilePostClick);
   postRoot.addEventListener('submit', handleProfilePostComment);
+  document.querySelectorAll('[data-follow-list]').forEach((button) => button.addEventListener('click', () => {
+    const panel = document.querySelector('#profile-follow-list');
+    if (!panel.hidden && panel.dataset.kind === button.dataset.followList) {
+      followListGeneration += 1;
+      panel.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    document.querySelectorAll('[data-follow-list]').forEach((entry) => entry.setAttribute('aria-expanded', String(entry === button)));
+    showFollowList(button.dataset.followList, null, false);
+  }));
+  const profileFollowButton = document.querySelector('#profile-follow-button');
+  profileFollowButton?.addEventListener('click', async () => {
+    const targetId = String(viewedUser?.userId || '');
+    const viewerId = store.getVerifiedCurrentUserId?.();
+    if (!viewerId || !currentFollowSummary || profileFollowButton.disabled) return;
+    profileFollowButton.disabled = true;
+    try {
+      await window.UniGoSocialApi.setFollow(targetId, currentFollowSummary.isFollowing !== true);
+      await loadFollowSummary();
+    } catch (error) {
+      profileStatus.textContent = error.message || 'เปลี่ยนสถานะติดตามไม่ได้';
+    } finally { profileFollowButton.disabled = false; }
+  });
   portfolioList.addEventListener('click', (event) => {
     const bookmarkButton = event.target.closest('.saved-portfolio-bookmark-button');
     if (!bookmarkButton) return;
@@ -598,17 +856,39 @@
 
   }
   window.addEventListener('unigo-profile-state-change', (event) => {
-    const profileChanged = JSON.stringify(currentUser) !== JSON.stringify(event.detail.profile);
-    currentUser = event.detail.profile;
+    const verifiedProfile = store.getVerifiedCurrentProfile();
+    if (!verifiedProfile) {
+      hideOwnProfileUntilVerified();
+      syncProfileBookmarkButtons();
+      return;
+    }
+    const profileChanged = JSON.stringify(currentUser) !== JSON.stringify(verifiedProfile);
+    currentUser = verifiedProfile;
     if (isOwnProfile && profileChanged) {
-      viewedUser = publicProfiles.getById(currentUser.userId);
+      currentPosts = [];
+      portfolios = [];
+      savedSnapshots = [];
+      postInteractions.clear();
+      viewedUser = publicProfiles.getById(verifiedProfile.userId);
+      if (!viewedUser) {
+        hideOwnProfileUntilVerified();
+        return;
+      }
+      profileLayout.hidden = false;
+      notFoundPanel.hidden = true;
       updateProfileHeader(event.detail);
-      renderProfilePosts();
-      renderProfileMedia();
-      renderOwnedPortfolios();
-      renderSavedItems();
+      loadFollowSummary();
+      loadProfileContent();
     }
     syncProfileBookmarkButtons();
+  });
+  window.addEventListener('unigo-identity-status-change', (event) => {
+    const verifiedProfile = store.getVerifiedCurrentProfile();
+    if (event.detail?.status !== 'authenticated' || !verifiedProfile) {
+      hideOwnProfileUntilVerified();
+      return;
+    }
+    showVerifiedOwnProfile(verifiedProfile);
   });
   window.addEventListener('unigo-saved-items-change', () => {
     syncProfileBookmarkButtons();
@@ -617,18 +897,13 @@
   });
   window.addEventListener('storage', (event) => {
     if (event.key !== 'unigo-profile-v1') return;
-    currentUser = store.getState().profile;
-    if (isOwnProfile) {
-      viewedUser = publicProfiles.getById(currentUser.userId);
-      updateProfileHeader();
-      renderProfilePosts();
-      renderProfileMedia();
-      renderOwnedPortfolios();
-      renderSavedItems();
-    }
-    syncProfileBookmarkButtons();
+    // Ignore storage contents; only react if the verified session is no longer available.
+    const verifiedProfile = store.getVerifiedCurrentProfile();
+    if (!verifiedProfile) hideOwnProfileUntilVerified();
+    else if (isOwnProfile && currentUser?.userId !== verifiedProfile.userId) showVerifiedOwnProfile(verifiedProfile);
   });
   document.addEventListener('portfolio:removed', loadProfileContent);
+  document.addEventListener('portfolio:changed', loadProfileContent);
   window.addEventListener('pagehide', () => {
     cleanUpProfileUrls();
     if (profileCoverUrl) URL.revokeObjectURL(profileCoverUrl);
@@ -662,26 +937,50 @@
     try {
       const tags = [...new Set((text.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).map(tag => tag.slice(1)))];
       await window.UniGoPostStorage.save({ ...editingPost, text, tags, updatedAt: new Date().toISOString() });
-      editor.close();
-      editingPost = null;
-      await loadProfileContent();
-      document.dispatchEvent(new Event('social:post-created'));
-    } catch {
-      editError.textContent = 'บันทึกโพสต์ไม่สำเร็จ กรุณาลองอีกครั้ง';
+    } catch (error) {
+      if (error?.partialSave && error.persistedPost) {
+        const savedPost = error.persistedPost;
+        currentPosts = currentPosts.map(post => post.id === savedPost.id ? savedPost : post);
+        editingPost = null;
+        editor.close();
+        try { renderProfilePosts(); renderProfileMedia(); } catch { /* Keep the confirmed save even if rendering fails. */ }
+        try { await loadProfileContent(); } catch { /* The persistence result is reported separately below. */ }
+        profileStatus.textContent = 'บันทึกข้อความโพสต์แล้ว แต่ยืนยันข้อมูลหรืออัปเดตรูปไม่ครบ กรุณาตรวจรายการอีกครั้ง';
+        editError.hidden = true;
+        submit.disabled = false;
+        return;
+      }
+      editError.textContent = window.UniGoSocialApi.formatMutationError(error, 'บันทึกโพสต์ไม่สำเร็จ กรุณาลองอีกครั้ง');
       editError.hidden = false;
+      submit.disabled = false;
+      return;
+    }
+    editor.close();
+    editingPost = null;
+    editError.hidden = true;
+    profileStatus.textContent = '';
+    try {
+      await loadProfileContent();
+      if (postsReadFailed) profileStatus.textContent = 'บันทึกโพสต์แล้ว แต่โหลดรายการโพสต์ล่าสุดไม่สำเร็จ';
+    } catch {
+      profileStatus.textContent = 'บันทึกโพสต์แล้ว แต่แสดงรายการล่าสุดไม่สำเร็จ';
     } finally { submit.disabled = false; }
   });
   document.querySelector('#close-profile-post-editor').addEventListener('click', () => editor.close());
   editor.addEventListener('click', event => { if (event.target === editor) editor.close(); });
   document.addEventListener('social:post-created', loadProfileContent);
 
-  window.UniGoProfile = {
-    isOwnProfile,
-    get currentUser() { return store.getState().profile; },
-    get viewedUser() { return viewedUser; },
+  Object.defineProperties(profileApi, {
+    isOwnProfile: { value: isOwnProfile, enumerable: true },
+    currentUser: { get() { return store.getVerifiedCurrentProfile(); }, enumerable: true },
+    viewedUser: { get() { return viewedUser; }, enumerable: true },
+  });
+  Object.assign(profileApi, {
     activateTab: activateProfileTab,
     updateHeader: updateProfileHeader,
     showStatus(message) { document.querySelector('#profile-status').textContent = message; },
-  };
+  });
+  resolveProfileReady();
   loadProfileContent();
+  loadFollowSummary();
 }());

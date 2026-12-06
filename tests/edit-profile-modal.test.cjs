@@ -23,16 +23,19 @@ function setup(saveProfile = async () => {}) {
     return element;
   }
   const classes = new Set();
-  const state = { profile: { userId: 'me', nickname: 'แจน', bio: '' } };
+  const state = { profile: { userId: 'me', nickname: 'แจน', displayName: 'แจน', bio: '', age: 20, educationType: 'general' } };
+  const profile = { ...state.profile, schoolName: '', statusText: '' };
   const context = vm.createContext({
     window: {
       UniGoProfileStore: { currentUserId: 'me', getState: () => state, getDisplayName: profile => profile.nickname,
         getProfileAssets: async () => ({ avatar: null, cover: null }) },
-      UniGoProfile: { isOwnProfile: true, viewedUser: state.profile, showStatus() {} },
+      UniGoProfile: { ready: Promise.resolve(), isOwnProfile: true, viewedUser: state.profile, showStatus() {} },
+      UniGoAuth: { getMyProfile: async () => profile, updateMyProfile: saveProfile,
+        completeOnboarding: async () => ({ profile }), uploadAvatar: async () => {}, deleteAvatar: async () => {} },
       UniGoAccount: { saveProfile },
       UniGoPublicProfiles: { getDisplayName: profile => profile.nickname },
     },
-    document: { querySelector: get, contains: () => true,
+  document: { querySelector: get, createElement: () => ({ setAttribute() {}, remove() {} }), contains: () => true,
       documentElement: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } } },
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/edit-profile.js'), 'utf8'), context);

@@ -18,7 +18,7 @@ test('ตัวอย่างรูปโปรไฟล์คงรูปไ�
     document: { createElement: () => ({ setAttribute() {}, remove() { this.parent.children = []; } }) },
   });
   const source = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/edit-profile.js'), 'utf8');
-  vm.runInContext(source.slice(source.indexOf('  function renderPreview('), source.indexOf('  // เติมข้อมูล committed')), context);
+  vm.runInContext(source.slice(source.indexOf('  function renderPreview('), source.indexOf('  // เติมข้อมูลจาก profile cache')), context);
   context.renderPreview('avatar', {}, 'blob:first');
   assert.equal(avatar.children.length, 1);
   assert.equal(avatar.children[0].src, 'blob:first');
@@ -32,7 +32,7 @@ test('ตัวอย่างรูปโปรไฟล์คงรูปไ�
   assert.equal(avatar.label, 'แ');
 });
 
-test('เปิดแก้ไขด้วยรูปปัจจุบันทั้ง URL และไฟล์ในเครื่อง โดยไม่สลับรูปปกกับรูปโปรไฟล์', () => {
+test('เปิดตัวอย่างรูปที่มีอยู่โดยไม่สลับปกกับ Avatar และไม่คืนรูปปกที่ Backend ไม่มี', () => {
   function preview() {
     return { children: [], isConnected: true,
       set textContent(value) { this.label = value; this.children = []; },
@@ -43,10 +43,15 @@ test('เปิดแก้ไขด้วยรูปปัจจุบัน�
   const cover = preview();
   const assets = { avatar: { name: 'local-avatar' }, cover: { name: 'local-cover' } };
   const state = { profile: { userId: 'me', nickname: 'แจน', avatarUrl: 'https://example.com/avatar.png', coverUrl: 'https://example.com/cover.png' } };
+  const profile = { userId: 'me', age: 20, educationType: 'general', avatarUrl: state.profile.avatarUrl, coverUrl: state.profile.coverUrl };
+  const noAvatarProfile = { userId: 'me', age: 20, educationType: 'general' };
+  const stateWithoutRemoteImages = { profile: { userId: 'me', nickname: 'แจน' } };
   const context = vm.createContext({
     previews: { avatar, cover }, nickname: {}, bio: {}, status: {},
+    age: { value: '' }, educationError: {}, educationPanels: { school: {}, university: {}, general: {} },
     imageInputs: { avatar: {}, cover: {} }, changedImages: new Set(),
     clearErrors() {}, updateBioCount() {},
+    getEducationPayload: profile => ({ educationType: profile.educationType, age: Number(context.age.value) }),
     store: { currentUserId: 'me', getState: () => state, getDisplayName: profile => profile.nickname,
       getProfileAssets: async () => assets },
     URL: { createObjectURL: file => 'blob:' + file.name, revokeObjectURL() {} },
@@ -57,20 +62,20 @@ test('เปิดแก้ไขด้วยรูปปัจจุบัน�
   });
   const edit = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/edit-profile.js'), 'utf8');
   vm.runInContext(edit.slice(edit.indexOf('  function renderPreview('), edit.indexOf('  // ล้าง error')), context);
-  context.fillDraft(state, assets);
+  context.fillDraft(state, profile, assets);
   assert.equal(avatar.children[0].src, state.profile.avatarUrl);
   assert.equal(cover.children[0].src, state.profile.coverUrl);
   assert.equal(context.draftUrls.avatar, '');
   assert.equal(context.draftUrls.cover, '');
-  context.fillDraft({ profile: { userId: 'me', nickname: 'แจน' } }, assets);
+  context.fillDraft(stateWithoutRemoteImages, noAvatarProfile, assets);
   assert.equal(avatar.children[0].src, 'blob:local-avatar');
   assert.equal(cover.children[0].src, 'blob:local-cover');
-  const profile = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/profile.js'), 'utf8');
-  vm.runInContext(profile.slice(profile.indexOf('  async function renderProfileCover('), profile.indexOf('  // ใช้การ์ดเดียวกับหน้าฟีด')), context);
+  const profileSource = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/profile.js'), 'utf8');
+  vm.runInContext(profileSource.slice(profileSource.indexOf('  async function renderProfileCover('), profileSource.indexOf('  // ใช้การ์ดเดียวกับหน้าฟีด')), context);
   return (async () => {
     await context.renderProfileCover(state.profile);
     assert.equal(cover.children[0].src, state.profile.coverUrl);
     await context.renderProfileCover({ userId: 'me' });
-    assert.equal(cover.children[0].src, 'blob:local-cover');
+    assert.equal(cover.children.length, 0);
   })();
 });

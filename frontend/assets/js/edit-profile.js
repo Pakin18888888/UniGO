@@ -7,6 +7,13 @@
   const nickname = document.querySelector('#edit-profile-nickname');
   const bio = document.querySelector('#edit-profile-bio');
   const status = document.querySelector('#edit-profile-status');
+  const age = document.querySelector('#edit-profile-age');
+  const educationError = document.querySelector('#edit-education-error');
+  const educationPanels = {
+    school: document.querySelector('#edit-school-education'),
+    university: document.querySelector('#edit-university-education'),
+    general: document.querySelector('#edit-general-education'),
+  };
   const cancelButton = document.querySelector('#cancel-edit-profile');
   const imageInputs = {
     cover: document.querySelector('#edit-cover-file'),
@@ -29,6 +36,8 @@
   const changedImages = new Set();
   let returnFocus = null;
   let isSaving = false;
+  let editingProfile = null;
+  let initialEducation = null;
 
   // คืน Object URL ของ preview เมื่อผู้ใช้เปลี่ยนรูปหรือละทิ้ง draft
   function revokeDraftUrl(kind) {
@@ -55,10 +64,23 @@
     preview.append(image);
   }
 
-  // เติมข้อมูล committed ลงฟอร์มและ preview เมื่อเปิด modal ใหม่
-  function fillDraft(state, assets) {
+  // เติมข้อมูลจาก profile cache ที่เพิ่งยืนยันกับ Backend ลงฟอร์ม
+  function fillDraft(state, profile, assets) {
     nickname.value = store.getDisplayName(state.profile);
     bio.value = state.profile.bio || '';
+    age.value = profile.age ? String(profile.age) : '';
+    editingProfile = profile;
+    educationError.textContent = '';
+    educationError.hidden = true;
+    Object.values(educationPanels).forEach(panel => { panel.hidden = true; });
+    if (educationPanels[profile.educationType]) educationPanels[profile.educationType].hidden = false;
+    document.querySelector('#edit-school-name').value = profile.schoolName || '';
+    document.querySelector('#edit-grade-level').value = profile.gradeLevel || '';
+    document.querySelector('#edit-university-name').value = profile.universityName || '';
+    document.querySelector('#edit-university-year').value = profile.universityYear ? String(profile.universityYear) : '';
+    document.querySelector('#edit-general-school').value = profile.schoolName || '';
+    document.querySelector('#edit-general-status').value = profile.statusText || '';
+    initialEducation = getEducationPayload(profile);
     committedAssets = { cover: assets.cover || null, avatar: assets.avatar || null };
     draftAssets = { ...committedAssets };
     draftUrls = { cover: '', avatar: '' };
@@ -94,13 +116,20 @@
     document.querySelector('#edit-profile-bio-count').textContent = `${bio.value.length}/200`;
   }
 
-  // เปิดหน้าต่างได้เฉพาะเจ้าของโปรไฟล์และโหลดรูป committed จาก IndexedDB
+  // เปิดหน้าต่างได้เฉพาะเจ้าของโปรไฟล์ที่ยืนยันด้วย Session
   async function openEditProfile(opener = null) {
-    if (!profileApi || !profileApi.isOwnProfile || profileApi.viewedUser.userId !== store.currentUserId || dialog.open) return;
+    if (!profileApi || dialog.open) return;
     status.textContent = '';
     try {
-      const [state, assets] = [store.getState(), await store.getProfileAssets(store.currentUserId)];
-      fillDraft(state, assets);
+      await profileApi.ready;
+      if (!profileApi.isOwnProfile || profileApi.viewedUser.userId !== store.currentUserId) return;
+      const profile = await window.UniGoAuth.getMyProfile();
+      const state = store.getState();
+      fillDraft(state, profile, { avatar: null, cover: null });
+      nickname.value = profile.displayName || store.getDisplayName(state.profile);
+      bio.value = profile.bio || '';
+      draftExternalUrls.avatar = profile.avatarUrl || '';
+      if (draftExternalUrls.avatar) renderPreview('avatar', draftExternalUrls.avatar, draftExternalUrls.avatar);
       returnFocus = opener && document.contains(opener) ? opener : document.querySelector('#open-edit-profile');
       dialog.showModal();
       document.documentElement.classList.add('edit-profile-open');
@@ -181,29 +210,67 @@
       bio.setAttribute('aria-invalid', 'true');
       firstInvalid ||= bio;
     }
+    const education = getEducationPayload(editingProfile || {});
+    let educationMessage = '';
+    if (!Number.isInteger(education?.age) || education.age < 13 || education.age > 120) {
+      educationMessage = 'อายุต้องอยู่ระหว่าง 13 ถึง 120 ปี';
+    } else if (education?.educationType === 'school' && (!education.schoolName || !education.gradeLevel)) {
+      educationMessage = 'กรุณากรอกสถานศึกษาและระดับชั้น';
+    } else if (education?.educationType === 'university' && (!education.universityName || !Number.isInteger(education.universityYear) || education.universityYear < 1 || education.universityYear > 10)) {
+      educationMessage = 'กรุณากรอกมหาวิทยาลัยและชั้นปีระหว่าง 1 ถึง 10';
+    } else if (!education) {
+      educationMessage = 'ไม่พบประเภทการศึกษาที่ Backend รองรับ';
+    }
+    educationError.textContent = educationMessage;
+    educationError.hidden = !educationMessage;
+    if (educationMessage && !firstInvalid) firstInvalid = age;
     if (firstInvalid) firstInvalid.focus();
     return !firstInvalid;
   }
 
-  // บันทึก profile text และรูป โดย rollback รูปหาก localStorage เขียนไม่สำเร็จ
+  function getEducationPayload(profile) {
+    const payload = { educationType: profile.educationType, age: Number(age.value) };
+    if (profile.educationType === 'school') {
+      payload.schoolName = document.querySelector('#edit-school-name').value.trim();
+      payload.gradeLevel = document.querySelector('#edit-grade-level').value.trim();
+    } else if (profile.educationType === 'university') {
+      payload.universityName = document.querySelector('#edit-university-name').value.trim();
+      payload.universityYear = Number(document.querySelector('#edit-university-year').value);
+    } else if (profile.educationType === 'general') {
+      const schoolName = document.querySelector('#edit-general-school').value.trim();
+      if (schoolName) payload.schoolName = schoolName;
+    } else return null;
+    return payload;
+  }
+
+  // บันทึกเฉพาะฟิลด์และ Avatar ที่ Backend รองรับ
   async function handleEditProfileSubmit(event) {
     event.preventDefault();
     if (isSaving || !validateDraft()) return;
-    const current = store.getState();
-    const next = {
-      ...current,
-      profile: { ...current.profile, nickname: nickname.value.trim(), bio: bio.value },
-    };
-    // เปลี่ยนหรือลบรูปแล้วจึงล้าง URL เก่า เพื่อไม่ให้ URL ทับรูปใหม่
-    changedImages.forEach(kind => { next.profile[kind + 'Url'] = ''; });
     isSaving = true;
     const saveButton = form.querySelector('[type="submit"]');
     saveButton.disabled = true;
     cancelButton.disabled = true;
-    status.textContent = 'กำลังบันทึกโปรไฟล์ในอุปกรณ์นี้…';
+    status.textContent = 'กำลังบันทึกโปรไฟล์…';
     try {
-      await window.UniGoAccount.saveProfile(next, draftAssets);
-      committedAssets = { ...draftAssets };
+      const education = getEducationPayload(editingProfile || {});
+      await window.UniGoAuth.updateMyProfile({
+        displayName: nickname.value.trim(),
+        bio: bio.value.trim() || null,
+        ...(education?.educationType === 'general'
+          ? { statusText: document.querySelector('#edit-general-status').value.trim() || null }
+          : {}),
+      });
+      if (JSON.stringify(education) !== JSON.stringify(initialEducation)) {
+        const updated = await window.UniGoAuth.completeOnboarding(education);
+        editingProfile = updated.profile;
+        initialEducation = getEducationPayload(editingProfile);
+      }
+      if (changedImages.has('avatar')) {
+        if (draftAssets.avatar instanceof Blob) await window.UniGoAuth.uploadAvatar(draftAssets.avatar);
+        else await window.UniGoAuth.deleteAvatar();
+      }
+      await window.UniGoAuth.getMyProfile();
       profileApi.showStatus('บันทึกโปรไฟล์แล้ว');
       revokeDraftUrl('cover');
       revokeDraftUrl('avatar');

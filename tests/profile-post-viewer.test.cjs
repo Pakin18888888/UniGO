@@ -26,45 +26,62 @@ class Element {
   }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   addEventListener(name, handler) { (this.listeners[name] ||= []).push(handler); }
-  dispatchEvent(event) { event.target ||= this; (this.listeners[event.type] || []).forEach(handler => handler(event)); if (event.bubbles) this.parent?.dispatchEvent(event); }
+  dispatchEvent(event) {
+    event.target ||= this;
+    const pending = (this.listeners[event.type] || []).map(handler => handler(event));
+    if (event.bubbles && this.parent) pending.push(this.parent.dispatchEvent(event));
+    return Promise.all(pending);
+  }
 }
 
-test('เปิดรูปจากแท็บสื่อ ใช้รายละเอียดโพสต์เดิม เลื่อนภาพ ปิด และคืนโฟกัสได้', () => {
+test('เปิดรูปจากแท็บสื่อ ใช้รายละเอียดโพสต์เดิม เลื่อนภาพ ปิด และคืนโฟกัสได้', async () => {
   const column = new Element();
   const hiddenPostsPanel = new Element(); hiddenPostsPanel.hidden = true;
-  const post = new Element(); post.className = 'post profile-post'; post.dataset.postId = 'one';
+  const post = new Element(); post.className = 'post profile-post'; post.dataset.postId = 'one'; post.dataset.id = 'one';
   const comments = new Element(); comments.className = 'comments'; comments.hidden = true;
   const grid = new Element(); grid.className = 'post-image-grid';
   post.append(comments, grid); hiddenPostsPanel.append(post); column.append(hiddenPostsPanel);
   const thumbnail = new Element('button'); column.append(thumbnail);
+  let displayedPost = post;
+  let displayedComments = comments;
   const document = new Element();
   const report = new Element(); report.hidden = true;
   document.querySelector = selector => selector === '#report-overlay' ? report : column;
   document.createElement = tag => new Element(tag);
   document.createComment = () => new Element('comment');
-  const context = vm.createContext({ document, window: {}, currentPosts: [{ id: 'one', images: ['first.png', 'second.png'] }],
-    postList: { querySelectorAll: () => [post] }, mediaList: new Element(),
+  const context = vm.createContext({ document,
+    window: { UniGoSocialApi: { getPost: async id => ({ id, images: ['first.png', 'second.png'], content: '', author: { id: '1' }, media: [] }) } },
+    currentPosts: [{ id: 'one', images: ['first.png', 'second.png'] }],
+    postList: { querySelectorAll: () => [displayedPost] }, mediaList: new Element(),
+    createPost: apiPost => {
+      displayedPost = new Element(); displayedPost.className = 'post profile-post';
+      displayedPost.dataset.id = apiPost.id; displayedPost.dataset.postId = apiPost.id;
+      displayedComments = new Element(); displayedComments.className = 'comments'; displayedComments.hidden = true;
+      const grid = new Element(); grid.className = 'post-image-grid';
+      displayedPost.append(displayedComments, grid);
+      return displayedPost;
+    },
     CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } },
   });
   vm.runInContext(fs.readFileSync(path.join(root, 'assets/js/feed/post-detail.js'), 'utf8'), context);
   const source = fs.readFileSync(path.join(root, 'assets/js/profile.js'), 'utf8');
   vm.runInContext(source.slice(source.indexOf('  function openMediaViewer('), source.indexOf('  // เปลี่ยนแท็บโปรไฟล์')), context);
-  context.openMediaViewer({ sourcePostId: 'one', index: 1 }, thumbnail);
+  await context.openMediaViewer({ sourcePostId: 'one', index: 1 }, thumbnail);
   const overlay = column.querySelector('.post-detail-overlay');
   assert.equal(overlay.hidden, false);
-  assert.equal(post.parent, overlay, 'ตัวดูรูปต้องอยู่นอก panel โพสต์ที่ซ่อนอยู่');
-  assert.equal(comments.hidden, false);
-  assert.equal(post.querySelector('.post-detail-image').querySelector('img').src, 'second.png');
-  const previous = post.querySelector('.post-detail-previous');
+  assert.equal(displayedPost.parent, overlay, 'ตัวดูรูปต้องอยู่นอก panel โพสต์ที่ซ่อนอยู่');
+  assert.equal(displayedComments.hidden, false);
+  assert.equal(displayedPost.querySelector('.post-detail-image').querySelector('img').src, 'second.png');
+  const previous = displayedPost.querySelector('.post-detail-previous');
   previous.dispatchEvent({ type: 'click' });
-  assert.equal(post.querySelector('.post-detail-image').querySelector('img').src, 'first.png');
+  assert.equal(displayedPost.querySelector('.post-detail-image').querySelector('img').src, 'first.png');
   assert.equal(previous.hidden, true);
   overlay.dispatchEvent({ type: 'click', bubbles: true });
   assert.equal(overlay.hidden, true);
-  assert.equal(post.parent, hiddenPostsPanel);
-  assert.equal(comments.hidden, true);
+  assert.equal(displayedPost.parent, hiddenPostsPanel);
+  assert.equal(displayedComments.hidden, true);
   assert.equal(thumbnail.focused, true);
-  context.openMediaViewer({ sourcePostId: 'one', index: 0 }, thumbnail);
+  await context.openMediaViewer({ sourcePostId: 'one', index: 0 }, thumbnail);
   document.dispatchEvent({ type: 'keydown', key: 'Escape' });
   assert.equal(overlay.hidden, true);
 });
@@ -104,7 +121,7 @@ test('แท็บสื่อแสดงรูปแรกต่อโพส�
 });
 
 for (const images of [[], ['first.png', 'second.png']]) {
-  test(`เปิดโพสต์ที่บันทึก${images.length ? 'มีรูป' : 'ไม่มีรูป'}ด้วยการ์ดเต็ม และเก็บกวาดการ์ดชั่วคราวเมื่อปิด`, () => {
+  test(`เปิดโพสต์ที่บันทึก${images.length ? 'มีรูป' : 'ไม่มีรูป'}ด้วยการ์ดเต็ม และเก็บกวาดการ์ดชั่วคราวเมื่อปิด`, async () => {
     const column = new Element();
     const postList = new Element(); column.append(postList);
     const opener = new Element('button'); column.append(opener);
@@ -119,6 +136,14 @@ for (const images of [[], ['first.png', 'second.png']]) {
     const context = vm.createContext({
       document, window, postList, savedPostObjectUrls: [],
       revokeUrls() { cleaned = true; },
+      createPost(post) {
+        createdCard = new Element(); createdCard.className = 'post profile-post';
+        createdCard.dataset.id = post.id; createdCard.dataset.postId = post.id;
+        const comments = new Element(); comments.className = 'comments'; comments.hidden = true;
+        createdCard.append(comments);
+        if (images.length) { const grid = new Element(); grid.className = 'post-image-grid'; createdCard.append(grid); }
+        return createdCard;
+      },
       createProfilePost(post) {
         createdCard = new Element(); createdCard.className = 'post profile-post';
         const comments = new Element(); comments.className = 'comments'; comments.hidden = true;
@@ -133,7 +158,8 @@ for (const images of [[], ['first.png', 'second.png']]) {
     vm.runInContext(fs.readFileSync(path.join(root, 'assets/js/feed/post-detail.js'), 'utf8'), context);
     const profile = fs.readFileSync(path.join(root, 'assets/js/profile.js'), 'utf8');
     vm.runInContext(profile.slice(profile.indexOf('  function openSavedPost('), profile.indexOf('  // ยกเลิกบันทึกแล้วโฟกัส')), context);
-    context.openSavedPost({ id: 'saved', images }, opener);
+    window.UniGoSocialApi = { getPost: async id => ({ id, images, content: '', author: { id: '1' }, media: [] }) };
+    await context.openSavedPost({ id: 'saved', images }, opener);
     const overlay = column.querySelector('.post-detail-overlay');
     assert.equal(overlay.hidden, false);
     assert.equal(createdCard.parent, overlay);
@@ -148,3 +174,102 @@ for (const images of [[], ['first.png', 'second.png']]) {
     assert.equal(opener.focused, true);
   });
 }
+
+function createProfilePostEditorHarness({ save, reload }) {
+  const editor = new Element('dialog');
+  editor.showModal = () => { editor.open = true; };
+  editor.close = () => { editor.open = false; };
+  const editForm = new Element('form');
+  const editText = new Element('textarea'); editText.value = '';
+  const editError = new Element('p'); editError.hidden = true;
+  const submit = new Element('button'); submit.disabled = false;
+  editForm.querySelector = selector => selector === '[type="submit"]' ? submit : null;
+  const close = new Element('button');
+  const profileStatus = new Element('p');
+  const elements = new Map([
+    ['#profile-post-editor', editor], ['#profile-post-edit-form', editForm],
+    ['#profile-post-edit-text', editText], ['#profile-post-edit-error', editError],
+    ['#close-profile-post-editor', close], ['#profile-status', profileStatus]
+  ]);
+  const document = new Element('document');
+  document.querySelector = selector => elements.get(selector) || null;
+  const dispatchedEvents = [];
+  const dispatch = document.dispatchEvent.bind(document);
+  document.dispatchEvent = event => { dispatchedEvents.push(event.type); return dispatch(event); };
+  const savedPost = { id: '39', authorId: '7', text: 'saved text', images: ['/uploads/post.webp'], media: [{ id: '5', url: '/uploads/post.webp' }] };
+  const window = {
+    UniGoPortfolio: { isOwnPost: post => post?.authorId === '7' },
+    UniGoPostStorage: { save },
+    UniGoSocialApi: { formatMutationError: (_error, fallback) => fallback }
+  };
+  const currentPosts = [{ id: '39', authorId: '7', text: 'old text', images: ['/uploads/post.webp'], media: [{ id: '5', url: '/uploads/post.webp' }] }];
+  const context = vm.createContext({
+    document, window, currentPosts, profileStatus, postsReadFailed: false,
+    renderProfilePosts() {}, renderProfileMedia() {}, loadProfileContent: reload,
+    Event: class { constructor(type) { this.type = type; } },
+    Set, Date, console
+  });
+  const source = fs.readFileSync(path.join(root, 'assets/js/profile.js'), 'utf8');
+  const start = source.indexOf("  const editor = document.querySelector('#profile-post-editor');");
+  const end = source.indexOf('  Object.defineProperties(profileApi', start);
+  assert(start >= 0 && end > start, 'Profile edit handler block must exist.');
+  vm.runInContext(source.slice(start, end), context);
+  context.window.UniGoPostEditor(currentPosts[0]);
+  editText.value = ' saved text #tag ';
+  return { context, editor, editForm, editText, editError, submit, profileStatus, currentPosts, savedPost, document, dispatchedEvents };
+}
+
+test('Profile edit treats PATCH as saved when the follow-up render fails', async () => {
+  const saved = [];
+  let reloads = 0;
+  const h = createProfilePostEditorHarness({
+    save: async post => { saved.push(post); return { ...post, id: '39' }; },
+    reload: async () => { reloads += 1; throw new Error('render failed'); }
+  });
+  await h.editForm.dispatchEvent({ type: 'submit', preventDefault() {} });
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].id, '39');
+  assert.deepEqual(Array.from(saved[0].images), ['/uploads/post.webp']);
+  assert.equal(reloads, 1);
+  assert.equal(h.editor.open, false);
+  assert.equal(h.editError.hidden, true);
+  assert.match(h.profileStatus.textContent, /บันทึกโพสต์แล้ว/);
+  assert.equal(h.submit.disabled, false);
+  assert.equal((h.document.listeners['social:post-created'] || []).length, 1, 'The handler must not dispatch a second refresh event after directly reloading.');
+  assert(!h.dispatchedEvents.includes('social:post-created'));
+});
+
+test('Profile edit reports a partial media/verification failure as an already saved post', async () => {
+  const persisted = { id: '39', authorId: '7', text: 'saved text', images: ['/uploads/post.webp'], media: [{ id: '5', url: '/uploads/post.webp' }] };
+  const h = createProfilePostEditorHarness({
+    save: async () => { const error = new Error('media verification failed'); error.partialSave = true; error.persistedPost = persisted; throw error; },
+    reload: async () => {}
+  });
+  await h.editForm.dispatchEvent({ type: 'submit', preventDefault() {} });
+  assert.equal(h.editor.open, false);
+  assert.equal(h.context.currentPosts[0].text, 'saved text');
+  assert.match(h.profileStatus.textContent, /บันทึกข้อความโพสต์แล้ว/);
+  assert.equal(h.editError.hidden, true);
+  assert.equal(h.submit.disabled, false);
+});
+
+test('Profile edit keeps the editor open when the PATCH itself fails', async () => {
+  let reloads = 0;
+  const h = createProfilePostEditorHarness({
+    save: async () => { const error = new Error('forbidden'); error.status = 403; throw error; },
+    reload: async () => { reloads += 1; }
+  });
+  await h.editForm.dispatchEvent({ type: 'submit', preventDefault() {} });
+  assert.equal(h.editor.open, true);
+  assert.equal(h.editError.hidden, false);
+  assert.match(h.editError.textContent, /บันทึกโพสต์ไม่สำเร็จ/);
+  assert.equal(reloads, 0);
+  assert.equal(h.submit.disabled, false);
+});
+
+test('Profile post editor overrides the later two-column profile form styles', () => {
+  const css = fs.readFileSync(path.join(root, 'assets/css/peak-pages.css'), 'utf8');
+  assert.match(css, /#profile-post-editor \.profile-post-edit-content\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(css, /#profile-post-editor \.profile-post-edit-content > #profile-post-edit-text[\s\S]*?width:\s*100%/);
+  assert.match(css, /#profile-post-editor \.profile-post-edit-content > label[\s\S]*?text-align:\s*left/);
+});

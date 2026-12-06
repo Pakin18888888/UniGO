@@ -1,7 +1,7 @@
 'use strict';
 
 const { pool } = require('../config/database');
-const { MAX_ACTIVE_ITEMS } = require('../validators/portfolio.validator');
+const { MAX_ACTIVE_ITEMS, encodePublicPortfolioCursor } = require('../validators/portfolio.validator');
 const { preparePostImage } = require('./post-image-storage');
 const {
     IMAGE_KEY_PATTERN,
@@ -144,6 +144,72 @@ async function getPublicPortfolio(userId) {
         [String(userId)]
     );
     return rows[0] || null;
+}
+
+async function getPublicPortfolios({ limit, cursor }) {
+    const conditions = [
+        "p.visibility = 'public'",
+        'p.deleted_at IS NULL',
+        'u.is_active = 1'
+    ];
+    const values = [];
+    if (cursor !== null) {
+        const cursorDate = cursor.createdAt.replace('T', ' ').replace('Z', '');
+        conditions.push('(p.created_at < ? OR (p.created_at = ? AND p.id < ?))');
+        values.push(cursorDate, cursorDate, cursor.id);
+    }
+    values.push(limit + 1);
+
+    const [rows] = await pool.execute(
+        `SELECT CAST(p.id AS CHAR) AS id,
+                CAST(p.user_id AS CHAR) AS userId,
+                p.title, p.summary, p.visibility,
+                DATE_FORMAT(p.created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt,
+                u.username,
+                pr.display_name AS displayName,
+                pr.avatar_url AS avatarUrl,
+                cover.image_key AS coverImageKey
+         FROM portfolios AS p
+         INNER JOIN users AS u ON u.id = p.user_id
+         INNER JOIN profiles AS pr ON pr.user_id = u.id
+         LEFT JOIN portfolio_items AS cover ON cover.id = (
+             SELECT candidate.id
+             FROM portfolio_items AS candidate
+             WHERE candidate.portfolio_id = p.id
+               AND candidate.deleted_at IS NULL
+               AND candidate.image_key IS NOT NULL
+             ORDER BY candidate.sort_order ASC, candidate.id ASC
+             LIMIT 1
+         )
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY p.created_at DESC, p.id DESC
+         LIMIT ?`,
+        values
+    );
+
+    const hasMore = rows.length > limit;
+    const pageRows = rows.slice(0, limit);
+    return {
+        portfolios: pageRows.map(row => ({
+            id: row.id,
+            userId: row.userId,
+            title: row.title,
+            summary: row.summary,
+            visibility: row.visibility,
+            createdAt: row.createdAt,
+            owner: {
+                id: row.userId,
+                username: row.username,
+                displayName: row.displayName,
+                avatarUrl: row.avatarUrl
+            },
+            coverUrl: row.coverImageKey ? portfolioImageUrl(row.coverImageKey) : null
+        })),
+        nextCursor: hasMore && pageRows.length
+            ? encodePublicPortfolioCursor(pageRows[pageRows.length - 1].createdAt, pageRows[pageRows.length - 1].id)
+            : null,
+        hasMore
+    };
 }
 
 async function createPortfolio(userId, sessionVersion, data) {
@@ -422,7 +488,7 @@ async function getPortfolioImagePath(filename, viewerId = null) {
 }
 
 module.exports = {
-    createError, getMyPortfolio, getPublicPortfolio, createPortfolio,
+    createError, getMyPortfolio, getPublicPortfolio, getPublicPortfolios, createPortfolio,
     updatePortfolio, deletePortfolio, restorePortfolio, getMyPortfolioItems,
     getPublicPortfolioItems, createPortfolioItem, updatePortfolioItem,
     deletePortfolioItem, restorePortfolioItem, reorderPortfolioItems,

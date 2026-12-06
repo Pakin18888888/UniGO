@@ -1,6 +1,6 @@
 // ใช้สถานะถูกใจเดียวกันบนการ์ดและหน้าดูพอร์ต เก็บการกดของผู้ใช้ไว้ในเครื่อง
 (function () {
-  const key = 'unigo-portfolio-likes';
+  const key = `unigo-portfolio-likes-${window.UniGoProfileStore.currentUserId}`;
   function ids() {
     try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value.filter((id) => typeof id === 'string' && !id.startsWith('demo-')) : []; }
     catch { return []; }

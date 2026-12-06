@@ -17,7 +17,9 @@
     const avatar = document.createElement('span');
     avatar.className = 'avatar avatar-user comment-avatar';
     avatar.setAttribute('aria-hidden', 'true');
-    if (author.avatarUrl) {
+    if (window.UniGoPublicProfiles) {
+      window.UniGoPublicProfiles.renderAvatar(avatar, { ...author, userId: author.id || author.userId });
+    } else if (author.avatarUrl) {
       const image = document.createElement('img');
       image.src = author.avatarUrl;
       image.alt = '';

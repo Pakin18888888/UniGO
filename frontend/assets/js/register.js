@@ -1,6 +1,7 @@
 const registerForm = document.querySelector("#register-form");
 const givenNameInput = document.querySelector("#register-given-name");
 const familyNameInput = document.querySelector("#register-family-name");
+const nicknameInput = document.querySelector("#register-nickname");
 const usernameInput = document.querySelector("#register-username");
 const emailInput = document.querySelector("#register-email");
 const passwordInput = document.querySelector("#register-password");
@@ -9,6 +10,7 @@ const consentInput = document.querySelector("#register-consent");
 const registerInputs = [
   givenNameInput,
   familyNameInput,
+  nicknameInput,
   usernameInput,
   emailInput,
   passwordInput,
@@ -19,6 +21,9 @@ let hasAttemptedSubmit = false;
 
 // คืนข้อความผิดพลาดของช่องที่กำลังตรวจ
 function getFieldErrorMessage(input) {
+  if (input === nicknameInput && input.value.trim().length === 0) {
+    return "กรุณากรอกชื่อเล่นที่ต้องการแสดง";
+  }
   if (input === givenNameInput && input.value.trim().length === 0) {
     return "กรุณากรอกชื่อ";
   }
@@ -110,8 +115,8 @@ function handleRegisterInput(event) {
   }
 }
 
-// เดโม Frontend: ตรวจฟอร์มแล้วไปตั้งค่าบัญชี โดยยังไม่ได้สร้างบัญชีจริง
-function handleRegisterSubmit(event) {
+// ตรวจฟอร์มและบันทึกข้อมูลบัญชีก่อนเปิดขั้นตั้งค่าโปรไฟล์
+async function handleRegisterSubmit(event) {
   event.preventDefault();
   hasAttemptedSubmit = true;
 
@@ -121,8 +126,24 @@ function handleRegisterSubmit(event) {
     return;
   }
 
-  // เดโม Frontend: ข้อมูลสมัครสมาชิกยังไม่ถูกสร้างบัญชีจริง
-  window.location.assign(window.UniGoRoutes.onboarding);
+  const button = registerForm.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await window.UniGoAccount.register({
+      firstName: givenNameInput.value.trim(), lastName: familyNameInput.value.trim(),
+      nickname: nicknameInput.value.trim(),
+      username: usernameInput.value.trim(), email: emailInput.value.trim(),
+      password: passwordInput.value,
+    });
+    window.location.assign(window.UniGoRoutes.onboarding);
+  } catch (error) {
+    setFieldError(emailInput, error.message || 'บันทึกข้อมูลไม่ได้ กรุณาลองใหม่');
+  } finally {
+    passwordInput.value = '';
+    confirmationInput.value = '';
+    button.disabled = false;
+  }
 }
 
 registerForm.addEventListener("submit", handleRegisterSubmit);

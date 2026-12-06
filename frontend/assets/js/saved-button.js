@@ -21,6 +21,11 @@ window.createSavedButton = function (item) {
   }
   showState(false);
 
+  // เมื่อยกเลิกบันทึกในหน้าโปรไฟล์ ให้ปุ่มของการ์ดที่เปิดอยู่เปลี่ยนตาม
+  button.addEventListener('saved:sync', () => {
+    showState(window.UniGoProfileStore.hasSavedItem(item.type, item.id));
+  });
+
   window.UniGoSaved.has(item.type, item.id).then((saved) => {
     showState(saved);
   }).catch(() => {
@@ -44,3 +49,7 @@ window.createSavedButton = function (item) {
   });
   return button;
 };
+
+window.addEventListener('unigo-saved-items-change', () => {
+  document.querySelectorAll('.save-button').forEach((button) => button.dispatchEvent(new Event('saved:sync')));
+});

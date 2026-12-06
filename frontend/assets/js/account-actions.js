@@ -1,6 +1,5 @@
 // จัดการกล่องยืนยันออกจากระบบและคำขอลบบัญชีจำลองแยกจากการบันทึก Settings
 (function () {
-  const store = window.UniGoProfileStore;
   const logoutDialog = document.querySelector('#logout-dialog');
   const deleteDialog = document.querySelector('#delete-dialog');
   const deleteForm = document.querySelector('#delete-account-form');
@@ -11,13 +10,6 @@
   const deleteConsent = document.querySelector('#delete-consent');
   let logoutOpener = null;
   let deleteOpener = null;
-
-  // แปลง ISO timestamp เป็นวันที่อ่านง่ายตามเขตเวลา Asia/Bangkok
-  function formatBangkokDate(value) {
-    return new Intl.DateTimeFormat('th-TH', {
-      timeZone: 'Asia/Bangkok', dateStyle: 'long', timeStyle: 'short',
-    }).format(new Date(value));
-  }
 
   // ล้างเหตุผลและข้อความ error ของกล่องลบบัญชีโดยไม่แตะ draft Settings
   function resetDeleteDialog() {
@@ -57,11 +49,16 @@
     closeLogoutDialog();
   }
 
-  // ทิ้ง draft แบบชัดเจนก่อนกลับหน้า Login โดยไม่ล้างข้อมูลพอร์ตหรือ demo อื่น
-  function handleLogoutConfirm() {
-    closeLogoutDialog();
-    window.UniGoProfileSettings.discardAndClose();
-    window.location.assign('index.html');
+  // ออกจากระบบและทิ้งข้อมูลร่าง โดยเก็บผลงานที่สร้างไว้
+  async function handleLogoutConfirm() {
+    try {
+      await window.UniGoAccount.logout();
+      closeLogoutDialog();
+      window.UniGoProfileSettings.discardAndClose();
+      window.location.assign('index.html');
+    } catch {
+      window.UniGoProfile.showStatus('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
+    }
   }
 
   // เปิดกล่องขอลบบัญชีและจำปุ่มต้นทางสำหรับคืนโฟกัส
@@ -105,29 +102,29 @@
     return { selected, missingReason, missingConsent };
   }
 
-  // บันทึกวันเวลาคำขอลบ 30 วันใน account demo โดยไม่ลบข้อมูลอื่น
-  function handleDeleteSubmit(event) {
+  // ส่งเหตุผลขอลบบัญชีและรอการยืนยันจาก Backend
+  async function handleDeleteSubmit(event) {
     event.preventDefault();
     const validation = validateDeleteRequest();
     if (validation.missingReason) { reasonInputs[0].focus(); return; }
     if (validation.missingConsent) { deleteConsent.focus(); return; }
-    const requestedAt = new Date();
-    const scheduledDeletionAt = new Date(requestedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const next = store.getState();
-    next.accountDeletionRequest = {
-      requestedAt: requestedAt.toISOString(),
-      scheduledDeletionAt: scheduledDeletionAt.toISOString(),
-      reasons: validation.selected.map((input) => input.value),
-      otherReason: otherReasonInput.checked ? otherReasonDetail.value.trim() : '',
-    };
+    const button = document.querySelector('#confirm-delete');
+    if (button.disabled) return;
+    button.disabled = true;
     try {
-      store.saveState(next);
+      const response = await window.UniGoAccount.request('requestAccountDeletion', {
+        reasons: validation.selected.map((input) => input.value),
+        otherReason: otherReasonInput.checked ? otherReasonDetail.value.trim() : '',
+      });
+      if (response?.confirmed !== true) throw new Error('ระบบยังไม่ยืนยันคำขอลบบัญชี');
+      await window.UniGoAccount.logout();
       deleteDialog.close();
       window.UniGoProfileSettings.discardAndClose();
-      window.alert(`บันทึกคำขอลบบัญชีจำลองแล้ว · ไม่มีการลบบัญชีจริง\nวันที่กำหนดตาม Asia/Bangkok: ${formatBangkokDate(scheduledDeletionAt)}`);
       window.location.assign('index.html');
-    } catch {
-      document.querySelector('#delete-form-status').textContent = 'บันทึกคำขอไม่สำเร็จ ข้อมูลร่าง Settings ยังไม่ถูกเปลี่ยน';
+    } catch (error) {
+      document.querySelector('#delete-form-status').textContent = error.message || 'ส่งคำขอไม่สำเร็จ กรุณาลองใหม่';
+    } finally {
+      button.disabled = false;
     }
   }
 

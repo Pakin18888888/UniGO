@@ -185,7 +185,10 @@
     if (event.key === 'ArrowDown') { event.preventDefault(); list.querySelector('a, button')?.focus(); }
   });
   host.addEventListener('keydown', (event) => { if (event.key === 'Escape') { close(); input.focus(); close(); } });
-  document.addEventListener('click', (event) => { if (!host.contains(event.target)) close(); });
+  document.addEventListener('click', (event) => {
+    // ใช้เส้นทางตอนเริ่มคลิก เพราะการลบประวัติจะวาดรายการใหม่และถอดปุ่มเดิมออก
+    if (!event.composedPath().includes(host)) close();
+  });
   // คงโฟกัสไว้ที่ช่องค้นหาระหว่างกดเมนู เพื่อไม่ให้แผงหายก่อน click
   panel.addEventListener('mousedown', (event) => {
     if (event.button === 0 && event.target.closest('a, button')) event.preventDefault();

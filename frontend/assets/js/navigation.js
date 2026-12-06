@@ -1,78 +1,73 @@
-// จัดการเมนูบัญชีร่วมกันในทุกหน้าที่มี Sidebar
+// เมนูซ้ายและเมนูบัญชีใช้รายการและไอคอนชุดเดียวกันทุกหน้า
 (function () {
+  const navigation = document.querySelector('.navigation');
   const menuToggle = document.querySelector('.menu-area .menu-toggle');
   const settingsMenu = document.querySelector('.menu-area .settings-menu');
-  if (!menuToggle || !settingsMenu) return;
-  const navigation = document.querySelector('.navigation');
-  if (!navigation) return;
   const routeConfig = window.UniGoRoutes;
-  if (!routeConfig) return;
-  const menuHasActions = settingsMenu.querySelector('[data-menu-action], [role="menuitem"]');
-  if (!menuHasActions) return;
-  const menuItems = [...settingsMenu.querySelectorAll('[data-menu-action], [role="menuitem"]')];
-  const menuActionItems = [...settingsMenu.querySelectorAll('[data-menu-action]')];
+  if (!navigation || !menuToggle || !settingsMenu || !routeConfig) return;
   const profileModalAvailable = Boolean(document.querySelector('#profile-layout'));
-
-  // กำหนด active menu จาก URL ให้ตรงกันทุกหน้าหลัก
   const currentPath = decodeURIComponent(window.location.pathname.split('/').pop() || '');
-  const currentRouteKey = Object.entries(routeConfig).find(([key, route]) => {
-    if (key === 'settings' || key === 'logout') return false;
-    const routePath = decodeURIComponent(route.split('?')[0]);
-    return routePath === currentPath;
-  })?.[0];
-  const queryAction = new URLSearchParams(window.location.search).get('action');
-  const activeKey = queryAction === 'settings' || queryAction === 'logout' ? 'profile' : currentRouteKey;
-  const currentLink = [...document.querySelectorAll('.navigation .nav-link[href]')].find((link) => {
-    const href = decodeURIComponent(link.getAttribute('href').split('?')[0]);
-    return href === currentPath;
-  });
-  if (currentLink) {
-    document.querySelectorAll('.navigation .nav-link.active, .navigation .nav-link[aria-current="page"]').forEach((link) => {
-      if (link !== currentLink) {
-        link.classList.remove('active');
-        link.removeAttribute('aria-current');
-      }
-    });
-    currentLink.classList.add('active');
-    currentLink.setAttribute('aria-current', 'page');
-  }
-  if (queryAction === 'settings' || queryAction === 'logout') {
-    const profileLink = [...document.querySelectorAll('.navigation .nav-link[href]')]
-      .find((link) => decodeURIComponent(link.getAttribute('href').split('?')[0]) === routeConfig.profile);
-    profileLink?.classList.add('active');
-    profileLink?.setAttribute('aria-current', 'page');
-  }
 
-  // เติม fallback labels/icons เฉพาะเมื่อ HTML ยังไม่มีรายการปลายทาง
+  // ไฟล์แรกเป็นไอคอนเส้น ไฟล์ที่สองเป็นไอคอนทึบเมื่อเปิดหน้านั้น
   const navItems = [
-    ['home', 'หน้าหลัก', '<img src="assets/icons/home-outline.svg" alt="">'],
-    ['portfolio', 'ศูนย์รวมพอร์ตโฟลิโอ', '<img src="assets/icons/portfolio.svg" alt="">'],
-    ['university', 'สำรวจมหาวิทยาลัย', '<img src="assets/icons/university.svg" alt="">'],
-    ['exams', 'คลังข้อสอบ', '<img src="assets/icons/exam.svg" alt="">'],
-    ['chat', 'แชท', '<img src="assets/icons/chat-outline-figma.svg" alt="">'],
-    ['profile', 'โปรไฟล์', '<span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">U</span>'],
+    ['home', 'หน้าหลัก', 'home-outline.svg', 'home.svg'],
+    ['portfolio', 'ศูนย์รวมพอร์ตโฟลิโอ', 'portfolio.svg', 'portfolio-active.svg'],
+    ['university', 'สำรวจมหาวิทยาลัย', 'university.svg', 'university-active.svg'],
+    ['exams', 'คลังข้อสอบ', 'exam.svg', 'exam-active.svg'],
+    ['chat', 'แชท', 'chat-outline-figma.svg', 'chat-figma.png'],
+    ['profile', 'โปรไฟล์'],
   ];
-  navItems.forEach(([key, label, icon]) => {
-    const path = decodeURIComponent(routeConfig[key].split('?')[0]);
-    const exists = [...navigation.querySelectorAll('.nav-link[href]')].some((link) => decodeURIComponent(link.getAttribute('href').split('?')[0]) === path);
-    if (exists) return;
+
+  // วาดโครงเมนูเหมือนกัน และเลือกสถานะจาก URL แทนการกำหนดแยกในแต่ละหน้า
+  navigation.replaceChildren();
+  navItems.forEach(([key, label, outline, filled]) => {
+    const active = decodeURIComponent(routeConfig[key].split('?')[0]) === currentPath;
     const link = document.createElement('a');
     link.className = 'nav-link';
     link.href = routeConfig[key];
-    link.setAttribute('data-route-key', key);
-    if (key === activeKey) {
-      link.classList.add('active');
-      link.setAttribute('aria-current', 'page');
+    link.dataset.routeKey = key;
+    link.setAttribute('aria-label', label);
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    const icon = document.createElement('span');
+    icon.className = 'nav-icon';
+    if (key === 'profile') {
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar avatar-user avatar-small';
+      avatar.setAttribute('data-current-user-avatar', '');
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = 'U';
+      icon.append(avatar);
+      const profile = window.UniGoProfileStore?.getState().profile;
+      if (profile) window.UniGoPublicProfiles?.renderAvatar(avatar, profile);
+    } else {
+      const image = document.createElement('img');
+      image.src = 'assets/icons/' + (active ? filled : outline);
+      image.alt = '';
+      icon.append(image);
     }
-    const iconWrap = document.createElement('span');
-    iconWrap.className = 'nav-icon';
-    iconWrap.innerHTML = icon;
-    const labelWrap = document.createElement('span');
-    labelWrap.className = 'nav-label';
-    labelWrap.textContent = label;
-    link.append(iconWrap, labelWrap);
+    const text = document.createElement('span');
+    text.className = 'nav-label';
+    text.textContent = label;
+    link.append(icon, text);
     navigation.append(link);
   });
+
+  // เมนูบัญชีมีเพียงสองคำสั่ง ไม่มีเส้นคั่น และใช้ชนิดปุ่มเดียวกันทุกหน้า
+  settingsMenu.replaceChildren();
+  [['settings', 'ตั้งค่า'], ['logout', 'ออกจากระบบ']].forEach(([action, label]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('role', 'menuitem');
+    button.dataset.menuAction = action;
+    button.textContent = label;
+    settingsMenu.append(button);
+  });
+  const menuItems = [...settingsMenu.querySelectorAll('[data-menu-action]')];
+  const menuIcon = document.createElement('img');
+  menuIcon.src = 'assets/icons/menu.svg';
+  menuIcon.alt = '';
+  menuToggle.replaceChildren(menuIcon);
 
   // เปิดเมนูบัญชีจากหน้า Jan แล้วส่งต่อ Settings ไปยัง modal ของ Profile
   function openAccountSettings(opener) {
@@ -119,14 +114,6 @@
     }
   }
 
-  // ให้ลิงก์ menu item ใช้ route config กลางและเติม return path จากหน้า
-  menuItems.forEach((item) => {
-    if (item.tagName !== 'A') return;
-    if (profileModalAvailable) return;
-    const action = item.dataset.menuAction || (item.href.includes('action=settings') ? 'settings' : 'logout');
-    item.href = getAccountMenuRoute(action);
-  });
-
   // รองรับการเปิดเมนูและเลื่อนคำสั่งด้วยแป้นพิมพ์
   function handleMenuKeydown(event) {
     if (event.key === 'Escape' && !settingsMenu.hidden) {
@@ -152,7 +139,7 @@
   }
 
   menuToggle.addEventListener('click', () => setMenuOpen(settingsMenu.hidden));
-  menuActionItems.forEach((item) => item.addEventListener('click', handleMenuAction));
+  menuItems.forEach((item) => item.addEventListener('click', handleMenuAction));
   document.addEventListener('click', (event) => {
     if (!event.target.closest('.menu-area') && !settingsMenu.hidden) setMenuOpen(false);
   });

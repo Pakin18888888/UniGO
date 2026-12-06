@@ -6,11 +6,12 @@
   <title>ผลการค้นหา | UniGO!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
-  <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
+  <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/university-faculties.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
@@ -18,6 +19,8 @@
   <script src="assets/js/saved-storage.js" defer></script>
   <script src="assets/js/saved-button.js" defer></script>
   <script src="assets/js/social-storage.js" defer></script>
+  <script src="assets/js/post-text.js" defer></script>
+  <script src="assets/js/post-card.js" defer></script>
   <script src="assets/js/feed/posts.js" defer></script>
   <script src="assets/js/feed/gif-search.js" defer></script>
   <script src="assets/js/feed/feed-actions.js" defer></script>
@@ -25,11 +28,9 @@
   <script src="assets/js/feed/post-share.js" defer></script>
   <script src="assets/js/feed/post-report.js" defer></script>
   <script src="assets/js/feed/post-manage.js" defer></script>
-  <script src="assets/js/feed/social-discovery.js" defer></script>
   <script src="assets/js/exam-service.js" defer></script>
   <script src="assets/js/global-search-data.js" defer></script>
   <script src="assets/js/following.js" defer></script>
-  <script src="assets/js/feed/follow-recommendations.js" defer></script>
   <script src="assets/js/global-search.js" defer></script>
   <script src="assets/js/portfolio/portfolio-viewer.js" defer></script>
   <script src="assets/js/portfolio/portfolio-engagement.js" defer></script>
@@ -37,6 +38,8 @@
   <script src="assets/js/portfolio/portfolio-card.js" defer></script>
   <script src="assets/js/portfolio/portfolio-manage.js" defer></script>
   <script src="assets/js/search/search-page.js" defer></script>
+  <script src="assets/js/community-discovery.js" defer></script>
+  <script src="assets/js/community-recommendations.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -45,16 +48,19 @@
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <nav class="navigation">
-      <a class="nav-link active" href="Social%20Community.html" aria-current="page"><span class="nav-icon"><img src="assets/icons/home.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
-      <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
-      <a class="nav-link" href="university.html"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
-      <a class="nav-link" href="Exam%20Library.html"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
-      <a class="nav-link" href="Live%20Chat.html"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
-      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์ของฉัน"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">N</span><span class="nav-label" data-current-user-name></span></a>
+      <a class="nav-link" href="Social%20Community.html" aria-label="หน้าหลัก"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link" href="Portfolio.html" aria-label="ศูนย์รวมพอร์ตโฟลิโอ"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <a class="nav-link" href="university.html" aria-label="สำรวจมหาวิทยาลัย"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
+      <a class="nav-link" href="Exam%20Library.html" aria-label="คลังข้อสอบ"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link" href="Live%20Chat.html" aria-label="แชท"><span class="nav-icon"><img src="assets/icons/chat-outline-figma.svg" alt=""></span><span class="nav-label">แชท</span></a>
+      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์"><span class="nav-icon"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">U</span></span><span class="nav-label">โปรไฟล์</span></a>
     </nav>
     <div class="menu-area">
-      <div id="settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden><a role="menuitem" href="profile.html?action=settings&amp;return=Search.html">ตั้งค่า</a><hr role="separator"><a role="menuitem" href="profile.html?action=logout&amp;return=Search.html">ออกจากระบบ</a></div>
-      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูตั้งค่า" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+      <div id="settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden>
+        <button type="button" role="menuitem" data-menu-action="settings">ตั้งค่า</button>
+        <button type="button" role="menuitem" data-menu-action="logout">ออกจากระบบ</button>
+      </div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูบัญชี" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
     </div>
   </aside>
   <main class="page-layout search-page">
@@ -64,7 +70,7 @@
     <section class="feed" aria-label="ผลการค้นหา">
       <div id="search-other-results" hidden></div>
       <div id="search-portfolio-results" class="portfolio-grid" hidden></div>
-      <div class="compose card" hidden><span class="avatar avatar-user" aria-hidden="true"></span><button id="open-composer" class="compose-trigger" type="button">คุณอยากแบ่งปันอะไร?</button></div>
+      <div class="compose card" hidden><span class="avatar avatar-user" data-current-user-avatar aria-hidden="true"></span><button id="open-composer" class="compose-trigger" type="button">คุณอยากแบ่งปันอะไร?</button></div>
       <div id="posts" class="posts"></div>
       <p id="posts-empty" class="empty-state">ยังไม่มีโพสต์ เริ่มแบ่งปันเรื่องราวของคุณได้เลย</p>
       <p id="no-results" class="empty-state" hidden>ไม่พบโพสต์ที่ค้นหา</p>
@@ -78,7 +84,7 @@
   <div id="composer-overlay" class="overlay" hidden>
     <section class="composer-modal" role="dialog" aria-modal="true" aria-label="สร้างโพสต์">
       <button id="close-composer" class="close-button" type="button" aria-label="ปิด">×</button>
-      <div class="composer-content"><span class="avatar avatar-user" aria-hidden="true"></span><div class="composer-body">
+      <div class="composer-content"><span class="avatar avatar-user" data-current-user-avatar aria-hidden="true"></span><div class="composer-body">
         <label class="visually-hidden" for="post-text">ข้อความโพสต์</label><textarea id="post-text" placeholder="คุณอยากแบ่งปันอะไร?"></textarea>
         <div id="attachment-preview" class="attachment-preview" hidden></div>
         <div class="composer-actions"><div class="attachment-buttons"><label class="attachment-button" for="image-input" title="เพิ่มรูปภาพ"><img src="assets/icons/image.svg" alt=""><span class="visually-hidden">เพิ่มรูปภาพ</span></label><input id="image-input" type="file" accept="image/*" multiple hidden><button id="open-gif" class="gif-button" type="button">GIF</button></div><button id="submit-post" class="primary-button" type="button">โพสต์</button></div>

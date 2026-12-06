@@ -1,6 +1,6 @@
 // ย้ายโพสต์ที่เลือกมาแสดงในหน้าต่างรายละเอียด และนำกลับที่เดิมเมื่อปิด
 (function () {
-  const posts = document.querySelector('#posts');
+  const posts = document.querySelector('#posts, .profile-column');
   const overlay = document.createElement('div');
   overlay.className = 'post-detail-overlay';
   overlay.hidden = true;
@@ -15,17 +15,23 @@
   let imageGrid = null;
   let returnFocus = null;
   let commentsWereHidden = true;
+  let onClose = null;
 
   function closeDetail() {
     if (!currentPost) return;
     closeButton.remove();
-    imageViewer.remove();
-    imageGrid.hidden = false;
+    imageViewer?.remove();
+    if (imageGrid) imageGrid.hidden = false;
     currentPost.querySelector('.comments').hidden = commentsWereHidden;
     currentPost.classList.remove('post-detail-card');
+    currentPost.classList.remove('post-text-detail-card');
     placeholder.replaceWith(currentPost);
     overlay.hidden = true;
+    window.UniGoPostText?.refresh(currentPost);
     currentPost = null;
+    const cleanUp = onClose;
+    onClose = null;
+    if (cleanUp) cleanUp();
     if (returnFocus) returnFocus.focus();
   }
   document.addEventListener('post:close-detail', closeDetail);
@@ -37,14 +43,15 @@
     }
   });
 
-  // เปิดเฉพาะเมื่อกดรูป และแสดงรูปที่เลือกพร้อมปุ่มเลื่อนภาพ
-  posts.addEventListener('post:open-image', (event) => {
+  // มีรูปใช้ตัวดูภาพพร้อมโพสต์ ไม่มีรูปแสดงการ์ดโพสต์เต็มในหน้าต่าง
+  function openDetail(event) {
     if (currentPost) return;
     const post = event.target.closest('.post');
     if (!post) return;
-    returnFocus = event.target;
-    const images = event.detail.images;
-    let index = event.detail.index;
+    returnFocus = event.detail.opener || event.target;
+    const images = event.detail.images || [];
+    let index = event.detail.index || 0;
+    onClose = typeof event.detail.onClose === 'function' ? event.detail.onClose : null;
     currentPost = post;
     commentsWereHidden = post.querySelector('.comments').hidden;
     post.querySelector('.comments').hidden = false;
@@ -57,37 +64,45 @@
     closeButton.textContent = '×';
     post.prepend(closeButton);
     imageGrid = post.querySelector('.post-image-grid');
-    imageGrid.hidden = true;
-    imageViewer = document.createElement('div');
-    imageViewer.className = 'post-detail-image';
-    const image = document.createElement('img');
-    image.alt = 'รูปภาพในโพสต์';
-    const previous = document.createElement('button');
-    const next = document.createElement('button');
-    previous.type = next.type = 'button';
-    previous.className = 'post-detail-previous';
-    next.className = 'post-detail-next';
-    previous.setAttribute('aria-label', 'รูปก่อนหน้า');
-    next.setAttribute('aria-label', 'รูปถัดไป');
-    previous.textContent = '‹';
-    next.textContent = '›';
-    function showImage() {
-      image.src = images[index];
-      image.alt = `รูปภาพที่ ${index + 1} จาก ${images.length}`;
-      previous.hidden = index === 0;
-      next.hidden = index === images.length - 1;
+    imageViewer = null;
+    if (images.length && imageGrid) {
+      imageGrid.hidden = true;
+      imageViewer = document.createElement('div');
+      imageViewer.className = 'post-detail-image';
+      const image = document.createElement('img');
+      image.alt = 'รูปภาพในโพสต์';
+      const previous = document.createElement('button');
+      const next = document.createElement('button');
+      previous.type = next.type = 'button';
+      previous.className = 'post-detail-previous';
+      next.className = 'post-detail-next';
+      previous.setAttribute('aria-label', 'รูปก่อนหน้า');
+      next.setAttribute('aria-label', 'รูปถัดไป');
+      previous.textContent = '‹';
+      next.textContent = '›';
+      function showImage() {
+        image.src = images[index];
+        image.alt = `รูปภาพที่ ${index + 1} จาก ${images.length}`;
+        previous.hidden = index === 0;
+        next.hidden = index === images.length - 1;
+      }
+      previous.addEventListener('click', () => { index--; showImage(); });
+      next.addEventListener('click', () => { index++; showImage(); });
+      showImage();
+      imageViewer.append(image, previous, next);
+      post.append(imageViewer);
+      post.classList.add('post-detail-card');
+    } else {
+      post.classList.add('post-text-detail-card');
     }
-    previous.addEventListener('click', () => { index--; showImage(); });
-    next.addEventListener('click', () => { index++; showImage(); });
-    showImage();
-    imageViewer.append(image, previous, next);
-    post.append(imageViewer);
-    post.classList.add('post-detail-card');
     overlay.append(post);
     overlay.hidden = false;
+    window.UniGoPostText?.refresh(post);
     closeButton.focus();
-  });
+  }
+  posts.addEventListener('post:open-image', openDetail);
+  posts.addEventListener('post:open', openDetail);
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && currentPost && document.querySelector('#report-overlay').hidden) closeDetail();
+    if (event.key === 'Escape' && currentPost && (document.querySelector('#report-overlay')?.hidden !== false)) closeDetail();
   });
 }());

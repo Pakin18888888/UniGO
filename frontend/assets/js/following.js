@@ -1,6 +1,6 @@
 // ติดตามได้ทันที เก็บรายการในเครื่อง และไม่แสดงบัญชีตัวอย่างเก่าที่เคยติดตาม
 (function () {
-  const key = 'unigo-following-demo-me';
+  const key = `unigo-following-${window.UniGoProfileStore.currentUserId}`;
   function getIds() {
     try {
       const value = JSON.parse(localStorage.getItem(key) || '[]');

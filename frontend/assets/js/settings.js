@@ -53,10 +53,7 @@
   function fillFormFromDraft() {
     username.value = draft.profile.username;
     email.value = draft.profile.email;
-    document.querySelector('#settings-new-device').checked = draft.preferences.newDeviceAlerts;
-    document.querySelector('#settings-show-education').checked = draft.preferences.showEducationOnProfile;
     document.querySelector('#settings-show-connections').checked = draft.preferences.showConnections;
-    document.querySelector('#settings-message-permission').value = draft.preferences.messagePermission;
     clearPasswordFields();
     lastEmailInput = email.value.trim();
     emailStatus.textContent = '';
@@ -72,9 +69,29 @@
     document.querySelector('#settings-username-remaining').textContent = String(getUsernameUsage().remaining);
   }
 
-  // ล้างทุกช่องรหัสผ่านเพื่อไม่ให้ค่าค้างหลังปิด modal
+  // ปุ่มตาเป็นส่วนของเว็บเอง จึงยังอยู่เมื่อปิดและเปิดหน้าตั้งค่าใหม่
+  function setPasswordVisibility(input, visible) {
+    input.type = visible ? 'text' : 'password';
+    const button = document.querySelector('[data-settings-password="' + input.id + '"]');
+    button.setAttribute('aria-pressed', String(visible));
+    button.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+  }
+
+  function initializePasswordVisibility() {
+    document.querySelectorAll('[data-settings-password]').forEach(button => {
+      const input = passwordFields.find(field => field.id === button.dataset.settingsPassword);
+      button.addEventListener('click', () => setPasswordVisibility(input, input.type === 'password'));
+    });
+  }
+
+  // ล้างทุกช่องรหัสผ่านและกลับเป็นสถานะซ่อนทุกครั้งที่เปิดหรือปิด
+
   function clearPasswordFields() {
-    passwordFields.forEach((input) => { input.value = ''; input.removeAttribute('aria-invalid'); });
+    passwordFields.forEach((input) => {
+      input.value = '';
+      input.removeAttribute('aria-invalid');
+      setPasswordVisibility(input, false);
+    });
     draft && (draft.passwordChange = { current: '', next: '', confirm: '' });
   }
 
@@ -105,10 +122,7 @@
       lastEmailInput = nextEmail;
     }
     draft.pendingEmail = nextEmail === committedState.profile.email ? '' : nextEmail;
-    draft.preferences.newDeviceAlerts = document.querySelector('#settings-new-device').checked;
-    draft.preferences.showEducationOnProfile = document.querySelector('#settings-show-education').checked;
     draft.preferences.showConnections = document.querySelector('#settings-show-connections').checked;
-    draft.preferences.messagePermission = document.querySelector('#settings-message-permission').value;
     draft.passwordChange = {
       current: currentPassword.value,
       next: newPassword.value,
@@ -209,6 +223,7 @@
 
   // โฟกัสคืนไปยังปุ่มเปิด modal หลังหน้าต่างปิด
   function handleSettingsDialogClose() {
+    clearPasswordFields();
     document.body.classList.remove('settings-modal-open');
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
     returnFocus = null;
@@ -246,8 +261,8 @@
     status.textContent = `มีคำขอลบบัญชีจำลอง · กำหนดหลังครบ 30 วัน: ${date}`;
   }
 
-  // เปลี่ยนสถานะยืนยันอีเมลของ draft โดยไม่ส่งข้อความออกไปจริง
-  function handleDemoEmailVerification() {
+  // รับสถานะยืนยันอีเมลจากระบบก่อนอนุญาตให้บันทึก
+  async function handleDemoEmailVerification() {
     syncDraftFromForm();
     if (!draft.pendingEmail) return;
     if (!email.checkValidity()) {
@@ -255,10 +270,19 @@
       email.focus();
       return;
     }
-    draft.emailVerifiedFor = draft.pendingEmail;
-    emailStatus.textContent = 'จำลองการยืนยันอีเมลใหม่แล้ว · ไม่มีการส่งอีเมลจริง';
-    emailVerificationState.textContent = 'อีเมลใหม่ผ่านการยืนยันจำลองแล้ว';
-    updateEmailControls();
+    const pendingEmail = draft.pendingEmail;
+    verifyEmailButton.disabled = true;
+    try {
+      const response = await window.UniGoAccount.request('verifyEmail', { email: pendingEmail });
+      if (!draft || draft.pendingEmail !== pendingEmail) return;
+      if (response?.verified !== true) throw new Error('กรุณายืนยันอีเมลตามขั้นตอนของระบบก่อน');
+      draft.emailVerifiedFor = pendingEmail;
+      updateEmailControls();
+    } catch (error) {
+      emailStatus.textContent = error.message;
+    } finally {
+      verifyEmailButton.disabled = false;
+    }
   }
 
   // สลับไปหมวดที่มี error แล้วโฟกัสช่องแรกที่ต้องแก้
@@ -269,7 +293,7 @@
   }
 
   // บันทึกทุกหมวดใน transaction เดียวของ localStorage หลังผ่าน validation ทั้งหมด
-  function handleSettingsSubmit(event) {
+  async function handleSettingsSubmit(event) {
     event.preventDefault();
     const errors = validateAllCategories();
     if (errors.length) {
@@ -302,19 +326,24 @@
       next.usernameUsage.used += 1;
     }
     const changedPassword = passwordFields.some((input) => input.value.length > 0);
-    if (changedPassword) next.securityDemo.lastPasswordChangeAt = new Date().toISOString();
+    const security = changedPassword ? { currentPassword: currentPassword.value, newPassword: newPassword.value } : undefined;
+    const submit = form.querySelector('[type="submit"]');
+    if (submit.disabled) return;
+    submit.disabled = true;
     try {
-      store.saveState(next);
+      await window.UniGoAccount.saveProfile(next, undefined, security);
       const notice = changedPassword
-        ? 'บันทึกการตั้งค่าแล้ว · สถานะการเปลี่ยนรหัสผ่านเป็นเดโมเท่านั้น'
+        ? 'บันทึกการตั้งค่าและเปลี่ยนรหัสผ่านแล้ว'
         : 'บันทึกการเปลี่ยนแปลงแล้ว';
       clearPasswordFields();
       draft = null;
       draftDirty = false;
       dialog.close();
       window.UniGoProfile?.showStatus(notice);
-    } catch {
-      document.querySelector('#settings-form-status').textContent = 'บันทึกไม่สำเร็จ ข้อมูลร่างยังอยู่ กรุณาลองอีกครั้ง';
+    } catch (error) {
+      document.querySelector('#settings-form-status').textContent = error.message || 'บันทึกไม่สำเร็จ ข้อมูลร่างยังอยู่ กรุณาลองอีกครั้ง';
+    } finally {
+      submit.disabled = false;
     }
   }
 
@@ -337,6 +366,7 @@
     else clearPasswordFields();
   }
 
+  initializePasswordVisibility();
   document.querySelector('#close-settings').addEventListener('click', cancelSettings);
   document.querySelector('#cancel-settings').addEventListener('click', cancelSettings);
   dialog.addEventListener('cancel', handleSettingsCancel);

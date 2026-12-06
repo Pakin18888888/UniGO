@@ -7,10 +7,13 @@
     <title>ตั้งค่าบัญชีของคุณ | UniGO</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="assets/css/global.css" />
   <link rel="stylesheet" href="assets/css/peak-pages.css">
-    <script src="assets/js/routes.js" defer></script>
+    <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/account-service.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
+  <script src="assets/js/routes.js" defer></script>
     <script src="assets/js/onboarding.js" defer></script>
   </head>
   <body class="onboarding-page">
@@ -181,7 +184,7 @@
             </fieldset>
 
             <div class="onboarding-footer">
-              <button class="onboarding-button onboarding-button-secondary" type="button" data-go-step="1">ย้อนกลับ</button>
+              <button class="onboarding-text-button onboarding-back" type="button" data-go-step="1">ย้อนกลับ</button>
               <button class="onboarding-button onboarding-button-primary" type="submit">ดำเนินการต่อ</button>
             </div>
           </form>
@@ -195,13 +198,9 @@
           </div>
           <p class="onboarding-step-description">ตรวจสอบข้อมูลก่อนเข้าสู่ชุมชน UniGO</p>
           <div class="onboarding-summary" id="onboarding-summary" aria-live="polite"></div>
-          <div class="onboarding-edit-actions">
-            <button class="onboarding-text-button" type="button" data-go-step="1">แก้ไขข้อมูลการศึกษา</button>
-            <button class="onboarding-text-button" type="button" data-go-step="2">แก้ไขข้อมูลแนะนำตัว</button>
-          </div>
           <form class="onboarding-form onboarding-confirm-form" id="confirm-form" novalidate>
             <div class="onboarding-footer">
-              <button class="onboarding-button onboarding-button-secondary" type="button" data-go-step="2">ย้อนกลับ</button>
+              <button class="onboarding-text-button onboarding-back" type="button" data-go-step="2">ย้อนกลับ</button>
               <button class="onboarding-button onboarding-button-primary" type="submit">ยืนยันข้อมูล</button>
             </div>
           </form>

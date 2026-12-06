@@ -6,7 +6,7 @@ const resetPassword = document.querySelector('#reset-new-password');
 const resetConfirmation = document.querySelector('#reset-confirm-password');
 const resetInputs = [resetPassword, resetConfirmation];
 const resetToggleButtons = [...document.querySelectorAll('[data-toggle-password]')];
-const hasDemoFlag = new URLSearchParams(window.location.search).get('demo') === '1';
+const resetToken = new URLSearchParams(window.location.search).get('token');
 let resetSubmitAttempted = false;
 
 // แสดง error ของช่องรหัสผ่านพร้อม aria-invalid
@@ -68,8 +68,8 @@ function toggleResetPasswordVisibility(event) {
   button.textContent = visible ? 'ซ่อน' : 'แสดง';
 }
 
-// ผ่าน validation แล้วแสดงผลเดโมและล้างค่าลับออกจากช่องทันที
-function handleResetSubmit(event) {
+// ส่งรหัสผ่านใหม่และล้างค่าลับเมื่อ Backend ยืนยันแล้ว
+async function handleResetSubmit(event) {
   event.preventDefault();
   resetSubmitAttempted = true;
   const firstInvalidInput = validateResetFields();
@@ -78,6 +78,20 @@ function handleResetSubmit(event) {
     return;
   }
 
+  const button = resetForm.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  button.disabled = true;
+  const status = document.querySelector('#reset-form-status');
+  status.textContent = '';
+  try {
+    const result = await window.UniGoAccount.request('resetPassword', { token: resetToken, password: resetPassword.value });
+    if (result?.confirmed !== true) throw new Error('ระบบยังไม่ยืนยันการเปลี่ยนรหัสผ่าน');
+  } catch (error) {
+    status.textContent = error.message;
+    button.disabled = false;
+    return;
+  }
+  button.disabled = false;
   resetForm.reset();
   resetInputs.forEach((input) => {
     input.value = '';
@@ -93,11 +107,28 @@ function handleResetSubmit(event) {
   document.querySelector('#reset-success-title').focus();
 }
 
-// เลือกหน้าเดโมจาก flag คงที่ โดยไม่ตรวจหรือเชื่อถือ token จริง
-function initializeResetPage() {
-  resetFormState.hidden = !hasDemoFlag;
-  resetLinkState.hidden = hasDemoFlag;
-  document.querySelector('#reset-link-invalid').hidden = hasDemoFlag;
+// ให้ Backend ตรวจลิงก์ก่อนเปิดฟอร์มตั้งรหัสผ่าน
+async function initializeResetPage() {
+  resetFormState.hidden = true;
+  resetLinkState.hidden = false;
+  const invalid = document.querySelector('#reset-link-invalid');
+  const checking = document.querySelector('#reset-link-checking');
+  invalid.hidden = false;
+  if (!resetToken) return;
+  checking.hidden = false;
+  invalid.hidden = true;
+  try {
+    const result = await window.UniGoAccount.request('validateResetToken', { token: resetToken });
+    if (result?.valid !== true) throw new Error('ลิงก์ตั้งรหัสผ่านไม่ถูกต้องหรือหมดอายุ');
+    resetLinkState.hidden = true;
+    resetFormState.hidden = false;
+    document.querySelector('#reset-demo-notice').hidden = true;
+  } catch (error) {
+    invalid.textContent = error.message;
+    invalid.hidden = false;
+  } finally {
+    checking.hidden = true;
+  }
 }
 
 resetInputs.forEach((input) => input.addEventListener('input', handleResetInput));

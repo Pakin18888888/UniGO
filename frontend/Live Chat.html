@@ -6,8 +6,11 @@
   <title>แชท | UniGO!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/account-service.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/following.js" defer></script>
@@ -31,16 +34,19 @@
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <nav class="navigation">
-      <a class="nav-link" href="Social%20Community.html"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
-      <a class="nav-link" href="Portfolio.html"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
-      <a class="nav-link" href="university.html"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
-      <a class="nav-link" href="Exam%20Library.html"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
-      <a class="nav-link active" href="Live%20Chat.html" aria-current="page"><span class="nav-icon"><img src="assets/icons/chat-figma.png" alt=""></span><span class="nav-label">แชท</span></a>
-      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์ของฉัน"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">N</span><span class="nav-label" data-current-user-name></span></a>
+      <a class="nav-link" href="Social%20Community.html" aria-label="หน้าหลัก"><span class="nav-icon"><img src="assets/icons/home-outline.svg" alt=""></span><span class="nav-label">หน้าหลัก</span></a>
+      <a class="nav-link" href="Portfolio.html" aria-label="ศูนย์รวมพอร์ตโฟลิโอ"><span class="nav-icon"><img src="assets/icons/portfolio.svg" alt=""></span><span class="nav-label">ศูนย์รวมพอร์ตโฟลิโอ</span></a>
+      <a class="nav-link" href="university.html" aria-label="สำรวจมหาวิทยาลัย"><span class="nav-icon"><img src="assets/icons/university.svg" alt=""></span><span class="nav-label">สำรวจมหาวิทยาลัย</span></a>
+      <a class="nav-link" href="Exam%20Library.html" aria-label="คลังข้อสอบ"><span class="nav-icon"><img src="assets/icons/exam.svg" alt=""></span><span class="nav-label">คลังข้อสอบ</span></a>
+      <a class="nav-link active" href="Live%20Chat.html" aria-current="page" aria-label="แชท"><span class="nav-icon"><img src="assets/icons/chat-figma.png" alt=""></span><span class="nav-label">แชท</span></a>
+      <a class="nav-link" href="profile.html" aria-label="โปรไฟล์"><span class="nav-icon"><span class="avatar avatar-user avatar-small" data-current-user-avatar aria-hidden="true">U</span></span><span class="nav-label">โปรไฟล์</span></a>
     </nav>
     <div class="menu-area">
-      <div id="chat-settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden><a role="menuitem" href="profile.html?action=settings&amp;return=Live%20Chat.html">ตั้งค่า</a><hr role="separator"><a role="menuitem" href="profile.html?action=logout&amp;return=Live%20Chat.html">ออกจากระบบ</a></div>
-      <button id="chat-menu-toggle" class="menu-toggle" type="button" aria-label="เมนูบัญชี" aria-haspopup="menu" aria-expanded="false" aria-controls="chat-settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
+      <div id="settings-menu" class="settings-menu" role="menu" aria-label="เมนูบัญชี" hidden>
+        <button type="button" role="menuitem" data-menu-action="settings">ตั้งค่า</button>
+        <button type="button" role="menuitem" data-menu-action="logout">ออกจากระบบ</button>
+      </div>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="เมนูบัญชี" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu"><img src="assets/icons/menu.svg" alt=""></button>
     </div>
   </aside>
 

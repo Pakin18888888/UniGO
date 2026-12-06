@@ -1,6 +1,6 @@
 // เปิดเมนูสามจุดและเก็บเหตุผลที่แจ้งปัญหาไว้ในเบราว์เซอร์จนกว่าจะมี Backend
 (function () {
-  const posts = document.querySelector('#posts');
+  const posts = document.querySelector('#posts, .profile-column');
   const overlay = document.querySelector('#report-overlay');
   const form = document.querySelector('#report-form');
   const status = document.querySelector('#report-status');

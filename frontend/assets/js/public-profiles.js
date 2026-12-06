@@ -1,31 +1,13 @@
-// รวมข้อมูลสาธารณะของตัวอย่างและชื่อผู้ใช้ปัจจุบันไว้ที่เดียว
+// รวมโปรไฟล์สาธารณะและชื่อผู้ใช้ปัจจุบันไว้ที่เดียว
 (function () {
   const store = window.UniGoProfileStore;
   const currentUserId = store.currentUserId;
-  const demoUsers = [
-    {
-      userId: 'unigo-user-pim-001', nickname: 'พิม เค.', username: 'pimlearns', role: 'นักเรียน',
-      education: 'นักเรียนที่สนใจการเตรียมพอร์ตและชีวิตมหาวิทยาลัย',
-      bio: 'กำลังเตรียมพอร์ตและแบ่งปันไอเดียการเรียนรู้', followingCount: 42, followerCount: 91,
-      preferences: { showEducationOnProfile: true, showConnections: true },
-    },
-    {
-      userId: 'unigo-user-bright-001', nickname: 'ไบรท์ เอส.', username: 'bright', role: 'นักศึกษา',
-      education: 'นักศึกษาที่สนใจการเรียนรู้ตลอดชีวิต',
-      bio: 'ความก้าวหน้าเล็ก ๆ ในแต่ละวันรวมกันเป็นก้าวใหญ่', followingCount: 78, followerCount: 123,
-      preferences: { showEducationOnProfile: false, showConnections: true },
-    },
-    {
-      userId: 'unigo-user-pim-a-001', nickname: 'พิม อาร์.', username: 'pimlRearns', role: 'นักศึกษา',
-      education: '', bio: 'ยินดีแบ่งปันประสบการณ์ในรั้วมหาวิทยาลัย', followingCount: 55, followerCount: 67,
-      preferences: { showEducationOnProfile: false, showConnections: true },
-    },
-    {
-      userId: 'unigo-user-mint-001', nickname: 'มินท์', username: 'mintstudy', role: 'นักเรียน',
-      education: '', bio: 'กำลังค้นหาเส้นทางการเรียนที่ใช่', followingCount: 33, followerCount: 58,
-      preferences: { showEducationOnProfile: false, showConnections: false },
-    },
-  ];
+  // Backend เติมเฉพาะโปรไฟล์สาธารณะในรายการนี้ก่อนโหลด scripts
+  function publicUsers() {
+    return (window.UniGoPublicUsers || []).filter((user) => user && !user.demo && !user.isDemo
+      && !String(user.id || user.userId).startsWith('demo-') && user.visibility !== 'private' && user.status !== 'draft')
+      .map((user) => ({ ...user, userId: user.userId || user.id }));
+  }
   const avatarUrls = new Map();
   const avatarLoads = new WeakMap();
 
@@ -37,19 +19,19 @@
       .find((name) => typeof name === 'string' && name.trim())?.trim() || 'ผู้ใช้ UniGO';
   }
 
-  // คืน currentUser หรือข้อมูล demo ตาม stable userId
+  // อ่านโปรไฟล์ตาม userId โดยไม่สร้างผู้ใช้ตัวอย่าง
   function getById(userId) {
     if (userId === currentUserId) {
       const state = store.getState();
       return { ...state.profile, preferences: { ...state.preferences } };
     }
-    const profile = demoUsers.find((user) => user.userId === userId);
+    const profile = publicUsers().find((user) => user.userId === userId);
     return profile ? { ...profile, preferences: { ...profile.preferences } } : null;
   }
 
-  // คืนรายชื่อแนะนำจากข้อมูลสาธารณะชุดเดียวกับโพสต์ตัวอย่าง
+  // คืนรายชื่อแนะนำจากข้อมูลสาธารณะของระบบ
   function getSuggestions(limit = 4) {
-    return [getById(currentUserId), ...demoUsers]
+    return publicUsers()
       .filter((profile) => profile && profile.userId !== currentUserId)
       .slice(0, limit);
   }
@@ -57,6 +39,41 @@
   // สร้างลิงก์โดยใช้ stable userId เป็น routing key
   function getProfileUrl(userId) {
     return `profile.html?user=${encodeURIComponent(userId)}`;
+  }
+
+  // สร้างความคิดเห็นที่มีรูป ชื่อ โรล และเวลาในรูปแบบเดียวกัน
+  function createComment(profile, text, createdAt = new Date().toISOString()) {
+    const row = document.createElement('div');
+    row.className = 'comment-item';
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar avatar-user comment-avatar';
+    renderAvatar(avatar, profile);
+    const body = document.createElement('div');
+    body.className = 'comment-body';
+    const heading = document.createElement('div');
+    heading.className = 'comment-heading';
+    const name = document.createElement('strong');
+    name.textContent = getDisplayName(profile);
+    heading.append(name);
+    if (profile.role) {
+      const role = document.createElement('span');
+      role.className = 'post-role';
+      role.dataset.role = profile.role;
+      role.textContent = `· ${profile.role}`;
+      heading.append(role);
+    }
+    const time = document.createElement('time');
+    const date = new Date(createdAt);
+    if (!Number.isNaN(date.getTime())) {
+      time.dateTime = date.toISOString();
+      time.textContent = Date.now() - date.getTime() < 60000 ? 'เมื่อสักครู่' : date.toLocaleString('th-TH');
+      heading.append(time);
+    }
+    const message = document.createElement('p');
+    message.textContent = text;
+    body.append(heading, message);
+    row.append(avatar, body);
+    return row;
   }
 
   // แสดง Avatar จาก Blob ของเจ้าของโดยคืน Object URL เก่าก่อน
@@ -69,7 +86,15 @@
     avatarUrls.delete(element);
     element.replaceChildren();
     element.textContent = getDisplayName(profile).trim().charAt(0) || 'U';
-    if (profile.userId !== currentUserId || typeof store.getProfileAssets !== 'function') return;
+    if (profile.avatarUrl) {
+      const image = document.createElement('img');
+      image.className = 'user-avatar-image';
+      image.src = profile.avatarUrl;
+      image.alt = '';
+      element.replaceChildren(image);
+      return;
+    }
+    if (profile.userId !== currentUserId) return;
     try {
       const assets = await store.getProfileAssets(currentUserId);
       if (!assets.avatar || avatarLoads.get(element) !== token || !element.isConnected) return;
@@ -122,6 +147,13 @@
       const identity = document.createElement('span');
       const name = document.createElement('strong');
       name.textContent = getDisplayName(profile);
+      if (profile.role) {
+        const role = document.createElement('span');
+        role.className = 'post-role';
+        role.dataset.role = profile.role;
+        role.textContent = profile.role;
+        name.append(' · ', role);
+      }
       const username = document.createElement('small');
       username.textContent = `@${profile.username}`;
       identity.append(name, username);
@@ -129,8 +161,10 @@
       const follow = document.createElement('button');
       follow.type = 'button';
       follow.className = 'follow-button';
-      follow.setAttribute('aria-pressed', 'false');
-      follow.textContent = 'ติดตาม';
+      follow.dataset.followUser = profile.userId;
+      follow.dataset.followName = getDisplayName(profile);
+      follow.setAttribute('aria-pressed', String(window.UniGoFollowing?.has(profile.userId) || false));
+      follow.textContent = window.UniGoFollowing?.has(profile.userId) ? 'กำลังติดตาม' : 'ติดตาม';
       row.append(link, follow);
       return row;
     }));
@@ -141,6 +175,8 @@
     const button = event.target.closest('.follow-button');
     if (!button) return;
     const following = button.getAttribute('aria-pressed') !== 'true';
+    try { window.UniGoFollowing?.set(button.dataset.followUser, following); }
+    catch { button.textContent = 'ลองใหม่'; return; }
     button.setAttribute('aria-pressed', String(following));
     button.textContent = following ? 'กำลังติดตาม' : 'ติดตาม';
   }
@@ -161,9 +197,13 @@
     container.addEventListener('click', handleSuggestionClick);
   });
   renderCurrentAvatarSlots();
+  document.addEventListener('DOMContentLoaded', () => {
+    renderCurrentAvatarSlots();
+    document.querySelectorAll('#suggested-users, #profile-suggested-users').forEach((container) => renderSuggestions(container, 5));
+  });
   window.addEventListener('unigo-profile-state-change', handleCurrentProfileChange);
   window.addEventListener('storage', (event) => {
-    if (event.key === 'unigo-profile-demo-v1') renderCurrentAvatarSlots();
+    if (event.key === 'unigo-profile-v1') renderCurrentAvatarSlots();
   });
   window.addEventListener('pagehide', cleanUpAvatarUrls);
 
@@ -174,6 +214,7 @@
     getSuggestions,
     getProfileUrl,
     renderAvatar,
+    createComment,
     renderSuggestions,
   };
 }());

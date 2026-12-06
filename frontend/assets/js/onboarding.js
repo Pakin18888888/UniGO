@@ -6,7 +6,7 @@ const onboardingState = {
     university: { level: "", year: "", school: "" },
     general: { education: "", status: "", school: "" },
   },
-  intro: { bio: "", interests: [], photoUrl: "" },
+  intro: { bio: "", interests: [], photoUrl: "", photoFile: null },
 };
 
 const rolePanels = {
@@ -239,26 +239,55 @@ function updateSummary() {
   onboardingState.intro.interests = interestInputs.filter((input) => input.checked).map((input) => input.value);
   const container = document.querySelector("#onboarding-summary");
   container.replaceChildren();
-  const profile = document.createElement("div");
+  // ตัวอย่างการ์ดใช้ชื่อเล่นและชื่อผู้ใช้จากบัญชีที่สมัครจริง
+  const account = window.UniGoProfileStore.getState().profile;
+  const displayName = window.UniGoProfileStore.getDisplayName(account);
+  const roleNames = { student: "นักเรียน", university: "นักศึกษา", general: "บุคคลทั่วไป" };
+  const roleName = roleNames[onboardingState.role];
+  const profile = document.createElement("article");
   profile.className = "onboarding-summary-profile";
-  if (onboardingState.intro.photoUrl) {
+  const cover = document.createElement("div");
+  cover.className = "profile-cover";
+  cover.setAttribute("aria-hidden", "true");
+  if (account.coverUrl) {
     const image = document.createElement("img");
-    image.src = onboardingState.intro.photoUrl;
-    image.alt = "รูปโปรไฟล์ที่เลือก";
-    profile.append(image);
-  } else {
-    const avatar = document.createElement("span");
-    avatar.className = "onboarding-summary-avatar";
-    avatar.textContent = "U";
-    avatar.setAttribute("aria-label", "รูปโปรไฟล์เริ่มต้น");
-    profile.append(avatar);
+    image.src = account.coverUrl;
+    image.alt = "";
+    cover.append(image);
   }
-  const profileText = document.createElement("p");
-  profileText.textContent = onboardingState.intro.bio || "ไม่ได้ระบุข้อความแนะนำตัว";
-  profile.append(profileText);
+  const body = document.createElement("div");
+  body.className = "profile-card-content";
+  const avatar = document.createElement("span");
+  avatar.className = "profile-avatar";
+  avatar.textContent = displayName.charAt(0) || "U";
+  const avatarUrl = onboardingState.intro.photoUrl || account.avatarUrl;
+  if (avatarUrl) {
+    const image = document.createElement("img");
+    image.className = "user-avatar-image";
+    image.src = avatarUrl;
+    image.alt = "รูปโปรไฟล์ของ " + displayName;
+    avatar.replaceChildren(image);
+  }
+  const name = document.createElement("h2");
+  name.className = "profile-name-line";
+  const nickname = document.createElement("span");
+  nickname.textContent = displayName;
+  const role = document.createElement("span");
+  role.className = "profile-role";
+  role.dataset.role = roleName;
+  role.textContent = roleName;
+  name.append(nickname, " - ", role);
+  const username = document.createElement("p");
+  username.className = "profile-username";
+  username.textContent = "@" + (account.username || "");
+  const bio = document.createElement("p");
+  bio.className = "profile-bio";
+  bio.textContent = onboardingState.intro.bio;
+  bio.hidden = !onboardingState.intro.bio;
+  body.append(avatar, name, username, bio);
+  profile.append(cover, body);
   container.append(profile);
 
-  const roleNames = { student: "นักเรียน", university: "นักศึกษา", general: "บุคคลทั่วไป" };
   const education = onboardingState.education[onboardingState.role];
   let educationRows;
   if (onboardingState.role === "student") {
@@ -353,6 +382,7 @@ async function handleProfilePhotoChange() {
     profileChooseButton.textContent = "เปลี่ยนรูป";
     profileRemoveButton.hidden = false;
     onboardingState.intro.photoUrl = nextUrl;
+    onboardingState.intro.photoFile = file;
     setPhotoError("");
     revokePhotoUrl(previousUrl);
   } catch {
@@ -368,6 +398,7 @@ function removeProfilePhoto() {
   photoRequestNumber += 1;
   const previousUrl = onboardingState.intro.photoUrl;
   onboardingState.intro.photoUrl = "";
+  onboardingState.intro.photoFile = null;
   profileImage.removeAttribute("src");
   profileImage.hidden = true;
   profileAvatar.hidden = false;
@@ -379,7 +410,7 @@ function removeProfilePhoto() {
 }
 
 // ตรวจข้อมูลทุกขั้นก่อนพาไปหน้าชุมชน
-function handleConfirmSubmit(event) {
+async function handleConfirmSubmit(event) {
   event.preventDefault();
   const educationError = validateEducationStep();
   if (educationError) {
@@ -391,8 +422,44 @@ function handleConfirmSubmit(event) {
     goToStep(2, introError);
     return;
   }
-  // เดโมนี้เก็บข้อมูลไว้ในหน่วยความจำหน้านี้เท่านั้น ไม่มี Backend หรือบัญชีจริง
-  window.location.assign(window.UniGoRoutes.home.replace(/ /g, "%20"));
+  const button = confirmForm.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  const store = window.UniGoProfileStore;
+  const current = store.getState();
+  if (!current.registered) {
+    window.location.assign(window.UniGoRoutes.register);
+    return;
+  }
+  button.disabled = true;
+  let status = document.querySelector('#confirm-save-status');
+  if (!status) {
+    status = document.createElement('p');
+    status.id = 'confirm-save-status';
+    status.setAttribute('role', 'status');
+    confirmForm.append(status);
+  }
+  status.textContent = 'กำลังบันทึกโปรไฟล์…';
+  try {
+    saveActiveRoleValues();
+    const education = onboardingState.education[onboardingState.role];
+    const next = {
+      ...current, onboardingComplete: true,
+      profile: {
+        ...current.profile,
+        role: { student: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' }[onboardingState.role],
+        education: Object.values(education).filter(Boolean).join(' · '),
+        bio: bioInput.value.trim(),
+      },
+      interests: [...onboardingState.intro.interests],
+    };
+    const assets = await store.getProfileAssets();
+    await window.UniGoAccount.saveProfile(next, { ...assets, avatar: onboardingState.intro.photoFile });
+    window.location.assign(window.UniGoRoutes.home.replace(/ /g, "%20"));
+  } catch {
+    status.textContent = 'บันทึกไม่ได้ กรุณาลองอีกครั้ง ข้อมูลที่กรอกยังอยู่';
+  } finally {
+    button.disabled = false;
+  }
 }
 
 // คืน Object URL เมื่อผู้ใช้ออกจากหน้าเพื่อไม่ให้ค้างในหน่วยความจำ

@@ -1,6 +1,6 @@
 // แชร์ข้อความโพสต์ด้วยระบบแชร์ของเครื่อง หรือคัดลอกข้อความเมื่อใช้ระบบแชร์ไม่ได้
 (function () {
-  const posts = document.querySelector('#posts');
+  const posts = document.querySelector('#posts, .profile-column');
 
   posts.addEventListener('click', async (event) => {
     const button = event.target.closest('.share-button');

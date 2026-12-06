@@ -1,25 +1,28 @@
-// เก็บข้อมูลโปรไฟล์และความชอบแบบเดโม โดยไม่เก็บรหัสผ่านหรือโทเคน
+// ข้อมูลโปรไฟล์กลางของ Frontend ไม่เก็บรหัสผ่านหรือโทเคน
 (function () {
-  const STORAGE_KEY = 'unigo-profile-demo-v1';
+  const STORAGE_KEY = 'unigo-profile-v1';
   const CONTENT_DB_NAME = 'unigo-profile-content';
   const CONTENT_DB_VERSION = 2;
   let contentDatabasePromise;
 
   const defaultState = {
     profile: {
-      userId: 'unigo-user-nina-001',
-      firstName: 'นีน่า',
-      lastName: 'เอส.',
-      username: 'nina',
-      email: 'nina@example.com',
+      userId: 'local-user',
+      firstName: '',
+      lastName: '',
+      username: '',
+      email: '',
       nickname: '',
-      emailVerified: true,
-      role: 'นักเรียน',
-      education: 'นักเรียนที่สนใจงานออกแบบและเทคโนโลยี',
-      bio: 'นักเรียนที่สนใจงานออกแบบและเทคโนโลยี',
-      followingCount: 128,
-      followerCount: 86,
+      emailVerified: false,
+      role: '',
+      education: '',
+      bio: '',
+      followingCount: 0,
+      followerCount: 0,
     },
+    registered: false,
+    onboardingComplete: false,
+    interests: [],
     preferences: {
       showEducationOnProfile: false,
       showConnections: true,
@@ -33,48 +36,28 @@
     accountDeletionRequest: null,
   };
 
-  const demoPosts = [
-    {
-      id: 'demo-nina-post-001', authorId: 'unigo-user-nina-001', name: 'นีน่า เอส.', username: 'nina', role: 'นักเรียน',
-      time: '2 ชั่วโมงที่แล้ว', createdAt: '2026-12-03T06:00:00.000Z',
-      text: 'วันนี้เริ่มรวบรวมผลงานสำหรับพอร์ตแล้ว!', tags: ['พอร์ตโฟลิโอ'], likes: 24, comments: 6, isDemo: true,
-    },
-    {
-      id: 'demo-nina-post-002', authorId: 'unigo-user-nina-001', name: 'นีน่า เอส.', username: 'nina', role: 'นักเรียน',
-      time: '1 วันที่แล้ว', createdAt: '2026-12-02T06:00:00.000Z',
-      text: 'ขอบคุณทุกคำแนะนำจากเพื่อน ๆ ในชุมชนนะ', tags: ['แบ่งปันประสบการณ์'], likes: 18, comments: 3, isDemo: true,
-    },
-    {
-      id: 'demo-pim-post-001', authorId: 'unigo-user-pim-001', name: 'พิม เค.', username: 'pimlearns', role: 'นักเรียน',
-      time: '1 ชั่วโมงที่แล้ว', createdAt: '2026-12-03T07:00:00.000Z',
-      text: 'ปีนี้ทุกคนเตรียมพอร์ตโฟลิโอกันอย่างไรบ้าง?\nมาแบ่งปันไอเดียที่ช่วยให้เริ่มต้นกันนะ', tags: ['พอร์ตโฟลิโอ'], likes: 128, comments: 24, isDemo: true,
-    },
-    {
-      id: 'demo-bright-post-001', authorId: 'unigo-user-bright-001', name: 'ไบรท์ เอส.', username: 'bright', role: 'นักศึกษา',
-      time: '5 ชั่วโมงที่แล้ว', createdAt: '2026-12-03T03:00:00.000Z',
-      text: 'ความก้าวหน้าเล็ก ๆ ในแต่ละวันรวมกันเป็นก้าวใหญ่', tags: ['เทคนิคการเรียน'], likes: 86, comments: 12, isDemo: true,
-    },
-  ];
-
   // คืนสำเนาของค่าเริ่มต้นเพื่อไม่ให้หน้าใดแก้ข้อมูลต้นแบบโดยตรง
   function cloneDefaultState() {
     return JSON.parse(JSON.stringify(defaultState));
   }
 
-  // ทำความสะอาดข้อมูลจาก storage ให้เหลือเฉพาะฟิลด์เดโมที่อนุญาต
+  // ทำความสะอาดข้อมูลจาก storage ให้เหลือเฉพาะฟิลด์โปรไฟล์ที่อนุญาต
   function normalizeState(value) {
     const state = cloneDefaultState();
     if (!value || typeof value !== 'object') return state;
     if (value.profile && typeof value.profile === 'object') {
       const { profile } = value;
-      ['firstName', 'lastName', 'username', 'email', 'nickname', 'displayName', 'role', 'education', 'bio'].forEach((key) => {
+      ['userId', 'firstName', 'lastName', 'username', 'email', 'nickname', 'displayName', 'role', 'education', 'bio', 'avatarUrl', 'coverUrl'].forEach((key) => {
         if (typeof profile[key] === 'string') state.profile[key] = profile[key];
       });
-      state.profile.emailVerified = profile.emailVerified !== false;
+      state.profile.emailVerified = profile.emailVerified === true;
       ['followingCount', 'followerCount'].forEach((key) => {
         if (Number.isFinite(profile[key]) && profile[key] >= 0) state.profile[key] = profile[key];
       });
     }
+    state.registered = value.registered === true;
+    state.onboardingComplete = value.onboardingComplete === true;
+    state.interests = Array.isArray(value.interests) ? value.interests.filter((item) => typeof item === 'string') : [];
     if (value.preferences && typeof value.preferences === 'object') {
       state.preferences.showEducationOnProfile = value.preferences.showEducationOnProfile === true;
       state.preferences.showConnections = value.preferences.showConnections !== false;
@@ -121,7 +104,7 @@
     return state;
   }
 
-  // อ่านข้อมูลบัญชีเดโม โดยคืนค่าเริ่มต้นหาก storage ใช้งานไม่ได้
+  // อ่านข้อมูลบัญชีในเครื่อง โดยคืนค่าเริ่มต้นหาก storage ใช้งานไม่ได้
   function getState() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -222,29 +205,17 @@
 
   // อ่านโพสต์ที่ผู้ใช้สร้างและ Blob จากอุปกรณ์นี้
   async function getCommunityPosts() {
-    const database = await openContentDatabase();
-    return new Promise((resolve, reject) => {
-      const request = database.transaction('communityPosts', 'readonly').objectStore('communityPosts').getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error || new Error('อ่านโพสต์ไม่สำเร็จ'));
-    });
+    return window.UniGoPostStorage.getAll();
   }
 
   // บันทึกโพสต์และไฟล์แนบใน IndexedDB โดยไม่แปลงไฟล์เป็น base64
   async function saveCommunityPost(post) {
-    const database = await openContentDatabase();
-    return new Promise((resolve, reject) => {
-      const transaction = database.transaction('communityPosts', 'readwrite');
-      transaction.objectStore('communityPosts').put(post);
-      transaction.oncomplete = () => resolve(post);
-      transaction.onerror = () => reject(transaction.error || new Error('บันทึกโพสต์ไม่สำเร็จ'));
-      transaction.onabort = () => reject(transaction.error || new Error('บันทึกโพสต์ไม่สำเร็จ'));
-    });
+    return window.UniGoPostStorage.save(post);
   }
 
   // อ่านรูปหน้าปกและ Avatar ของบัญชีปัจจุบันจาก IndexedDB
-  async function getProfileAssets(userId = defaultState.profile.userId) {
-    if (userId !== defaultState.profile.userId) throw new Error('ไม่อนุญาตให้อ่านรูปของบัญชีอื่น');
+  async function getProfileAssets(userId = getState().profile.userId) {
+    if (userId !== getState().profile.userId) throw new Error('ไม่อนุญาตให้อ่านรูปของบัญชีอื่น');
     const database = await openContentDatabase();
     return new Promise((resolve, reject) => {
       const request = database.transaction('profileAssets', 'readonly').objectStore('profileAssets').get(userId);
@@ -255,7 +226,7 @@
 
   // บันทึกรูปโปรไฟล์ใน store แยกจาก localStorage โดยไม่เก็บ Object URL
   async function saveProfileAssets(userId, assets) {
-    if (userId !== defaultState.profile.userId) throw new Error('ไม่อนุญาตให้แก้รูปของบัญชีอื่น');
+    if (userId !== getState().profile.userId) throw new Error('ไม่อนุญาตให้แก้รูปของบัญชีอื่น');
     const database = await openContentDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('profileAssets', 'readwrite');
@@ -268,11 +239,6 @@
       transaction.onerror = () => reject(transaction.error || new Error('บันทึกรูปโปรไฟล์ไม่สำเร็จ'));
       transaction.onabort = () => reject(transaction.error || new Error('บันทึกรูปโปรไฟล์ไม่สำเร็จ'));
     });
-  }
-
-  // คืนข้อมูลตัวอย่างสำเนาเดิมให้ทั้ง Feed และหน้า Profile ใช้ชุดเดียวกัน
-  function getDemoPosts() {
-    return JSON.parse(JSON.stringify(demoPosts));
   }
 
   // ใช้ชื่อสาธารณะจาก nickname ก่อนชื่อเก่าจาก Register
@@ -295,7 +261,6 @@
   window.UniGoProfileStore = {
     getState,
     saveState,
-    getDemoPosts,
     getCommunityPosts,
     saveCommunityPost,
     getProfileAssets,
@@ -306,6 +271,6 @@
     hasSavedItem,
     toggleSavedItem,
     removeSavedItem,
-    currentUserId: defaultState.profile.userId,
+    get currentUserId() { return getState().profile.userId; },
   };
 }());

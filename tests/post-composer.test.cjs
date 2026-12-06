@@ -1,0 +1,55 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { randomUUID } = require('node:crypto');
+
+test('หน้าต่างโพสต์ปิดด้วยกากบาทหรือโพสต์สำเร็จ และล็อกหน้าด้านหลังจนปิด', async () => {
+  const nodes = new Map();
+  const classes = new Set();
+  function get(selector) {
+    if (nodes.has(selector)) return nodes.get(selector);
+    const listeners = {};
+    const node = { value: '', files: [], hidden: true, disabled: false, childElementCount: 0,
+      addEventListener(name, handler) { (listeners[name] ||= []).push(handler); },
+      async fire(name, data = {}) { for (const handler of listeners[name] || []) await handler({ target: node, ...data }); },
+      focus() {}, setAttribute() {}, querySelector: get, replaceChildren() {}, prepend() {},
+    };
+    nodes.set(selector, node);
+    return node;
+  }
+  let fail = false;
+  const document = { querySelector: get, querySelectorAll: () => [], getElementById: () => null,
+    dispatchEvent() {}, addEventListener() {},
+    documentElement: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } } };
+  const window = { UniGoPostStorage: { getAll: async () => [], save: async () => { if (fail) throw new Error('failed'); } },
+    UniGoPortfolio: { currentUser: { id: 'me', displayName: 'แจน', role: 'นักเรียน' }, isOwnPost: () => true } };
+  const context = vm.createContext({ window, document, crypto: { randomUUID },
+    Event: class { constructor(type) { this.type = type; } }, createPost: () => ({}) });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/feed/posts.js'), 'utf8'), context);
+  const overlay = get('#composer-overlay');
+  await get('#open-composer').fire('click');
+  assert.equal(overlay.hidden, false);
+  assert.ok(classes.has('post-composer-open'));
+  await overlay.fire('click');
+  assert.equal(overlay.hidden, false);
+  await get('#close-composer').fire('click');
+  assert.equal(overlay.hidden, true);
+  assert.equal(classes.has('post-composer-open'), false);
+  await get('#open-composer').fire('click');
+  await get('#submit-post').fire('click');
+  assert.equal(overlay.hidden, false, 'ข้อความว่างต้องไม่ปิด');
+  get('#post-text').value = 'โพสต์ของฉัน';
+  fail = true;
+  await get('#submit-post').fire('click');
+  assert.equal(overlay.hidden, false, 'บันทึกไม่สำเร็จต้องไม่ปิด');
+  assert.ok(classes.has('post-composer-open'));
+  fail = false;
+  await get('#submit-post').fire('click');
+  assert.equal(overlay.hidden, true);
+  assert.equal(classes.has('post-composer-open'), false);
+  window.UniGoPostEditor({ id: 'one', text: 'แก้ไข', images: [] });
+  assert.equal(overlay.hidden, false);
+  assert.ok(classes.has('post-composer-open'), 'แก้ไขโพสต์ต้องล็อกหน้าด้านหลังด้วย');
+});

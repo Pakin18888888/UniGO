@@ -29,8 +29,8 @@ function validateLoginFields() {
   return identifierIsEmpty ? identifierInput : passwordIsEmpty ? passwordInput : null;
 }
 
-// เดโมฝั่งหน้าเว็บ: ตรวจช่องกรอกแล้วเปลี่ยนหน้า โดยไม่มี Backend ตรวจบัญชีหรือสร้าง session
-function handleLoginSubmit(event) {
+// ตรวจฟอร์มแล้วใช้บริการบัญชีกลางก่อนเปลี่ยนหน้า
+async function handleLoginSubmit(event) {
   event.preventDefault();
   const firstInvalidField = validateLoginFields();
 
@@ -39,7 +39,19 @@ function handleLoginSubmit(event) {
     return;
   }
 
-  window.location.assign(window.UniGoRoutes.home.replace(/ /g, "%20"));
+  const button = loginForm.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const state = await window.UniGoAccount.login(identifierInput.value, passwordInput.value);
+    const route = state.onboardingComplete ? window.UniGoRoutes.home : window.UniGoRoutes.onboarding;
+    window.location.assign(route.replace(/ /g, "%20"));
+  } catch (error) {
+    setFieldError(identifierInput, error.message || 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่');
+  } finally {
+    passwordInput.value = '';
+    button.disabled = false;
+  }
 }
 
 // ล้างข้อความผิดพลาดเมื่อแก้ช่องนั้นจนถูกต้อง

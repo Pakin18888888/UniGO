@@ -3,10 +3,6 @@
   const data = window.UniGoUniversityData;
   const tabButtons = [...document.querySelectorAll('[data-university-tab]')];
   const searchInput = document.querySelector('#university-search');
-  const searchClearButton = document.querySelector('#university-search-clear');
-  const filterDisclosure = document.querySelector('#university-filter-disclosure');
-  const provinceFilter = document.querySelector('#university-province-filter');
-  const clearFiltersButton = document.querySelector('#university-clear-filters');
   const resultsStatus = document.querySelector('#university-results-status');
   const viewPanel = document.querySelector('#university-panel');
   const viewContent = document.querySelector('#university-view-content');
@@ -22,7 +18,7 @@
 
   // สร้าง state เริ่มต้นแยกตามแท็บและหน้ารายการ
   function createRootView() {
-    return { type: 'root', query: '', province: 'all', filtersOpen: false, scrollTop: 0, returnFocusKey: '' };
+    return { type: 'root', query: '', province: 'all', scrollTop: 0, returnFocusKey: '' };
   }
 
   // คืน stack และ view ที่ผู้ใช้กำลังดูในหมวดปัจจุบัน
@@ -175,17 +171,6 @@
     return ids.size;
   }
 
-  // ตั้งค่ารายการจังหวัดจากมหาวิทยาลัยที่มีอยู่ในชุดข้อมูล
-  function populateProvinceOptions() {
-    const allAreas = [...new Set(data.universities.flatMap(getUniversityAreas))]
-      .sort((a, b) => a.localeCompare(b, 'th'));
-    allAreas.forEach((area) => {
-      const option = createElement('option', '', area);
-      option.value = area;
-      provinceFilter.append(option);
-    });
-  }
-
   // คืนคำอธิบายของตำแหน่งค้นหาเพื่อให้ placeholder สื่อขอบเขตชัดเจน
   function getSearchContext(view) {
     if (activeTab === 'universities') {
@@ -222,11 +207,6 @@
     searchInput.placeholder = context.placeholder;
     searchInput.setAttribute('aria-label', context.label);
     if (restoreInput) searchInput.value = view.query;
-    searchClearButton.hidden = view.query.length === 0;
-    filterDisclosure.open = view.filtersOpen;
-    filterDisclosure.hidden = view.type === 'program';
-    provinceFilter.value = view.province;
-    clearFiltersButton.disabled = view.query.length === 0 && view.province === 'all';
   }
 
   // ประกาศจำนวนผลทันทีหรือหน่วงหลังพิมพ์เพื่อไม่รบกวนทุกตัวอักษร
@@ -299,7 +279,7 @@
   // สร้างการ์ดรายการแนวนอนให้ทุกหมวดใช้รูปแบบเดียวกัน
   function createResultCard(options) {
     const card = createElement('article', 'university-result-card');
-    const mark = createElement('span', 'university-result-mark', options.mark || 'U');
+    const mark = options.university ? createUniversityLogo(options.university) : createElement('span', 'university-result-mark', options.mark || 'U');
     mark.setAttribute('aria-hidden', 'true');
     const content = createElement('div', 'university-result-copy');
     content.append(createElement('h2', 'university-result-title', options.title));
@@ -337,7 +317,7 @@
     ));
     universities.forEach((university) => {
       viewContent.append(createResultCard({
-        mark: 'U',
+        university,
         title: university.name,
         subtitle: university.province || 'ยังไม่มีข้อมูลสถานที่',
         action: 'open-university',
@@ -346,8 +326,8 @@
         actionLabel: 'ดูคณะและสาขา →',
       }));
     });
-    if (!universities.length) viewContent.append(createEmptyState('ไม่พบมหาวิทยาลัยในชุดข้อมูลตัวอย่าง'));
-    return `แสดง ${universities.length} จาก ${data.universities.length} มหาวิทยาลัยในชุดข้อมูลตัวอย่าง`;
+    if (!universities.length) viewContent.append(createEmptyState('ไม่พบมหาวิทยาลัยในระบบ'));
+    return `แสดง ${universities.length} จาก ${data.universities.length} มหาวิทยาลัยในระบบ`;
   }
 
   // เรนเดอร์กลุ่มคณะที่มีคณะจริงเชื่อมอยู่ในชุดข้อมูล
@@ -361,15 +341,15 @@
       viewContent.append(createResultCard({
         mark: 'ค',
         title: group.name,
-        subtitle: `${universityCount} มหาวิทยาลัยในชุดข้อมูลตัวอย่าง`,
+        subtitle: `${universityCount} มหาวิทยาลัยในระบบ`,
         action: 'open-faculty-group',
         id: group.id,
         focusKey: `faculty-group-${group.id}`,
         actionLabel: 'ดูมหาวิทยาลัย →',
       }));
     });
-    if (!groups.length) viewContent.append(createEmptyState('ไม่พบกลุ่มคณะในชุดข้อมูลตัวอย่าง'));
-    return `แสดง ${groups.length} กลุ่มคณะในชุดข้อมูลตัวอย่าง`;
+    if (!groups.length) viewContent.append(createEmptyState('ไม่พบกลุ่มคณะในระบบ'));
+    return `แสดง ${groups.length} กลุ่มคณะในระบบ`;
   }
 
   // เรนเดอร์มหาวิทยาลัยในกลุ่มคณะพร้อมชื่อคณะจริงของแต่ละแห่ง
@@ -379,7 +359,7 @@
       viewContent.append(createEmptyState('ไม่พบกลุ่มคณะที่เลือก'));
       return 'ไม่พบข้อมูลกลุ่มคณะที่เลือก';
     }
-    viewContent.append(createViewHeader(group.name, 'รายชื่อมหาวิทยาลัยและชื่อคณะที่อยู่ในกลุ่มตัวอย่างนี้', 'กลับรายการคณะ'));
+    viewContent.append(createViewHeader(group.name, 'รายชื่อมหาวิทยาลัยและชื่อคณะที่อยู่ที่เกี่ยวข้อง', 'กลับรายการคณะ'));
     const query = view.query;
     const faculties = data.faculties.filter((faculty) => {
       if (faculty.facultyGroupId !== group.id) return false;
@@ -398,7 +378,7 @@
         mark: 'U',
         title: university.name,
         subtitle: faculty.name,
-        note: 'ชื่อคณะจริงตามข้อมูลตัวอย่าง',
+        note: 'ชื่อคณะตามมหาวิทยาลัย',
         action: 'open-faculty',
         id: faculty.id,
         focusKey: `faculty-${faculty.id}`,
@@ -425,15 +405,15 @@
         mark: 'ส',
         title: group.name,
         subtitle: facultyGroup ? `คณะที่เกี่ยวข้อง: ${facultyGroup.name}` : 'ยังไม่มีข้อมูลกลุ่มคณะ',
-        note: `${universityCount} มหาวิทยาลัยในชุดข้อมูลตัวอย่าง`,
+        note: `${universityCount} มหาวิทยาลัยในระบบ`,
         action: 'open-subject-group',
         id: group.id,
         focusKey: `subject-group-${group.id}`,
         actionLabel: 'ดูมหาวิทยาลัย →',
       }));
     });
-    if (!groups.length) viewContent.append(createEmptyState('ไม่พบกลุ่มสาขาในชุดข้อมูลตัวอย่าง'));
-    return `แสดง ${groups.length} กลุ่มสาขาในชุดข้อมูลตัวอย่าง`;
+    if (!groups.length) viewContent.append(createEmptyState('ไม่พบกลุ่มสาขาในระบบ'));
+    return `แสดง ${groups.length} กลุ่มสาขาในระบบ`;
   }
 
   // รวมหลักสูตรของมหาวิทยาลัยเดียวกันไว้ในการ์ดเดียว
@@ -443,7 +423,7 @@
       viewContent.append(createEmptyState('ไม่พบกลุ่มสาขาที่เลือก'));
       return 'ไม่พบข้อมูลกลุ่มสาขาที่เลือก';
     }
-    viewContent.append(createViewHeader(group.name, 'มหาวิทยาลัย คณะจริง และหลักสูตรในกลุ่มตัวอย่างนี้', 'กลับรายการสาขา'));
+    viewContent.append(createViewHeader(group.name, 'มหาวิทยาลัย คณะจริง และหลักสูตรที่เกี่ยวข้อง', 'กลับรายการสาขา'));
     const query = view.query;
     const programs = getProgramsForSubjectGroup(group.id).filter((program) => {
       const faculty = findFaculty(program.facultyId);
@@ -489,20 +469,12 @@
     return `แสดง ${byUniversity.size} มหาวิทยาลัยในกลุ่ม ${group.name}`;
   }
 
-  // สร้างข้อมูลสถานที่โดยแยกจังหวัดและวิทยาเขตที่มีหลักฐานในชุดข้อมูล
-  function getLocationText(university, includeProvince = true) {
-    const parts = [];
-    if (includeProvince && university.province) parts.push(university.province);
-    if (Array.isArray(university.campuses) && university.campuses.length) parts.push(`วิทยาเขต ${university.campuses.join(', ')}`);
-    return parts.length ? parts.join(' · ') : 'ยังไม่มีข้อมูลสถานที่หรือวิทยาเขต';
-  }
-
   // แสดงวันที่จาก model เท่านั้น และไม่สร้างวันที่ปัจจุบันแทนข้อมูลที่ไม่มี
   function formatUpdatedAt(value) {
     if (!value) return 'ยังไม่ระบุวันที่อัปเดต';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return 'ยังไม่ระบุวันที่อัปเดต';
-    return new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'Asia/Bangkok' }).format(date);
+    return new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Bangkok' }).format(date);
   }
 
   // สร้างแถวข้อมูลที่แสดงข้อความว่ายังไม่มีเมื่อ model ไม่มีค่า
@@ -529,120 +501,127 @@
     return link;
   }
 
-  // เรนเดอร์รายละเอียดมหาวิทยาลัยและคณะเป็น accordion ทีละคณะ
-  function renderUniversityDetail(view) {
-    const university = findUniversity(view.universityId);
-    if (!university || !matchesProvince(university, view.province)) {
-      viewContent.append(createViewHeader(university ? university.name : 'รายละเอียดมหาวิทยาลัย', '', 'กลับรายการมหาวิทยาลัย'));
-      viewContent.append(createEmptyState('ไม่พบมหาวิทยาลัยนี้ในตัวกรองปัจจุบัน'));
-      return 'ไม่พบมหาวิทยาลัยในตัวกรองปัจจุบัน';
-    }
-    viewContent.append(createViewHeader(university.name, getLocationText(university), 'กลับรายการมหาวิทยาลัย'));
-    const summary = createElement('section', 'university-detail-summary');
-    summary.setAttribute('aria-label', `ข้อมูล ${university.name}`);
-    summary.append(createElement('p', '', university.description || 'ยังไม่มีคำอธิบายอย่างเป็นทางการในชุดข้อมูลตัวอย่าง'));
-    const meta = createElement('dl', 'university-detail-fields');
-    meta.append(createDetailField('จังหวัด', university.province));
-    meta.append(createDetailField('วิทยาเขตในชุดข้อมูล', Array.isArray(university.campuses) ? university.campuses.join(', ') : null));
-    meta.append(createDetailField('วันที่อัปเดตข้อมูล', formatUpdatedAt(university.updatedAt)));
-    summary.append(meta);
-    const officialLink = createOfficialLink(university.officialUrl, 'เปิดเว็บไซต์มหาวิทยาลัย');
-    if (officialLink) summary.append(officialLink);
-    viewContent.append(summary);
-
-    const heading = createElement('h3', 'university-section-title', 'คณะ');
-    viewContent.append(heading);
-    const facultyList = createElement('div', 'university-accordion-list');
-    const queryMatchesUniversity = matchesQuery(view.query, getUniversityIdentitySearchText(university));
-    const faculties = getFacultiesForUniversity(university.id).filter((faculty) => {
-      if (!view.query || queryMatchesUniversity) return true;
-      return matchesQuery(view.query, getFacultySearchText(faculty));
-    });
-    faculties.forEach((faculty) => {
-      const accordion = createElement('div', 'university-accordion-item');
-      const contentId = `university-accordion-${faculty.id}`;
-      const isOpen = view.openFacultyId === faculty.id;
-      const toggle = createElement('button', 'university-accordion-toggle', faculty.name);
-      toggle.type = 'button';
-      toggle.dataset.action = 'toggle-faculty';
-      toggle.dataset.id = faculty.id;
-      toggle.dataset.focusKey = `faculty-toggle-${faculty.id}`;
-      toggle.setAttribute('aria-expanded', String(isOpen));
-      toggle.setAttribute('aria-controls', contentId);
-      const indicator = createElement('span', 'university-accordion-indicator', isOpen ? '−' : '+');
-      indicator.setAttribute('aria-hidden', 'true');
-      toggle.append(indicator);
-      const panel = createElement('div', 'university-accordion-panel');
-      panel.id = contentId;
-      panel.hidden = !isOpen;
-      if (isOpen) {
-        const programs = getProgramsForFaculty(faculty.id).filter((program) => (
-          !view.query || queryMatchesUniversity || matchesQuery(view.query, getProgramSearchText(program))
-        ));
-        programs.forEach((program) => panel.append(createProgramButton(program)));
-        if (!programs.length) panel.append(createElement('p', 'university-detail-empty', 'ยังไม่มีสาขาที่ตรงกับคำค้นในข้อมูลชุดนี้'));
-      }
-      accordion.append(toggle, panel);
-      facultyList.append(accordion);
-    });
-    if (!faculties.length) facultyList.append(createEmptyState('ไม่พบคณะหรือสาขาที่ตรงกับคำค้น'));
-    viewContent.append(facultyList);
-    return `แสดง ${faculties.length} คณะของ ${university.name}`;
+  // ใช้ตราจากข้อมูลกลางชุดเดียวกับหน้าแชร์พอร์ต
+  function createUniversityLogo(university) {
+    const frame = createElement('span', 'university-emblem-frame');
+    frame.dataset.university = university.id;
+    const logo = createElement('img', 'university-emblem');
+    logo.src = university.logo;
+    logo.alt = 'ตรา' + university.name;
+    logo.width = 48;
+    logo.height = 48;
+    frame.append(logo);
+    return frame;
   }
 
-  // สร้างปุ่มเปิดรายละเอียดหลักสูตรจาก accordion หรือรายการผลลัพธ์
-  function createProgramButton(program) {
-    const button = createElement('button', 'university-program-button', '');
+  // หัวข้อรายละเอียดมีปุ่มย้อนกลับด้านบน และวันที่อยู่มุมขวา
+  function createDetailHeader(title, backText, updatedAt) {
+    const header = createElement('header', 'university-detail-heading');
+    const back = createElement('button', 'university-detail-back', '← ' + backText);
+    back.type = 'button';
+    back.dataset.action = 'back';
+    const row = createElement('div', 'university-detail-title-row');
+    const heading = createElement('h2', '', title);
+    heading.tabIndex = -1;
+    heading.dataset.viewHeading = 'true';
+    const date = createElement('p', 'university-detail-updated', 'อัปเดตล่าสุด ' + formatUpdatedAt(updatedAt));
+    row.append(heading, date);
+    header.append(back, row);
+    return header;
+  }
+
+  // แถวคณะและสาขากดได้ทั้งแถว โดยลูกศรชี้ไปหน้ารายละเอียด
+  function createDetailRow(name, action, id, focusKey) {
+    const button = createElement('button', 'university-detail-row');
     button.type = 'button';
-    button.dataset.action = 'open-program';
-    button.dataset.id = program.id;
-    button.dataset.focusKey = `program-${program.id}`;
-    const name = createElement('span', 'university-program-button-name', program.name);
-    const campus = createElement('span', 'university-program-button-campus', program.campus ? `วิทยาเขต ${program.campus}` : 'ดูข้อมูลหลักสูตร');
-    const arrow = createElement('span', 'university-program-button-arrow', '→');
+    button.dataset.action = action;
+    button.dataset.id = id;
+    button.dataset.focusKey = focusKey;
+    const arrow = createElement('span', 'university-detail-arrow', '→');
     arrow.setAttribute('aria-hidden', 'true');
-    button.append(name, campus, arrow);
+    button.append(createElement('span', '', name), arrow);
     return button;
   }
 
-  // เรนเดอร์มหาวิทยาลัยที่เปิดคณะนั้นและหลักสูตรในคณะที่เกี่ยวข้อง
+  function getCampusNames(university) {
+    return university.campuses?.length ? university.campuses.join(', ') : null;
+  }
+
+  // แสดงสรุปมหาวิทยาลัย ตามด้วยรายชื่อคณะที่เปิดดูสาขาต่อได้
+  function renderUniversityDetail(view) {
+    const university = findUniversity(view.universityId);
+    if (!university || !matchesProvince(university, view.province)) {
+      viewContent.append(createViewHeader('รายละเอียดมหาวิทยาลัย', '', 'กลับไปค้นหามหาวิทยาลัย'));
+      viewContent.append(createEmptyState('ไม่พบมหาวิทยาลัยนี้ในตัวกรองปัจจุบัน'));
+      return 'ไม่พบมหาวิทยาลัยในตัวกรองปัจจุบัน';
+    }
+    const allFaculties = getFacultiesForUniversity(university.id);
+    const allPrograms = data.programs.filter(program => program.universityId === university.id);
+    viewContent.append(createDetailHeader(university.name, 'กลับไปค้นหามหาวิทยาลัย', university.updatedAt));
+    const summary = createElement('section', 'university-detail-summary university-detail-overview');
+    summary.setAttribute('aria-label', 'ข้อมูล ' + university.name);
+    const fields = createElement('dl', 'university-detail-fields');
+    fields.append(createDetailField('วิทยาเขตที่เปิดสอน', getCampusNames(university)));
+    fields.append(createDetailField('คณะที่มีในระบบ', String(allFaculties.length)));
+    fields.append(createDetailField('สาขาที่มีในระบบ', String(allPrograms.length)));
+    summary.append(fields);
+    const link = createOfficialLink(university.officialUrl, 'เปิดเว็บไซต์มหาวิทยาลัย');
+    if (link) summary.append(link);
+    viewContent.append(summary);
+    const matchesUniversity = matchesQuery(view.query, getUniversityIdentitySearchText(university));
+    const faculties = allFaculties.filter(faculty => !view.query || matchesUniversity || matchesQuery(view.query, getFacultySearchText(faculty)));
+    const groups = new Map();
+    faculties.forEach(faculty => {
+      const campus = faculty.campus || '';
+      if (!groups.has(campus)) groups.set(campus, []);
+      groups.get(campus).push(faculty);
+    });
+    groups.forEach((items, campus) => {
+      viewContent.append(createElement('h3', 'university-detail-section-title', campus ? 'คณะ - วิทยาเขต' + campus : 'คณะ'));
+      const list = createElement('div', 'university-detail-list');
+      items.forEach(faculty => list.append(createDetailRow(faculty.name, 'open-faculty', faculty.id, 'faculty-' + faculty.id)));
+      viewContent.append(list);
+    });
+    if (!faculties.length) viewContent.append(createEmptyState('ไม่พบคณะหรือสาขาที่ตรงกับคำค้น'));
+    return 'แสดง ' + faculties.length + ' คณะของ ' + university.name;
+  }
+
+  // สาขาในหน้าคณะใช้แถวเรียบแบบเดียวกับรายชื่อคณะ
+  function createProgramButton(program) {
+    return createDetailRow(program.name, 'open-program', program.id, 'program-' + program.id);
+  }
+
   function renderFacultyDetail(view) {
     const faculty = findFaculty(view.facultyId);
     const university = faculty && findUniversity(faculty.universityId);
     if (!faculty || !university || !matchesProvince(university, view.province)) {
-      viewContent.append(createViewHeader(faculty ? faculty.name : 'รายละเอียดคณะ', '', 'กลับรายการมหาวิทยาลัย'));
+      viewContent.append(createViewHeader('รายละเอียดคณะ', '', 'กลับไปค้นหาคณะ'));
       viewContent.append(createEmptyState('ไม่พบคณะที่เลือกในตัวกรองปัจจุบัน'));
       return 'ไม่พบคณะในตัวกรองปัจจุบัน';
     }
-    viewContent.append(createViewHeader(faculty.name, university.name, 'กลับรายการมหาวิทยาลัย'));
-    const queryMatchesParent = matchesQuery(view.query, [faculty.name, getUniversityIdentitySearchText(university)].join(' '));
-    const programs = getProgramsForFaculty(faculty.id).filter((program) => (
-      !view.query || queryMatchesParent || matchesQuery(view.query, getProgramSearchText(program))
-    ));
-    programs.forEach((program) => viewContent.append(createProgramCard(program)));
-    if (!programs.length) viewContent.append(createEmptyState('ไม่พบสาขาในคณะที่ตรงกับคำค้น'));
-    return `แสดง ${programs.length} หลักสูตรใน${faculty.name}`;
-  }
-
-  // สร้างการ์ดหลักสูตรที่ใช้ซ้ำในมุมมองคณะ
-  function createProgramCard(program) {
-    const faculty = findFaculty(program.facultyId);
-    const university = faculty && findUniversity(faculty.universityId);
-    const card = createElement('article', 'university-result-card university-program-card');
-    const mark = createElement('span', 'university-result-mark', 'ส');
-    mark.setAttribute('aria-hidden', 'true');
-    const content = createElement('div', 'university-result-copy');
-    content.append(createElement('h3', 'university-result-title', program.name));
-    content.append(createElement('p', 'university-result-subtitle', university ? university.name : 'ยังไม่มีข้อมูลมหาวิทยาลัย'));
-    content.append(createElement('p', 'university-result-note', faculty ? faculty.name : 'ยังไม่มีข้อมูลคณะ'));
-    content.append(createElement('p', 'university-result-subtitle', program.campus ? `วิทยาเขต ${program.campus}` : 'ยังไม่มีข้อมูลวิทยาเขต'));
-    const action = createElement('button', 'university-result-action', 'ดูรายละเอียดหลักสูตร →');
-    action.type = 'button';
-    action.dataset.action = 'open-program';
-    action.dataset.id = program.id;
-    action.dataset.focusKey = `program-${program.id}`;
-    card.append(mark, content, action);
-    return card;
+    const allPrograms = getProgramsForFaculty(faculty.id);
+    const updatedAt = allPrograms[0]?.updatedAt || university.updatedAt;
+    viewContent.append(createDetailHeader(university.name + ' / ' + faculty.name, 'กลับไปค้นหาคณะ', updatedAt));
+    const summary = createElement('section', 'university-detail-summary university-detail-overview');
+    const fields = createElement('dl', 'university-detail-fields');
+    fields.append(createDetailField('วิทยาเขตที่เปิดสอน', faculty.campus || getCampusNames(university)));
+    fields.append(createDetailField('สาขาที่มีในระบบ', String(allPrograms.length)));
+    summary.append(fields);
+    const link = createOfficialLink(university.officialUrl, 'เปิดเว็บไซต์มหาวิทยาลัย');
+    if (link) summary.append(link);
+    viewContent.append(summary);
+    viewContent.append(createElement('h3', 'university-detail-section-title', 'สาขา'));
+    const matchesParent = matchesQuery(view.query, [faculty.name, getUniversityIdentitySearchText(university)].join(' '));
+    const programs = allPrograms.filter(program => !view.query || matchesParent || matchesQuery(view.query, getProgramSearchText(program)));
+    const list = createElement('div', 'university-detail-list');
+    programs.forEach(program => list.append(createProgramButton(program)));
+    if (!programs.length) {
+      list.append(createElement('p', 'university-detail-empty', 'ยังไม่มีรายการสาขาที่ตรงกับการค้นหา'));
+      const source = createOfficialLink(university.programsUrl || university.officialUrl, 'ดูหลักสูตรจากมหาวิทยาลัย');
+      if (source) list.append(source);
+    }
+    viewContent.append(list);
+    return 'แสดง ' + programs.length + ' หลักสูตรใน' + faculty.name;
   }
 
   // สร้างรายละเอียดรอบรับสมัครจากข้อมูลจริงใน model เท่านั้น
@@ -688,16 +667,16 @@
     const faculty = program && findFaculty(program.facultyId);
     const university = faculty && findUniversity(faculty.universityId);
     if (!program || !faculty || !university) {
-      viewContent.append(createEmptyState('ไม่พบรายละเอียดหลักสูตรในชุดข้อมูลตัวอย่าง'));
-      return 'ไม่พบรายละเอียดหลักสูตรในชุดข้อมูลตัวอย่าง';
+      viewContent.append(createEmptyState('ไม่พบรายละเอียดหลักสูตรในระบบ'));
+      return 'ไม่พบรายละเอียดหลักสูตรในระบบ';
     }
     const allSearchText = [getProgramSearchText(program), faculty.name, getUniversityIdentitySearchText(university)].join(' ');
     if (view.query && !matchesQuery(view.query, allSearchText)) {
-      viewContent.append(createViewHeader(program.name, `${university.name} · ${faculty.name}`, 'ย้อนกลับ'));
+      viewContent.append(createDetailHeader(university.name + ' / ' + faculty.name + ' / ' + program.name, 'กลับไปค้นหาสาขา', program.updatedAt));
       viewContent.append(createEmptyState('ไม่พบหลักสูตรที่ตรงกับคำค้นในรายละเอียดนี้'));
       return 'ไม่พบรายละเอียดหลักสูตรที่ตรงกับคำค้น';
     }
-    viewContent.append(createViewHeader(program.name, `${university.name} · ${faculty.name}`, 'ย้อนกลับ'));
+    viewContent.append(createDetailHeader(university.name + ' / ' + faculty.name + ' / ' + program.name, 'กลับไปค้นหาสาขา', program.updatedAt));
     const summary = createElement('section', 'university-detail-summary');
     summary.setAttribute('aria-label', `รายละเอียดหลักสูตร ${program.name}`);
     const fields = createElement('dl', 'university-detail-fields');
@@ -707,18 +686,15 @@
     fields.append(createDetailField('ปริญญา', program.degree));
     fields.append(createDetailField('วิทยาเขต', program.campus));
     fields.append(createDetailField('คำอธิบายหลักสูตร', program.description));
-    fields.append(createDetailField('วันที่อัปเดตข้อมูล', formatUpdatedAt(program.updatedAt)));
+
     summary.append(fields);
     const officialLink = createOfficialLink(program.officialUrl, 'เปิดข้อมูลหลักสูตรทางการ');
     if (officialLink) summary.append(officialLink);
     viewContent.append(summary);
 
-    const admissionsTitle = createElement('h3', 'university-section-title', 'ข้อมูลรับสมัคร');
-    viewContent.append(admissionsTitle);
     const admissions = Array.isArray(program.admissions) ? program.admissions : [];
-    if (!admissions.length) {
-      viewContent.append(createElement('p', 'university-no-admission', 'ยังไม่มีข้อมูล กรุณาตรวจสอบประกาศทางการ'));
-    } else {
+    if (admissions.length) {
+      viewContent.append(createElement('h3', 'university-section-title', 'ข้อมูลรับสมัคร'));
       const admissionList = createElement('div', 'university-accordion-list');
       admissions.forEach((admission, index) => admissionList.append(createAdmissionRecord(admission, index, view)));
       viewContent.append(admissionList);
@@ -732,7 +708,7 @@
     const current = getCurrentView();
     current.returnFocusKey = opener && opener.dataset.focusKey || '';
     current.scrollTop = window.scrollY;
-    stack.push({ ...nextView, query: '', province: current.province, filtersOpen: current.filtersOpen, scrollTop: 0, returnFocusKey: '' });
+    stack.push({ ...nextView, query: '', province: current.province, scrollTop: 0, returnFocusKey: '' });
     pendingFocus = { type: 'heading' };
     renderCurrentView({ restoreInput: true, debounceStatus: false, resetScroll: true });
   }
@@ -799,8 +775,6 @@
     view.province = 'all';
     view.scrollTop = window.scrollY;
     searchInput.value = '';
-    provinceFilter.value = 'all';
-    searchClearButton.hidden = true;
     renderCurrentView({ restoreInput: false, debounceStatus: false });
     searchInput.focus();
   }
@@ -820,14 +794,6 @@
     }
     if (action === 'breadcrumb') {
       goToBreadcrumb(button.dataset.index);
-      return;
-    }
-    if (action === 'toggle-faculty') {
-      const view = getCurrentView();
-      view.scrollTop = window.scrollY;
-      view.openFacultyId = view.openFacultyId === id ? '' : id;
-      pendingFocus = { type: 'key', value: `faculty-toggle-${id}` };
-      renderCurrentView({ restoreInput: false, debounceStatus: false, restoreScroll: true });
       return;
     }
     if (action === 'toggle-admission') {
@@ -868,6 +834,7 @@
     viewPanel.setAttribute('aria-labelledby', `university-tab-${activeTab}`);
     viewPanel.setAttribute('aria-label', `รายการ${getViewLabel(view)}`);
     viewContent.replaceChildren();
+    document.querySelector('.university-explorer').classList.toggle('is-detail', ['university', 'faculty', 'program'].includes(view.type));
 
     let statusText = '';
     if (view.type === 'program') statusText = renderProgramDetail(view);
@@ -875,7 +842,7 @@
     else if (activeTab === 'universities' && view.type === 'university') statusText = renderUniversityDetail(view);
     else if (activeTab === 'faculties' && view.type === 'root') statusText = renderFacultyGroups(view);
     else if (activeTab === 'faculties' && view.type === 'faculty-group') statusText = renderUniversitiesInFacultyGroup(view);
-    else if (activeTab === 'faculties' && view.type === 'faculty') statusText = renderFacultyDetail(view);
+    else if (view.type === 'faculty') statusText = renderFacultyDetail(view);
     else if (activeTab === 'subjects' && view.type === 'root') statusText = renderSubjectGroups(view);
     else if (activeTab === 'subjects' && view.type === 'subject-group') statusText = renderProgramsInSubjectGroup(view);
     else {
@@ -903,32 +870,17 @@
     const view = getCurrentView();
     view.query = searchInput.value;
     view.scrollTop = window.scrollY;
-    searchClearButton.hidden = view.query.length === 0;
     renderCurrentView({ restoreInput: false, debounceStatus: true, restoreScroll: true });
   }
 
-  // กรองรายการตามจังหวัดหรือพื้นที่ที่มีในชุดข้อมูล
-  function handleProvinceChange() {
-    const view = getCurrentView();
-    view.province = provinceFilter.value;
-    view.scrollTop = window.scrollY;
-    renderCurrentView({ restoreInput: false, debounceStatus: false, restoreScroll: true });
-  }
-
-  // เตรียมพื้นที่หลักและเริ่มแสดงข้อมูลจากชุดตัวอย่าง
+  // เตรียมพื้นที่หลักและเริ่มแสดงข้อมูลมหาวิทยาลัย
   function initializeUniversityExplorer() {
-    document.querySelector('#university-data-notice').textContent = data.demoNotice;
-    populateProvinceOptions();
     tabButtons.forEach((button) => {
       button.addEventListener('click', () => activateTab(button.dataset.universityTab));
       button.addEventListener('keydown', handleTabKeydown);
     });
     viewContent.addEventListener('click', handleViewClick);
     searchInput.addEventListener('input', handleSearchInput);
-    searchClearButton.addEventListener('click', clearCurrentFilters);
-    provinceFilter.addEventListener('change', handleProvinceChange);
-    clearFiltersButton.addEventListener('click', clearCurrentFilters);
-    filterDisclosure.addEventListener('toggle', () => { getCurrentView().filtersOpen = filterDisclosure.open; });
     document.querySelector('#university-search-form')?.addEventListener('submit', (event) => event.preventDefault());
     renderCurrentView({ restoreInput: true, debounceStatus: false });
   }

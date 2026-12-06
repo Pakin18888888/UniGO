@@ -68,13 +68,13 @@ function resumeResendCountdown() {
 function showForgotResult() {
   forgotForm.hidden = true;
   forgotResult.hidden = false;
-  forgotResultStatus.textContent = 'โหมดสาธิต: ยังไม่มีการส่งอีเมลจริง';
+  forgotResultStatus.textContent = 'หากมีบัญชีที่ใช้อีเมลนี้ ระบบจะส่งขั้นตอนตั้งรหัสผ่านให้';
   forgotResultTitle.focus();
   startResendCooldown();
 }
 
-// ตรวจรูปแบบอีเมลก่อนแสดงสถานะสาธิต โดยไม่เรียกบริการส่งอีเมล
-function handleForgotSubmit(event) {
+// ตรวจอีเมลและรอ Backend รับคำขอก่อนแสดงผล
+async function handleForgotSubmit(event) {
   event.preventDefault();
   if (forgotEmail.value.trim().length === 0) {
     setForgotEmailError('กรุณากรอกอีเมล');
@@ -87,14 +87,31 @@ function handleForgotSubmit(event) {
     return;
   }
   setForgotEmailError('');
-  showForgotResult();
+  const button = forgotForm.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await window.UniGoAccount.request('requestPasswordReset', { email: forgotEmail.value.trim() });
+    showForgotResult();
+  } catch (error) {
+    setForgotEmailError(error.message || 'ส่งคำขอไม่สำเร็จ กรุณาลองใหม่');
+  } finally {
+    button.disabled = false;
+  }
 }
 
-// เริ่มคูลดาวน์ใหม่เมื่อผู้ใช้กดส่งซ้ำในสถานะสาธิต
-function handleResendClick() {
+// ส่งคำขอซ้ำและเริ่มคูลดาวน์เมื่อ Backend รับคำขอแล้ว
+async function handleResendClick() {
   if (forgotResendButton.disabled || resendTimerId !== null) return;
-  forgotResultStatus.textContent = 'โหมดสาธิต: ยังไม่มีการส่งอีเมลจริง · เริ่มคูลดาวน์ส่งซ้ำ 60 วินาที';
-  startResendCooldown();
+  forgotResendButton.disabled = true;
+  try {
+    await window.UniGoAccount.request('requestPasswordReset', { email: forgotEmail.value.trim() });
+    forgotResultStatus.textContent = 'ส่งคำขออีกครั้งแล้ว';
+    startResendCooldown();
+  } catch (error) {
+    forgotResultStatus.textContent = error.message || 'ส่งคำขอไม่สำเร็จ';
+    forgotResendButton.disabled = false;
+  }
 }
 
 // กลับไปแก้ฟอร์มและหยุดคูลดาวน์ที่ไม่จำเป็นแล้ว

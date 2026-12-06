@@ -1,4 +1,5 @@
 :root {
+  --font-family: "Inter", "IBM Plex Sans Thai", sans-serif;
   /* ขนาดข้อความร่วมกันทั้งเว็บ: หัวข้อหน้า → ข้อความประกอบ */
   --font-page-title: 2rem;       /* 32px */
   --font-dialog-title: 1.5rem;   /* 24px */
@@ -7,6 +8,17 @@
   --font-body: 1rem;            /* 16px */
   --font-ui: 0.875rem;          /* 14px */
   --font-caption: 0.75rem;      /* 12px: เวลา คำอธิบาย และสถานะ */
+  /* ชื่อ token ของหน้าโปรไฟล์และมหาวิทยาลัย อ้างอิงมาตรฐานเดียวกัน */
+  --font-size-page-title: var(--font-page-title);
+  --font-size-modal-title: var(--font-dialog-title);
+  --font-size-section-title: var(--font-section-title);
+  --font-size-card-title: var(--font-card-title);
+  --font-size-body: var(--font-body);
+  --font-size-control: var(--font-ui);
+  --font-size-meta: var(--font-caption);
+  --header-height:76px;
+  --header-search-width:600px;
+  --header-search-height:44px;
   --blue:#0077ff;
   --ink:#14233b;
   --muted:#718097;
@@ -19,13 +31,14 @@
   --content-right:48px}
 * {
   box-sizing:border-box}
+html { scrollbar-gutter: stable; }
 body {
   margin:0;
   background:var(--background);
   color:var(--ink);
-  font-family:Inter,"IBM Plex Sans Thai",sans-serif;
+  font-family: var(--font-family);
   font-size: var(--font-ui)}
-button,input,textarea {
+button,input,select,textarea {
   font:inherit}
 button {
   cursor:pointer}
@@ -35,7 +48,7 @@ a {
 [hidden] {
   display:none!important}
 .topbar {
-  height:76px;
+  height:var(--header-height);
   background:var(--blue);
   display:flex;
   align-items:center;
@@ -45,12 +58,14 @@ a {
   top:0;
   z-index:5}
 .logo {
-  font:900 40px Inter,sans-serif;
+  font:900 40px var(--font-family);
+  line-height:1;
+  flex-shrink:0;
   letter-spacing:-2px;
   color:#fff}
 .search-box {
   width:min(438px, 35vw);
-  height:44px;
+  height:var(--header-search-height);
   border-radius:24px;
   background:var(--soft);
   display:flex;
@@ -71,7 +86,7 @@ input::placeholder,textarea::placeholder {
   color:var(--muted)}
 .sidebar {
   position:fixed;
-  top:76px;
+  top:var(--header-height);
   bottom:0;
   left:0;
   width:300px;
@@ -101,8 +116,9 @@ input::placeholder,textarea::placeholder {
   flex:none}
 .nav-icon img {
   display:block;
-  width:28px;
-  height:34px}
+  width:34px;
+  height:34px;
+  object-fit:contain}
 .active .nav-icon {
   color:#5191de;
   font-weight:900}
@@ -120,6 +136,10 @@ input::placeholder,textarea::placeholder {
   .nav-link.active .nav-icon, .nav-link[aria-current="page"] .nav-icon { animation: none; }
 }
 .nav-label {
+  display:flex;
+  align-items:center;
+  height:43px;
+  line-height:1;
   opacity:0;
   transition:opacity .15s}
 .sidebar:hover .nav-label,.sidebar:focus-within .nav-label {
@@ -146,15 +166,19 @@ input::placeholder,textarea::placeholder {
   background:#fff;
   border-radius:14px;
   box-shadow:0 6px 20px #14233b20}
-.settings-menu span {
+.settings-menu > [data-menu-action] {
   display:block;
-  padding:5px 0}
-.settings-menu > a { display: block; padding: 5px 0; color: #000; }
-.settings-menu > a:hover { color: var(--blue); }
-.settings-menu > a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.settings-menu span+span {
-  border-top:1px solid #dce8fa;
-  color:var(--blue)}
+  width:100%;
+  padding:6px 0;
+  border:0;
+  background:transparent;
+  color:#000;
+  font:inherit;
+  line-height:1.5;
+  text-align:left}
+.settings-menu > [data-menu-action="settings"]:hover { color:var(--blue); }
+.settings-menu > [data-menu-action="logout"] { color:#e53935; }
+.settings-menu > [data-menu-action]:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
 .settings-menu small {
   display:block;
   color:var(--muted);
@@ -182,6 +206,8 @@ input::placeholder,textarea::placeholder {
   display:flex;
   align-items:center;
   gap:13px}
+.account-preview-note { color: var(--text-muted, #718097); font-size: 12px; line-height: 1.6; margin: 16px 0 0; }
+.avatar > .user-avatar-image { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .avatar {
   height:43px;
   width:43px;
@@ -300,7 +326,7 @@ input::placeholder,textarea::placeholder {
   display:grid;
   gap:20px;
   margin-top:20px}
-.topic-list button {
+.topic-list button, .topic-list a {
   border:0;
   background:none;
   color:var(--blue);
@@ -375,7 +401,12 @@ input::placeholder,textarea::placeholder {
   width:760px;
   background:#fff;
   border-radius:25px;
-  padding:28px 28px 20px 16px}
+  padding:44px 28px 20px 16px}
+html.post-composer-open,
+html.post-composer-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .close-button {
   position:absolute;
   right:16px;
@@ -387,6 +418,15 @@ input::placeholder,textarea::placeholder {
 .composer-content {
   display:flex;
   gap:16px}
+.composer-modal > .close-button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  line-height: 1;
+  cursor: pointer;
+}
 .composer-body {
   flex:1;
   min-width:0}
@@ -509,8 +549,8 @@ input::placeholder,textarea::placeholder {
 
 /* Exam Library: layout และคอมโพเนนต์เฉพาะหน้านี้ */
 .exam-body { min-height: 100vh; }
-.exam-shell { margin: 0 48px 0 320px; padding: 1px 0 40px; }
-.exam-page { width: 100%; margin: 24px 0 30px; }
+.exam-shell, .university-shell { margin: 0 48px 0 320px; padding: 1px 0 40px; }
+.exam-page, .university-page { width: 100%; margin: 24px 0 30px; }
 .exam-heading { text-align: center; margin: 0 0 20px; }
 .exam-heading h1 { margin: 0; color: var(--blue); font-size: clamp(26px, 2.5vw, 34px); line-height: 1.4; font-weight: 700; }
 .exam-heading p { margin: 4px 0 0; color: var(--muted); font-size: var(--font-ui); }
@@ -521,7 +561,7 @@ input::placeholder,textarea::placeholder {
 .exam-countdown-subject { min-height: 17px; margin: 0; color: var(--muted); font-size: var(--font-caption); }
 .exam-countdown-units { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 10px; }
 .exam-countdown-units > div { min-width: 0; min-height: 67px; padding: 5px 2px 4px; border-radius: 6px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.exam-countdown-units strong { color: var(--blue); font-family: Inter, "IBM Plex Sans Thai", sans-serif; font-size: 21px; line-height: 1.1; }
+.exam-countdown-units strong { color: var(--blue); font-family: var(--font-family); font-size: 21px; line-height: 1.1; }
 .exam-countdown-units span { color: var(--muted); font-size: var(--font-caption); }
 .exam-countdown-status { min-height: 33px; margin: 9px 0 0; color: var(--muted); font-size: var(--font-caption); line-height: 1.5; }
 .exam-tabs { display: flex; justify-content: center; gap: 12px; margin: 20px 0 15px; }
@@ -543,7 +583,7 @@ input::placeholder,textarea::placeholder {
 .exam-search-box:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
 .exam-tab:focus-visible, .exam-subject-field select:focus-visible, .exam-record-link:focus-visible, .exam-panel:focus-visible { outline: 3px solid #5191de; outline-offset: 3px; }
 @media (max-width: 1100px) and (min-width: 761px) {
-  .exam-shell { margin: 0 20px 0 100px; }
+  .exam-shell, .university-shell { margin: 0 20px 0 100px; }
   .exam-countdowns { gap: 12px; }
   .exam-countdown-card { padding-inline: 12px; }
   .exam-countdown-card h2 { font-size: var(--font-ui); }
@@ -552,8 +592,8 @@ input::placeholder,textarea::placeholder {
 @media (max-width: 760px) {
   .exam-search-box { width: min(210px, 52vw); height: 40px; padding: 0 11px; font-size: 21px; }
   .exam-search-box input { font-size: var(--font-caption); }
-  .exam-shell { margin: 0; padding: 1px 14px 28px; }
-  .exam-page { margin-top: 22px; }
+  .exam-shell, .university-shell { margin: 0; padding: 1px 14px 28px; }
+  .exam-page, .university-page { margin-top: 22px; }
   .exam-heading { margin-bottom: 17px; }
   .exam-heading p { font-size: var(--font-caption); }
   .exam-countdowns { grid-template-columns: 1fr; gap: 10px; }
@@ -623,7 +663,7 @@ input::placeholder,textarea::placeholder {
 .overlay {
   padding-top:85px}
 .composer-modal {
-  padding:28px 16px 18px}
+  padding:44px 16px 18px}
 .composer-content {
   gap:9px}
 }
@@ -2193,7 +2233,7 @@ button.chat-room-avatar:disabled { cursor: default; opacity: 1; }
 
 /* Header และปุ่มบันทึกที่ใช้ร่วมกัน */
 .topbar-actions { display: flex; align-items: center; gap: 14px; }
-.topbar-actions { position: relative; width: min(600px, calc(100vw - 220px)); }
+.topbar-actions { position: relative; min-width: 0; width: min(var(--header-search-width), calc(100vw - 220px)); }
 .topbar-actions .search-box { width: 100%; }
 .topbar-actions .search-box input:focus-visible { outline: none; box-shadow: none; }
 .global-search-panel { position: absolute; top: calc(100% + 10px); right: 0; width: 100%; max-height: min(640px, calc(100dvh - 100px)); overflow-y: auto; padding: 16px; border: 1px solid #eaf0f8; border-radius: 16px; background: #fff; box-shadow: 0 8px 28px #14233b22; }
@@ -2300,6 +2340,30 @@ a.search-page-result:hover { background: #f6f9ff; }
 
 /* การ์ดโพสต์: ไอคอนและตำแหน่งตามดีไซน์ */
 .post { display: flex; flex-direction: column; position: relative; }
+.post-content.is-collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+.post-text-toggle {
+  align-self: flex-start;
+  justify-self: start;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font: 600 var(--font-ui)/1.6 var(--font-family);
+  text-align: left;
+  cursor: pointer;
+}
+.post-text-toggle:hover { text-decoration: underline; }
+.post-detail-card > .post-text-toggle { grid-column: 2; }
+.post-detail-card:has(> .post-text-toggle:not([hidden])) {
+  grid-template-rows: auto auto auto auto auto 1fr;
+}
 .post-more { position: relative; margin-left: auto; }
 .post-more-button { border: 0; background: transparent; color: var(--blue); font-size: 20px; font-weight: 700; letter-spacing: 1px; line-height: 1; padding: 0 0 10px 10px; }
 .post-more-menu { position: absolute; top: 26px; right: 0; z-index: 2; width: 145px; padding: 6px; border-radius: 9px; background: #fff; box-shadow: 0 4px 18px #14233b30; }
@@ -2325,11 +2389,18 @@ a.search-page-result:hover { background: #f6f9ff; }
 .post-with-images .post-image-grid { margin-bottom: 6px; }
 .post-with-images .tags:empty { margin-top: 0; }
 .post-with-images .post-actions { padding-top: 20px; }
+/* โพสต์ไม่มีแฮชแท็กให้ความสูงพอดีเนื้อหา ไม่เว้นพื้นที่ป้ายแท็ก */
+.post:not(.post-detail-card):has(> .tags:empty) { min-height: 0; }
+.post:not(.post-detail-card) > .tags:empty { display: none; }
+.post:not(.post-detail-card):not(.post-with-images):has(> .tags:empty) > .post-actions {
+  margin-top: 0;
+  padding-top: 16px;
+}
 .post-image-grid.image-count-1 { display: block; height: auto; max-height: 500px; }
 .post-detail-overlay { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 24px; background: rgba(20,35,59,.52); }
 .post-detail-card { position: relative; display: grid; grid-template-columns: minmax(0, 7fr) minmax(240px, 3fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 16px; width: min(1110px, 100%); height: min(745px, 90vh); padding: 12px; overflow-y: auto; }
 .post-detail-card .post-image-grid, .post-detail-empty-image { grid-column: 1; grid-row: 1 / 6; width: 100%; height: 100%; max-height: none; margin: 0; border-radius: 12px; background: #d9d9d9; }
-.post-detail-image { position: relative; grid-column: 1; grid-row: 1 / 6; width: 100%; height: 100%; min-height: 0; overflow: hidden; border-radius: 12px; background: #d9d9d9; }
+.post-detail-image { position: relative; grid-column: 1; grid-row: 1 / -1; width: 100%; height: 100%; min-height: 0; overflow: hidden; border-radius: 12px; background: #d9d9d9; }
 .post-detail-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .post-detail-image button { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: var(--blue); font-size: 24px; line-height: 1; }
 .post-detail-previous { left: 12px; }
@@ -2343,6 +2414,18 @@ a.search-page-result:hover { background: #f6f9ff; }
 .post-detail-card .post-actions { margin: 0; padding: 16px 12px 12px 0; gap: 18px; }
 .post-detail-card .comments { margin: 0; }
 .post-detail-close { position: absolute; top: 14px; left: 20px; z-index: 1; border: 0; background: transparent; color: var(--blue); font-size: 24px; }
+.post-text-detail-card {
+  width: min(880px, 100%);
+  min-height: 0;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 44px 24px 20px;
+}
+.post-text-detail-card > .post-detail-close {
+  top: 10px;
+  right: 16px;
+  left: auto;
+}
 @media (max-width: 760px) {
   .post-detail-overlay { padding: 12px; }
   .post-detail-card { display: flex; height: auto; max-height: 90vh; }
@@ -2402,7 +2485,7 @@ a.search-page-result:hover { background: #f6f9ff; }
 .saved-note { color: var(--muted); font-size: var(--font-caption); text-align: right; }
 /* ใช้ขอบเนื้อหาเดียวกับหน้าฟีดบนจอคอมพิวเตอร์ */
 @media (min-width: 1101px) {
-  .portfolio-shell, .exam-shell, .saved-shell, .chat-shell {
+  .portfolio-shell, .exam-shell, .university-shell, .saved-shell, .chat-shell {
     max-width: var(--content-width);
     margin-left: var(--content-left);
     margin-right: var(--content-right);

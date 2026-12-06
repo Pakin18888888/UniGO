@@ -6,9 +6,12 @@
   <title>สมัครสมาชิก | UniGO!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
   <link rel="stylesheet" href="assets/css/peak-pages.css">
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/account-service.js" defer></script>
+  <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/register.js" defer></script>
 </head>
@@ -52,6 +55,12 @@
             >
             <p class="register-error" id="register-family-name-error" role="alert" hidden></p>
           </div>
+        </div>
+
+        <div class="register-field">
+          <label for="register-nickname">ชื่อเล่น (ชื่อที่แสดง)</label>
+          <input class="register-input" id="register-nickname" name="nickname" type="text" autocomplete="nickname" placeholder="กรอกชื่อเล่นที่ต้องการแสดง" aria-describedby="register-nickname-error" required />
+          <p class="register-error" id="register-nickname-error" role="alert" hidden></p>
         </div>
 
         <div class="register-field">

@@ -50,6 +50,11 @@
 
   // อ่านพอร์ตทั้งหมดจากเครื่องนี้ โดยให้หน้าฟีดจัดลำดับตามเวลาที่แชร์
   async function getAll() {
+    if (window.UniGoContentBackend?.portfolios) {
+      const portfolios = await window.UniGoContentBackend.portfolios.getAll();
+      if (!Array.isArray(portfolios)) throw new Error('รูปแบบข้อมูลพอร์ตไม่ถูกต้อง');
+      return portfolios;
+    }
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const request = db.transaction('portfolios', 'readonly').objectStore('portfolios').getAll();
@@ -60,6 +65,7 @@
 
   // บันทึกข้อมูลพอร์ตและ Blob ของรูปทั้งหมดใน transaction เดียว
   async function save(portfolio) {
+    if (window.UniGoContentBackend?.portfolios) return window.UniGoContentBackend.portfolios.save(portfolio);
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction('portfolios', 'readwrite');
@@ -72,6 +78,7 @@
 
   // ลบข้อมูลพอร์ตพร้อมไฟล์ภาพที่อยู่ใน record เดียวกัน
   async function remove(id) {
+    if (window.UniGoContentBackend?.portfolios) return window.UniGoContentBackend.portfolios.remove(id);
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction('portfolios', 'readwrite');

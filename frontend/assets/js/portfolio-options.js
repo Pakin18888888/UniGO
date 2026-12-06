@@ -2,7 +2,13 @@
 (function () {
   window.UniGoPortfolio = window.UniGoPortfolio || {};
   // ใช้ชื่อกลางสำหรับงานที่สร้างในเครื่อง จนกว่าจะมีข้อมูลบัญชีจริงจาก Backend
-  window.UniGoPortfolio.currentUser = { id: 'local-user', displayName: 'คุณ', role: '' };
+  Object.defineProperty(window.UniGoPortfolio, 'currentUser', {
+    get() {
+      const store = window.UniGoProfileStore;
+      const profile = store.getState().profile;
+      return { ...profile, id: profile.userId, displayName: store.getDisplayName(profile) };
+    }
+  });
   // รองรับเจ้าของข้อมูลเก่าที่สร้างในเครื่อง ก่อนเพิ่มรหัสบัญชี
   window.UniGoPortfolio.isOwnPost = function (post) {
     if (!post || post.demo) return false;
@@ -18,7 +24,8 @@
   // รองรับพอร์ตเก่าที่แชร์ในเครื่องตอนยังไม่มีข้อมูลบัญชีจำลอง
   window.UniGoPortfolio.getAuthor = function (portfolio) {
     const author = portfolio.author;
-    if (!author || !author.displayName || author.displayName === 'คุณ') return { ...window.UniGoPortfolio.currentUser };
+    if (window.UniGoPortfolio.isOwnPortfolio(portfolio)) return { ...window.UniGoPortfolio.currentUser };
+    if (!author) return { id: portfolio.authorId, displayName: 'ผู้ใช้ UniGO', role: '' };
     return { ...author, role: author.role || 'บุคคลทั่วไป' };
   };
   // เติมตัวเลือกจากข้อมูลกลางให้ dropdown ของทั้งฟีดและฟอร์มแชร์

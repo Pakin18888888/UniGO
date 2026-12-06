@@ -72,7 +72,7 @@
     bubble.className = 'chat-message-bubble';
     const meta = document.createElement('p');
     meta.className = 'chat-message-meta';
-    const sender = own ? 'คุณ' : (typeof message.senderName === 'string' ? message.senderName : '');
+    const sender = own ? window.UniGoProfileStore.getDisplayName() : (typeof message.senderName === 'string' ? message.senderName : '');
     const time = formatMessageTime(message.createdAt);
     meta.textContent = [sender, time].filter(Boolean).join(' · ');
     const body = document.createElement('p');

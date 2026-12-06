@@ -9,10 +9,11 @@
   const roomAvatar = document.querySelector('#chat-room-avatar');
   const messagesStatus = document.querySelector('#chat-messages-status');
   const messageList = document.querySelector('#chat-message-list');
+  const loadOlderButton = document.querySelector('#chat-load-older');
   const composer = document.querySelector('#chat-composer');
   const messageInput = document.querySelector('#chat-message-input');
   const sendButton = document.querySelector('#chat-send-button');
-  const state = { chat: null, currentUserId: null, messages: [], messageIds: new Set(), requestId: 0, subscription: null, sendingChatIds: new Set(), drafts: new Map() };
+  const state = { chat: null, currentUserId: null, messages: [], messageIds: new Set(), requestId: 0, subscription: null, sendingChatIds: new Set(), drafts: new Map(), historyPage: 1, historyPages: 1, loadingOlder: false };
 
   function visibleName(chat) {
     return chat.displayName || chat.name || (chat.friend && chat.friend.displayName) || '';
@@ -25,7 +26,7 @@
   }
 
   function setComposerEnabled(enabled) {
-    const ready = enabled && namespace.service.isReady();
+    const ready = enabled && namespace.service.isReady() && namespace.service.canSend(state.chat?.id);
     messageInput.disabled = !ready;
     sendButton.disabled = !ready || Boolean(state.chat && state.sendingChatIds.has(state.chat.id));
   }
@@ -65,14 +66,18 @@
 
   function createMessageNode(message) {
     if (!message || typeof message.text !== 'string') return null;
-    const own = String(message.senderId) === String(state.currentUserId);
+    const verifiedProfile = window.UniGoProfileStore.getVerifiedCurrentProfile();
+    const currentIdentityMatches = verifiedProfile?.userId === String(state.currentUserId);
+    const own = currentIdentityMatches && String(message.senderId) === verifiedProfile.userId;
     const article = document.createElement('article');
     article.className = `chat-message ${own ? 'is-own' : 'is-other'}`;
     const bubble = document.createElement('div');
     bubble.className = 'chat-message-bubble';
     const meta = document.createElement('p');
     meta.className = 'chat-message-meta';
-    const sender = own ? window.UniGoProfileStore.getDisplayName() : (typeof message.senderName === 'string' ? message.senderName : '');
+    const sender = own && verifiedProfile?.userId === String(state.currentUserId)
+      ? window.UniGoPublicProfiles.getDisplayName(verifiedProfile)
+      : (typeof message.senderName === 'string' ? message.senderName : '');
     const time = formatMessageTime(message.createdAt);
     meta.textContent = [sender, time].filter(Boolean).join(' · ');
     const body = document.createElement('p');
@@ -101,8 +106,32 @@
     state.messageIds.clear();
     messageList.replaceChildren();
     (Array.isArray(messages) ? messages : []).forEach((message) => addMessage(message));
+    if (loadOlderButton) loadOlderButton.hidden = state.historyPage >= state.historyPages;
     if (!state.messages.length) setStatus(state.chat?.type === 'direct' ? 'ส่งข้อความแรกเพื่อเริ่มสนทนา อีกฝ่ายจะเห็นแชทหลังจากส่งข้อความแล้ว' : 'ยังไม่มีข้อความในห้องนี้', false);
     else setStatus('', false);
+  }
+
+  async function loadOlderMessages() {
+    if (!state.chat || state.loadingOlder || state.historyPage >= state.historyPages) return;
+    const chatId = String(state.chat.id);
+    const requestId = state.requestId;
+    const oldHeight = messageList.scrollHeight;
+    state.loadingOlder = true;
+    loadOlderButton.disabled = true;
+    try {
+      const page = await namespace.service.getMessagesPage(chatId, { page: state.historyPage + 1, limit: 100 });
+      if (requestId !== state.requestId || String(state.chat?.id) !== chatId) return;
+      state.historyPage = Number(page.pagination.page) || state.historyPage + 1;
+      state.historyPages = Number(page.pagination.totalPages) || state.historyPages;
+      const existing = state.messages.slice();
+      renderMessages([...page.messages, ...existing]);
+      messageList.scrollTop = messageList.scrollHeight - oldHeight;
+    } catch (error) {
+      if (requestId === state.requestId) setStatus(error.message || 'โหลดข้อความก่อนหน้าไม่ได้', true);
+    } finally {
+      state.loadingOlder = false;
+      loadOlderButton.disabled = false;
+    }
   }
 
   function stopSubscription() {
@@ -112,6 +141,12 @@
 
   // เปลี่ยนห้องโดยล้างข้อมูลเดิมและใช้ request id กันผลตอบกลับจากห้องก่อนหน้า
   async function openChat(chat, currentUserId) {
+    const verifiedProfile = window.UniGoProfileStore.getVerifiedCurrentProfile();
+    if (!verifiedProfile || verifiedProfile.userId !== String(currentUserId)) {
+      closeChat();
+      setStatus('ยืนยันบัญชีก่อนเปิดข้อความแชท', true);
+      return;
+    }
     const previousId = state.chat && state.chat.id;
     if (previousId) state.drafts.set(previousId, messageInput.value);
     const requestId = ++state.requestId;
@@ -139,29 +174,24 @@
       // รับข้อความใหม่ไว้ระหว่างโหลดประวัติ เพื่อไม่ให้ข้อความในช่วงรอยต่อหาย
       const incomingMessages = [];
       let loadingHistory = true;
-      let realtimeFailed = false;
-      try {
-        state.subscription = namespace.service.subscribeToChat(chat.id, (message) => {
-          if (requestId !== state.requestId) return;
-          if (loadingHistory) incomingMessages.push(message);
-          else addMessage(message);
-        });
-      } catch (error) {
-        realtimeFailed = true;
-      }
-      const messages = await namespace.service.getMessages(chat.id);
+      state.subscription = namespace.service.subscribeToChat(chat.id, (message) => {
+        if (requestId !== state.requestId) return;
+        if (loadingHistory) incomingMessages.push(message);
+        else addMessage(message);
+      });
+      if (state.subscription?.ready) await state.subscription.ready;
+      const page = await namespace.service.getMessagesPage(chat.id, { page: 1, limit: 100 });
       if (requestId !== state.requestId) return;
-      renderMessages([...messages, ...incomingMessages]);
+      state.historyPage = Number(page.pagination.page) || 1;
+      state.historyPages = Number(page.pagination.totalPages) || 1;
+      renderMessages([...page.messages, ...incomingMessages]);
       loadingHistory = false;
       composer.hidden = false;
       setComposerEnabled(true);
-      if (realtimeFailed) {
-        setStatus('การเชื่อมต่อข้อความใหม่ขัดข้อง ข้อความที่โหลดไว้ยังแสดงได้', true);
-      }
     } catch (error) {
       if (requestId !== state.requestId) return;
       stopSubscription();
-      setStatus(error.code === 'CHAT_SERVICE_NOT_READY' ? 'ระบบแชทยังไม่พร้อมเชื่อมต่อ' : 'โหลดข้อความไม่ได้ กรุณาลองอีกครั้ง', true);
+      setStatus(error.code === 'CHAT_SERVICE_NOT_READY' ? 'ระบบแชทยังไม่พร้อมเชื่อมต่อ' : (error.message || 'โหลดข้อความไม่ได้ กรุณาลองอีกครั้ง'), true);
       setComposerEnabled(false);
     }
   }
@@ -171,6 +201,17 @@
     const chat = state.chat;
     const text = messageInput.value.trim();
     if (!chat || !text || state.sendingChatIds.has(chat.id) || !namespace.service.isReady()) return;
+    if (!namespace.service.canSend(chat.id)) {
+      setComposerEnabled(false);
+      setStatus('ยังไม่ได้ยืนยันการเชื่อมต่อห้องแชท กรุณารอแล้วลองใหม่', true);
+      return;
+    }
+    const verifiedProfile = window.UniGoProfileStore.getVerifiedCurrentProfile();
+    if (!verifiedProfile || verifiedProfile.userId !== String(state.currentUserId)) {
+      setComposerEnabled(false);
+      setStatus('บัญชีเปลี่ยน กรุณาตรวจสอบ session ก่อนส่งข้อความ', true);
+      return;
+    }
     const originalValue = messageInput.value;
     state.sendingChatIds.add(chat.id);
     sendButton.disabled = true;
@@ -205,6 +246,23 @@
   composer.addEventListener('input', () => {
     if (state.chat) state.drafts.set(state.chat.id, messageInput.value);
   });
+  loadOlderButton?.addEventListener('click', loadOlderMessages);
+  window.addEventListener('unigo-chat-connection-state', (event) => {
+    if (!state.chat || (event.detail?.roomId && String(event.detail.roomId) !== String(state.chat.id))) return;
+    if (event.detail?.connected) { setComposerEnabled(true); setStatus('', false); }
+    else {
+      setComposerEnabled(false);
+      const message = event.detail?.reason === 'io server disconnect'
+        ? 'การยืนยัน session หรือสิทธิ์แชทไม่ผ่าน กรุณาเข้าสู่ระบบใหม่'
+        : 'การเชื่อมต่อแชทขาดหาย กำลังเชื่อมต่อใหม่…';
+      setStatus(message, true);
+    }
+  });
+  window.addEventListener('unigo-chat-error', (event) => {
+    if (!state.chat) return;
+    setStatus(event.detail?.message || 'เกิดข้อผิดพลาดในแชท', true);
+    if (event.detail?.code === 'UNAUTHORIZED' || event.detail?.code === 'CHAT_ACCOUNT_CHANGED') setComposerEnabled(false);
+  });
   composer.addEventListener('submit', (event) => {
     event.preventDefault();
     sendCurrentMessage();
@@ -219,10 +277,12 @@
     ++state.requestId;
     stopSubscription();
     state.chat = null;
+    state.historyPage = 1; state.historyPages = 1; state.loadingOlder = false;
     roomEmpty.hidden = false;
     roomHeader.hidden = true;
     roomContent.hidden = true;
     messageList.replaceChildren();
+    if (loadOlderButton) loadOlderButton.hidden = true;
     messageInput.value = '';
     document.querySelector('#chat-workspace').classList.remove('has-open-room');
   }

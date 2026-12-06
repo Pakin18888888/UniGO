@@ -8,7 +8,8 @@
   const filterButtons = Array.from(document.querySelectorAll('[data-chat-filter]'));
   const roomEmptyStatus = document.querySelector('#chat-room-empty-status');
   const backButton = document.querySelector('#chat-back-to-list');
-  const state = { user: null, chats: [], filter: 'all', query: '', loaded: false, selectedId: null, selectedButton: null };
+  const refreshButton = document.querySelector('#chat-list-refresh');
+  const state = { user: null, chats: [], filter: 'all', query: '', loaded: false, selectedId: null, selectedButton: null, loadRequest: 0 };
 
   function activityTime(chat) {
     return chat.lastActivityAt || chat.updatedAt || (chat.lastMessage && chat.lastMessage.createdAt) || '';
@@ -61,10 +62,20 @@
     return avatar;
   }
 
-  function setStatus(message, isError) {
+  function setStatus(message, isError, diagnostic = null) {
     status.textContent = message;
     status.hidden = !message;
     status.classList.toggle('is-error', Boolean(isError));
+    if (diagnostic) {
+      status.dataset.operation = diagnostic.operation;
+      status.dataset.method = diagnostic.method;
+      status.dataset.path = diagnostic.path;
+      status.dataset.status = String(diagnostic.status);
+      status.dataset.errorCode = diagnostic.code;
+      window.dispatchEvent(new CustomEvent('unigo-chat-diagnostic', { detail: diagnostic }));
+    } else {
+      for (const key of ['operation', 'method', 'path', 'status', 'errorCode']) delete status.dataset[key];
+    }
   }
 
   function createChatRow(chat) {
@@ -150,43 +161,81 @@
   }
 
   // โหลดบัญชีปัจจุบันและรายการห้องจาก service; เมื่อไม่มี adapter จะแสดงสถานะจริง
-  async function loadChats() {
+  async function loadChats(expectedUserId = '') {
+    const requestId = ++state.loadRequest;
     setStatus('กำลังโหลดรายการแชท…', false);
     roomEmptyStatus.textContent = 'รายการแชทจะแสดงเมื่อเชื่อมต่อระบบแล้ว';
     if (!namespace.service.isReady()) {
+      if (requestId !== state.loadRequest) return;
       state.loaded = false;
       setStatus('ระบบบัญชีและแชทยังไม่พร้อมเชื่อมต่อ', true);
       roomEmptyStatus.textContent = 'ระบบแชทยังไม่พร้อมเชื่อมต่อ';
       return;
     }
+    let stage = 'session';
     try {
-      state.user = await namespace.service.getCurrentUser();
-      if (!state.user || !state.user.id) throw new Error('ไม่พบข้อมูลบัญชีปัจจุบัน');
-      const chats = await namespace.service.listChats(state.user.id);
+      const user = await namespace.service.getCurrentUser();
+      if (requestId !== state.loadRequest) return;
+      if (!user || !user.id || (expectedUserId && String(user.id) !== String(expectedUserId))) throw new Error('ไม่พบข้อมูลบัญชีปัจจุบัน');
+      const verifiedProfile = window.UniGoProfileStore.getVerifiedCurrentProfile();
+      if (!verifiedProfile || verifiedProfile.userId !== String(user.id)) {
+        throw new Error('ยืนยันบัญชีแชทกับ session ปัจจุบันไม่ได้');
+      }
+      stage = 'rooms';
+      const chats = await namespace.service.listChats(String(user.id));
+      if (requestId !== state.loadRequest) return;
+      if (window.UniGoProfileStore.getVerifiedCurrentUserId?.() !== String(user.id)) return;
+      state.user = { ...user, id: String(user.id) };
       state.chats = sortChats(Array.isArray(chats) ? chats.filter((chat) => chat && chat.id) : []);
       state.loaded = true;
       setStatus('', false);
       roomEmptyStatus.textContent = state.chats.length ? 'เลือกแชทจากรายการเพื่อเริ่มสนทนา' : 'เมื่อมีรายการแชท รายการจะแสดงที่นี่';
       renderList();
     } catch (error) {
+      if (requestId !== state.loadRequest) return;
+      state.user = null;
+      state.chats = [];
       state.loaded = false;
-      setStatus(error.code === 'CHAT_SERVICE_NOT_READY' ? 'ระบบบัญชีและแชทยังไม่พร้อมเชื่อมต่อ' : 'เชื่อมต่อรายการแชทไม่ได้', true);
+      renderList();
+      const statusCode = Number(error?.status) || 0;
+      const path = stage === 'session' ? '/api/v1/auth/me' : '/api/v1/chat/rooms';
+      const code = typeof error?.code === 'string' && /^[A-Z0-9_]{1,50}$/.test(error.code)
+        ? error.code : (statusCode ? `HTTP_${statusCode}` : 'NETWORK_OR_RESPONSE_ERROR');
+      const message = statusCode === 401 ? 'กรุณาเข้าสู่ระบบใหม่เพื่อดูรายการแชท'
+        : statusCode === 403 ? 'บัญชีนี้ไม่มีสิทธิ์ดูรายการแชท'
+          : statusCode === 429 ? 'โหลดรายการแชทบ่อยเกินไป กรุณารอสักครู่'
+            : statusCode >= 500 ? 'ระบบแชทขัดข้องชั่วคราว'
+              : 'เชื่อมต่อรายการแชทไม่ได้';
+      setStatus(message, true, { operation: 'chat-room-list', method: 'GET', path, status: statusCode, code });
       roomEmptyStatus.textContent = 'โหลดรายการแชทไม่ได้ในขณะนี้';
     }
   }
 
   // เปิดห้องที่ระบบส่งกลับ โดยอัปเดตรายการเดิมตาม id แทนการสร้างซ้ำ
-  function openChat(chat) {
+  function openChat(chat, verifiedUser = null) {
     if (!chat || !chat.id) return;
-    const existingIndex = state.chats.findIndex((item) => item.id === chat.id);
-    if (existingIndex >= 0) state.chats[existingIndex] = chat;
-    else state.chats.push(chat);
+    if (verifiedUser && /^\d+$/.test(String(verifiedUser.id || ''))
+      && window.UniGoProfileStore.isCurrentAccountVerified(String(verifiedUser.id))) {
+      const userId = String(verifiedUser.id);
+      if (state.user?.id !== userId) {
+        state.loadRequest += 1;
+        state.chats = [];
+        state.selectedId = null;
+      }
+      state.user = { ...verifiedUser, id: userId };
+      state.loaded = true;
+    }
+    if (!state.user?.id || !window.UniGoProfileStore.isCurrentAccountVerified(String(state.user.id))) return;
+    const openedChat = { ...chat, id: String(chat.id) };
+    const existingIndex = state.chats.findIndex((item) => String(item.id) === openedChat.id);
+    if (existingIndex >= 0) state.chats[existingIndex] = openedChat;
+    else state.chats.push(openedChat);
     state.chats = sortChats(state.chats);
-    state.selectedId = chat.id;
+    state.selectedId = openedChat.id;
     renderList();
-    state.selectedButton = Array.from(listItems.querySelectorAll('[data-chat-id]')).find((item) => item.dataset.chatId === String(chat.id)) || null;
+    state.selectedButton = Array.from(listItems.querySelectorAll('[data-chat-id]')).find((item) => item.dataset.chatId === openedChat.id) || null;
     workspace.classList.add('has-open-room');
-    namespace.messages.openChat(chat, state.user && state.user.id);
+    namespace.messages.openChat(openedChat, state.user.id);
   }
 
   search.addEventListener('input', () => {
@@ -208,9 +257,43 @@
     if (state.selectedButton && document.contains(state.selectedButton)) state.selectedButton.focus();
     else search.focus();
   });
+  refreshButton?.addEventListener('click', () => loadChats(state.user?.id || ''));
+  window.addEventListener('focus', () => { if (state.user?.id) loadChats(state.user.id); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.user?.id) loadChats(state.user.id);
+  });
 
-  const menuButton = document.querySelector('#chat-menu-toggle');
-  const settingsMenu = document.querySelector('#chat-settings-menu');
+  window.addEventListener('unigo-account-state-change', (event) => {
+    const account = event.detail;
+    const verifiedProfile = window.UniGoProfileStore.getVerifiedCurrentProfile();
+    if (account?.status !== 'authenticated' || !account.user?.id
+      || !verifiedProfile || verifiedProfile.userId !== account.user.id) {
+      state.loadRequest += 1;
+      state.user = null;
+      state.chats = [];
+      state.loaded = false;
+      state.selectedId = null;
+      state.selectedButton = null;
+      renderList();
+      namespace.messages.closeChat();
+      setStatus(account?.status === 'pending' ? 'กำลังตรวจสอบบัญชี' : 'กรุณาเข้าสู่ระบบเพื่อดูแชท', false);
+      return;
+    }
+    if (state.user?.id !== account.user.id) {
+      state.loadRequest += 1;
+      state.user = null;
+      state.chats = [];
+      state.loaded = false;
+      state.selectedId = null;
+      state.selectedButton = null;
+      renderList();
+      namespace.messages.closeChat();
+      loadChats(account.user.id);
+    }
+  });
+
+  const menuButton = document.querySelector('#menu-toggle');
+  const settingsMenu = document.querySelector('#settings-menu');
   menuButton.addEventListener('click', () => {
     settingsMenu.hidden = !settingsMenu.hidden;
     menuButton.setAttribute('aria-expanded', String(!settingsMenu.hidden));

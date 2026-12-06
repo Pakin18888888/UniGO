@@ -1,36 +1,54 @@
-// จุดเชื่อม API ข้อสอบร่วมกันสำหรับหน้าคลังข้อสอบและหน้าแอดมินในอนาคต
-// รูปแบบข้อสอบ: { id, examType, subject, year, title, source, url }
-// id ออกโดยเซิร์ฟเวอร์, subject ใช้รหัสใน exam-data.js, year เป็น พ.ศ.
-// title ไม่ต้องใส่ปี เพราะหน้าคลังข้อสอบจะแสดงปีต่อท้ายให้เอง
-// backend ต้องตรวจสิทธิ์แอดมินและตรวจข้อมูลก่อนรับ POST/DELETE เสมอ
-window.UniGoExamService = {
-  // โหลดข้อสอบที่แอดมินเพิ่มไว้จากเซิร์ฟเวอร์
-  async listExams() {
-    const response = await fetch("/api/exams", { credentials: "same-origin", cache: "no-store" });
-    if (!response.ok) throw new Error("โหลดรายการข้อสอบไม่สำเร็จ");
-    const exams = await response.json();
-    if (!Array.isArray(exams)) throw new Error("รูปแบบรายการข้อสอบไม่ถูกต้อง");
-    return exams;
-  },
+// Read-only adapter for the real Exam Library API.
+(function () {
+  'use strict';
+  const api = window.UniGoApi;
+  if (!api) throw new Error('UniGO API client is not loaded.');
 
-  // หน้าแอดมินใช้เพิ่มข้อสอบหนึ่งรายการ
-  async addExam(exam) {
-    const response = await fetch("/api/exams", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(exam)
-    });
-    if (!response.ok) throw new Error("เพิ่มข้อสอบไม่สำเร็จ");
-    return response.json();
-  },
-
-  // หน้าแอดมินใช้ลบข้อสอบตาม id ที่เซิร์ฟเวอร์กำหนด
-  async deleteExam(id) {
-    const response = await fetch(`/api/exams/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      credentials: "same-origin"
-    });
-    if (!response.ok) throw new Error("ลบข้อสอบไม่สำเร็จ");
+  function queryPath(options = {}) {
+    const query = new URLSearchParams();
+    for (const key of ['category', 'q', 'page', 'limit']) {
+      const value = options[key];
+      if (value !== undefined && value !== null && String(value).trim() !== '') query.set(key, String(value));
+    }
+    const suffix = query.toString();
+    return `/api/v1/exams${suffix ? `?${suffix}` : ''}`;
   }
-};
+
+  function data(payload, label) {
+    if (!payload || payload.success !== true || !payload.data) throw new Error(`ข้อมูล${label}จากระบบไม่ถูกต้อง`);
+    return payload.data;
+  }
+
+  async function request(path) {
+    try { return await api.request(path); }
+    catch (error) {
+      if (error && typeof error === 'object') {
+        error.method = 'GET';
+        error.path = String(path).split('?')[0];
+      }
+      throw error;
+    }
+  }
+
+  async function listExams(options = {}) {
+    const result = data(await request(queryPath({ page: 1, limit: 10, ...options })), 'รายการข้อสอบ');
+    if (!Array.isArray(result.categories) || !Array.isArray(result.items) || !result.pagination) {
+      throw new Error('รูปแบบรายการข้อสอบไม่ถูกต้อง');
+    }
+    return {
+      categories: result.categories.map((category) => ({ ...category, id: String(category.id) })),
+      items: result.items.map((item) => ({ ...item, id: String(item.id), category_id: String(item.category_id) })),
+      pagination: result.pagination,
+    };
+  }
+
+  async function getExam(id) {
+    const key = String(id);
+    if (!/^\d+$/.test(key)) throw new TypeError('รหัสข้อสอบไม่ถูกต้อง');
+    const result = data(await request(`/api/v1/exams/${encodeURIComponent(key)}`), 'รายละเอียดข้อสอบ');
+    if (result.id === undefined || String(result.id) !== key) throw new Error('รูปแบบรายละเอียดข้อสอบไม่ถูกต้อง');
+    return { ...result, id: String(result.id), category_id: String(result.category_id) };
+  }
+
+  window.UniGoExamService = Object.freeze({ listExams, getExam });
+}());

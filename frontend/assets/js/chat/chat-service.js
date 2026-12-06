@@ -24,9 +24,8 @@
    * Adapter contract for the team backend:
    * getCurrentUser -> { id }
    * listChats -> [{ id, type: 'direct'|'group', displayName, role?, avatarUrl?, lastMessage?, lastActivityAt?, unreadCount?, memberCount? }]
-   * searchCurrentUserFriends -> followed users only [{ id, displayName, role?, username?, avatarUrl? }]
-   * openDirectChat -> check following permission, return existing room or sender-only draft (started:false)
-   * listChats -> recipients see a direct room only after its first non-empty message is confirmed
+   * searchCurrentUserFriends -> active public users from the existing user-search API
+   * openDirectChat -> server-created room; sender identity is taken only from the session
    * getMessages -> [{ id, chatId, senderId, senderName?, text, createdAt }]
    * sendMessage -> { confirmed: true, message? } only after server acknowledgement; reject or return confirmed:false on failure
    * subscribeToChat (optional) -> subscribe to this chat id and return an unsubscribe function
@@ -60,7 +59,10 @@
     try {
       return await backend[method](data);
     } catch (error) {
-      if (error && error.code) throw error;
+      if (error && (error.code || error.status)) {
+        if (!error.code) error.code = 'CHAT_API_ERROR';
+        throw error;
+      }
       throw serviceError('CHAT_CONNECTION_ERROR', 'เชื่อมต่อบริการแชทไม่ได้');
     }
   }
@@ -78,7 +80,7 @@
       if (!Array.isArray(chats)) throw serviceError('CHAT_BAD_RESPONSE', 'รูปแบบรายการแชทไม่ถูกต้อง');
       return chats;
     },
-    // ค้นเฉพาะเพื่อนของบัญชีปัจจุบัน ไม่ค้นผู้ใช้ทั่วไปในเว็บไซต์
+    // ค้นผู้ใช้ที่ active ผ่าน Search API; สิทธิ์เข้าห้องยังตรวจโดย server
     async searchCurrentUserFriends(userId, query) {
       const friends = await callBackend('searchCurrentUserFriends', { userId, query });
       if (!Array.isArray(friends)) throw serviceError('CHAT_BAD_RESPONSE', 'รูปแบบรายการเพื่อนไม่ถูกต้อง');
@@ -90,10 +92,26 @@
       if (!chat || !chat.id) throw serviceError('CHAT_BAD_RESPONSE', 'Server ไม่ได้ยืนยันห้องแชท');
       return chat;
     },
-    async getMessages(chatId) {
-      const messages = await callBackend('getMessages', { chatId });
+    async createGroupChat(userId, name, participantIds) {
+      const chat = await callBackend('createGroupChat', { userId, name, participantIds });
+      if (!chat || !chat.id || chat.type !== 'group') throw serviceError('CHAT_BAD_RESPONSE', 'Server ไม่ได้ยืนยันห้องกลุ่ม');
+      return chat;
+    },
+    async getMessages(chatId, options = {}) {
+      const result = await callBackend('getMessages', { chatId: String(chatId), ...options });
+      const messages = Array.isArray(result) ? result : result?.messages;
       if (!Array.isArray(messages)) throw serviceError('CHAT_BAD_RESPONSE', 'รูปแบบข้อความไม่ถูกต้อง');
       return messages;
+    },
+    async getMessagesPage(chatId, options = {}) {
+      const backend = adapter();
+      if (!backend || typeof backend.getMessagesPage !== 'function') {
+        const messages = await service.getMessages(chatId, options);
+        return { messages, pagination: { page: 1, totalPages: 1 } };
+      }
+      const result = await callBackend('getMessagesPage', { chatId: String(chatId), ...options });
+      if (!result || !Array.isArray(result.messages) || !result.pagination) throw serviceError('CHAT_BAD_RESPONSE', 'รูปแบบประวัติข้อความไม่ถูกต้อง');
+      return result;
     },
     async sendMessage(chatId, text) {
       const response = await callBackend('sendMessage', { chatId, text });
@@ -107,6 +125,10 @@
       const backend = adapter();
       if (!backend || typeof backend.subscribeToChat !== 'function') return null;
       return backend.subscribeToChat({ chatId, onMessage });
+    },
+    canSend(chatId) {
+      const backend = adapter();
+      return typeof backend?.canSend === 'function' && backend.canSend(String(chatId));
     }
   };
 

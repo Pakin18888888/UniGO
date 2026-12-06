@@ -38,8 +38,7 @@
       avatar.setAttribute('aria-hidden', 'true');
       avatar.textContent = 'U';
       icon.append(avatar);
-      const profile = window.UniGoProfileStore?.getState().profile;
-      if (profile) window.UniGoPublicProfiles?.renderAvatar(avatar, profile);
+      avatar.dataset.currentAccountAvatar = 'true';
     } else {
       const image = document.createElement('img');
       image.src = 'assets/icons/' + (active ? filled : outline);
@@ -51,6 +50,64 @@
     text.textContent = label;
     link.append(icon, text);
     navigation.append(link);
+  });
+
+  // Start one server-verified identity/profile load before feed and page feature scripts run.
+  function renderAccountFields(account, status = account?.user ? 'authenticated' : 'guest') {
+    const profile = account?.profile || null;
+    document.body.dataset.identityState = status;
+    document.body.dataset.accountRole = account?.user?.role || '';
+    document.body.dataset.onboardingComplete = profile ? String(Boolean(profile.onboardingCompletedAt)) : '';
+    if (menuToggle) {
+      const label = profile?.displayName || account?.user?.username;
+      menuToggle.setAttribute('aria-label', label ? `เมนูบัญชี ${label}` : 'เมนูบัญชี');
+    }
+    const statusNode = document.querySelector('[data-account-load-status]');
+    if (statusNode) {
+      statusNode.textContent = status === 'pending'
+        ? 'กำลังตรวจสอบบัญชี'
+        : status === 'authenticated'
+          ? 'ยืนยันบัญชีแล้ว'
+          : status === 'unavailable'
+            ? 'ตรวจสอบบัญชีไม่ได้ กรุณาลองใหม่'
+            : 'กำลังใช้งานในฐานะผู้เยี่ยมชม';
+    }
+    document.querySelectorAll('[data-current-user-name]').forEach((element) => {
+      element.textContent = profile?.displayName || (account?.user ? account.user.username : '');
+    });
+    document.querySelectorAll('[data-current-user-username]').forEach((element) => {
+      element.textContent = account?.user?.username ? `@${account.user.username}` : '';
+    });
+    document.querySelectorAll('[data-current-user-education]').forEach((element) => {
+      const labels = { school: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' };
+      element.textContent = labels[profile?.educationType] || '';
+    });
+    document.querySelectorAll('[data-current-user-bio]').forEach((element) => {
+      element.textContent = profile?.bio || '';
+    });
+  }
+
+  document.body.dataset.identityState = 'pending';
+  const identityStatus = document.createElement('span');
+  identityStatus.className = 'visually-hidden';
+  identityStatus.dataset.accountLoadStatus = 'true';
+  identityStatus.setAttribute('role', 'status');
+  identityStatus.setAttribute('aria-live', 'polite');
+  document.querySelector('.menu-area')?.append(identityStatus);
+  window.UniGoAccountReady = window.UniGoAuth
+    ? window.UniGoAuth.getCurrentAccount({ allowGuest: true })
+    : Promise.resolve(null);
+  window.UniGoAccountReady.then(renderAccountFields).catch(() => {
+    renderAccountFields(null, 'unavailable');
+  });
+  window.addEventListener('unigo-account-state-change', (event) => {
+    if (event.detail?.status === 'authenticated' && event.detail.user && event.detail.profile) {
+      renderAccountFields({ user: event.detail.user, profile: event.detail.profile });
+    } else if (event.detail?.status === 'guest') {
+      renderAccountFields(null);
+    } else {
+      renderAccountFields(null, event.detail?.status || 'pending');
+    }
   });
 
   // เมนูบัญชีมีเพียงสองคำสั่ง ไม่มีเส้นคั่น และใช้ชนิดปุ่มเดียวกันทุกหน้า
@@ -81,7 +138,8 @@
   // ออกจากระบบและกลับไปยังหน้าเข้าสู่ระบบ (index.html)
   async function openAccountLogout() {
     try {
-      await window.UniGoAccount?.logout();
+      if (!window.UniGoAuth?.logout) throw new Error('บัญชียังไม่พร้อมใช้งาน');
+      await window.UniGoAuth.logout();
       window.location.assign(routeConfig.login || 'index.html');
     } catch {
       if (window.UniGoProfile?.showStatus) {

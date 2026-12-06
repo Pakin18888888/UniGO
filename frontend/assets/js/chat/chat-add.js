@@ -1,4 +1,4 @@
-// ค้นหาเฉพาะเพื่อนของบัญชีปัจจุบันและเริ่มห้องผ่านการยืนยันจาก Server
+// ค้นหาผู้ใช้ที่ใช้งานอยู่ผ่าน Search API และเริ่มห้องผ่าน Server
 (function () {
   const namespace = window.UniGoChat;
   const overlay = document.querySelector('#chat-add-overlay');
@@ -8,16 +8,68 @@
   const search = document.querySelector('#chat-friend-search');
   const status = document.querySelector('#chat-friend-status');
   const results = document.querySelector('#chat-friend-results');
+  const modeButtons = Array.from(document.querySelectorAll('[data-chat-create-mode]'));
+  const groupFields = document.querySelector('#chat-group-create-fields');
+  const groupName = document.querySelector('#chat-group-name-input');
+  const groupSelectionStatus = document.querySelector('#chat-group-selection-status');
+  const groupCreateButton = document.querySelector('#chat-group-create-button');
   let returnFocus = null;
   let searchRequestId = 0;
   let openingFriend = false;
   let modalVersion = 0;
   let searchTimer = null;
+  let mode = 'direct';
+  let lastUsers = [];
+  const selectedUsers = new Map();
 
-  function setStatus(message, isError) {
+  function setStatus(message, isError, diagnostic = null) {
     status.textContent = message;
     status.hidden = !message;
     status.classList.toggle('is-error', Boolean(isError));
+    if (diagnostic) {
+      status.dataset.operation = diagnostic.operation;
+      status.dataset.method = diagnostic.method;
+      status.dataset.path = diagnostic.path;
+      status.dataset.status = String(diagnostic.status);
+      status.dataset.errorCode = diagnostic.code;
+    } else {
+      for (const key of ['operation', 'method', 'path', 'status', 'errorCode']) delete status.dataset[key];
+    }
+  }
+
+  function searchFailure(error) {
+    const statusCode = Number(error?.status) || 0;
+    const path = ['/api/v1/users/search', '/api/v1/auth/me'].includes(error?.path) ? error.path : '/api/v1/users/search';
+    const code = typeof error?.code === 'string' && /^[A-Z0-9_]{1,50}$/.test(error.code)
+      ? error.code : (statusCode ? `HTTP_${statusCode}` : 'NETWORK_OR_RESPONSE_ERROR');
+    const diagnostic = { operation: 'user-search', method: 'GET', path, status: statusCode, code };
+    window.dispatchEvent(new CustomEvent('unigo-chat-diagnostic', { detail: diagnostic }));
+    if (error?.code === 'CHAT_SERVICE_NOT_READY' || error?.code === 'CHAT_SEARCH_UNAVAILABLE') return 'ระบบค้นหาผู้ใช้ยังไม่พร้อมเชื่อมต่อ';
+    if (statusCode === 401) return 'กรุณาเข้าสู่ระบบใหม่ก่อนค้นหาผู้ใช้';
+    if (statusCode === 403) return 'บัญชีนี้ไม่มีสิทธิ์ค้นหาผู้ใช้';
+    if (statusCode === 429) return 'ค้นหาบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่';
+    if (statusCode >= 500) return 'ระบบค้นหาผู้ใช้ขัดข้องชั่วคราว กรุณาลองใหม่';
+    if (error?.code === 'CHAT_BAD_RESPONSE') return 'ระบบส่งข้อมูลผลค้นหาไม่ถูกต้อง';
+    if (statusCode === 0) return 'เชื่อมต่อระบบค้นหาผู้ใช้ไม่ได้ กรุณาตรวจสอบการเชื่อมต่อ';
+    return 'ค้นหาผู้ใช้ไม่สำเร็จ กรุณาลองใหม่';
+  }
+
+  function updateGroupSelectionStatus() {
+    groupSelectionStatus.textContent = selectedUsers.size ? `เลือกสมาชิกแล้ว ${selectedUsers.size} คน` : 'เลือกสมาชิกอย่างน้อยหนึ่งคน';
+    groupCreateButton.disabled = openingFriend || selectedUsers.size === 0 || !groupName.value.trim();
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode === 'group' ? 'group' : 'direct';
+    modeButtons.forEach((button) => {
+      const active = button.dataset.chatCreateMode === mode;
+      button.classList.toggle('is-selected', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    groupFields.hidden = mode !== 'group';
+    search.placeholder = mode === 'group' ? 'ค้นหาผู้ใช้เพื่อเพิ่มเข้ากลุ่ม' : 'ค้นหาผู้ใช้';
+    if (mode === 'group') updateGroupSelectionStatus();
+    renderFriends(lastUsers);
   }
 
   function createAvatar(friend) {
@@ -43,29 +95,89 @@
   // เปิดห้องบุคคลผ่าน Server ซึ่งต้องคืนห้องเดิมเมื่อเคยเริ่มคุยแล้ว
   async function startChat(friend, button) {
     if (openingFriend) return;
-    const user = namespace.list.getCurrentUser();
-    if (!user || !user.id) {
-      setStatus('ไม่พบข้อมูลบัญชีปัจจุบัน จึงเริ่มแชทไม่ได้', true);
-      return;
-    }
     openingFriend = true;
     const requestVersion = modalVersion;
     button.disabled = true;
-    setStatus('กำลังเปิดแชท…', false);
+    let stage = 'session';
     try {
+      setStatus('กำลังตรวจสอบบัญชี…', false);
+      const user = await namespace.service.getCurrentUser();
+      if (!user || !user.id) throw new Error('ไม่พบข้อมูลบัญชีปัจจุบัน');
+      if (requestVersion !== modalVersion) return;
+      stage = 'create-room';
+      setStatus('กำลังเปิดแชท…', false);
       const chat = await namespace.service.openDirectChat(user.id, friend.id);
       if (!chat || !chat.id) throw new Error('Server ไม่ได้ยืนยันห้องแชท');
       if (requestVersion !== modalVersion) return;
-      namespace.list.openChat(chat);
-      openingFriend = false;
+      namespace.list.openChat(chat, user);
       closeModal();
     } catch (error) {
       if (requestVersion !== modalVersion) return;
-      setStatus(error.code === 'CHAT_SERVICE_NOT_READY' ? 'ระบบแชทยังไม่พร้อมเชื่อมต่อ' : 'เริ่มแชทไม่ได้ กรุณาลองอีกครั้ง', true);
+      const statusCode = Number(error?.status) || 0;
+      const code = typeof error?.code === 'string' && /^[A-Z0-9_]{1,50}$/.test(error.code)
+        ? error.code : (statusCode ? `HTTP_${statusCode}` : (stage === 'session' ? 'AUTH_REQUEST_FAILED' : 'CHAT_CREATE_FAILED'));
+      const allowedPaths = ['/api/v1/auth/me', '/api/v1/chat/rooms'];
+      const path = allowedPaths.includes(error?.path) ? error.path : (stage === 'session' ? '/api/v1/auth/me' : '/api/v1/chat/rooms');
+      const diagnostic = { operation: stage === 'session' ? 'verify-chat-account' : 'create-direct-room', method: stage === 'session' ? 'GET' : 'POST', path, status: statusCode, code };
+      window.dispatchEvent(new CustomEvent('unigo-chat-diagnostic', { detail: diagnostic }));
+      setStatus(statusCode === 401 ? 'กรุณาเข้าสู่ระบบใหม่ก่อนเริ่มแชท'
+        : statusCode === 403 ? 'บัญชีนี้ไม่มีสิทธิ์เริ่มแชท'
+          : statusCode === 409 ? 'ห้องแชทนี้มีอยู่แล้ว กรุณารีเฟรชรายการ'
+            : statusCode === 429 ? 'เริ่มแชทบ่อยเกินไป กรุณารอสักครู่'
+              : statusCode >= 500 ? 'ระบบแชทขัดข้องชั่วคราว'
+                : 'เริ่มแชทไม่ได้ กรุณาลองอีกครั้ง', true, diagnostic);
     } finally {
       openingFriend = false;
       button.disabled = false;
     }
+  }
+
+  async function createGroup() {
+    if (openingFriend) return;
+    const name = groupName.value.trim();
+    if (!name || name.length > 150 || selectedUsers.size === 0) {
+      setStatus('ระบุชื่อกลุ่มและเลือกสมาชิกอย่างน้อยหนึ่งคน', true);
+      return;
+    }
+    openingFriend = true; updateGroupSelectionStatus();
+    const requestVersion = modalVersion;
+    let stage = 'session';
+    try {
+      setStatus('กำลังตรวจสอบบัญชี…', false);
+      const user = await namespace.service.getCurrentUser();
+      if (!user?.id) throw new Error('ไม่พบข้อมูลบัญชีปัจจุบัน');
+      if (requestVersion !== modalVersion) return;
+      stage = 'create-group';
+      setStatus('กำลังสร้างกลุ่ม…', false);
+      const chat = await namespace.service.createGroupChat(user.id, name, Array.from(selectedUsers.keys()));
+      if (!chat?.id || requestVersion !== modalVersion) return;
+      namespace.list.openChat(chat, user);
+      closeModal();
+    } catch (error) {
+      if (requestVersion === modalVersion) {
+        const statusCode = Number(error?.status) || 0;
+        const code = typeof error?.code === 'string' && /^[A-Z0-9_]{1,50}$/.test(error.code)
+          ? error.code : (statusCode ? `HTTP_${statusCode}` : 'CHAT_CREATE_FAILED');
+        const allowedPaths = ['/api/v1/auth/me', '/api/v1/chat/rooms'];
+        const path = allowedPaths.includes(error?.path) ? error.path : (stage === 'session' ? '/api/v1/auth/me' : '/api/v1/chat/rooms');
+        const diagnostic = { operation: stage === 'session' ? 'verify-chat-account' : 'create-group-room', method: stage === 'session' ? 'GET' : 'POST', path, status: statusCode, code };
+        window.dispatchEvent(new CustomEvent('unigo-chat-diagnostic', { detail: diagnostic }));
+        setStatus(statusCode === 401 ? 'กรุณาเข้าสู่ระบบใหม่ก่อนสร้างกลุ่ม'
+          : statusCode === 403 ? 'บัญชีนี้ไม่มีสิทธิ์สร้างกลุ่ม'
+            : statusCode === 409 ? 'กลุ่มนี้มีอยู่แล้ว กรุณารีเฟรชรายการ'
+              : statusCode === 429 ? 'สร้างกลุ่มบ่อยเกินไป กรุณารอสักครู่'
+                : statusCode >= 500 ? 'ระบบแชทขัดข้องชั่วคราว'
+                  : 'สร้างกลุ่มไม่ได้ กรุณาลองอีกครั้ง', true, diagnostic);
+      }
+    } finally { openingFriend = false; updateGroupSelectionStatus(); }
+  }
+
+  function toggleGroupMember(friend) {
+    const id = String(friend.id);
+    if (selectedUsers.has(id)) selectedUsers.delete(id);
+    else selectedUsers.set(id, { ...friend, id });
+    updateGroupSelectionStatus();
+    renderFriends(lastUsers);
   }
 
   // วาดเฉพาะรายชื่อที่ service คืนจาก friend list ของบัญชีปัจจุบัน
@@ -73,9 +185,12 @@
     results.replaceChildren();
     friends.forEach((friend) => {
       if (!friend || !friend.id) return;
+      const id = String(friend.id);
+      const selected = selectedUsers.has(id);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'chat-friend-row';
+      if (mode === 'group') button.setAttribute('aria-pressed', String(selected));
       button.append(createAvatar(friend));
       const copy = document.createElement('span');
       copy.className = 'chat-friend-copy';
@@ -90,41 +205,46 @@
       button.append(copy);
       const action = document.createElement('span');
       action.className = 'chat-friend-action';
-      action.textContent = 'แชท';
+      action.textContent = mode === 'group' ? (selected ? 'เลือกแล้ว' : 'เลือก') : 'แชท';
       button.append(action);
-      button.addEventListener('click', () => startChat(friend, button));
+      button.addEventListener('click', () => mode === 'group' ? toggleGroupMember(friend) : startChat(friend, button));
       results.append(button);
     });
   }
 
-  // ค้นเฉพาะ friend list ที่ Server ส่งกลับ และแยกสถานะไม่มีเพื่อน/ไม่พบคำค้น
+  // ค้นหาผู้ใช้ active ผ่าน API จริงโดยไม่รอให้รายการห้องแชทโหลดก่อน
   async function searchFriends() {
     const requestId = ++searchRequestId;
     const query = search.value.trim();
     results.replaceChildren();
+    lastUsers = [];
     if (!namespace.service.isReady()) {
       search.disabled = true;
-      setStatus('ระบบเพื่อนยังไม่พร้อมเชื่อมต่อ จึงยังค้นหาเพื่อนไม่ได้', true);
+      setStatus('ระบบค้นหาผู้ใช้ยังไม่พร้อมเชื่อมต่อ', true);
       return;
     }
     search.disabled = false;
-    setStatus('กำลังค้นหาเพื่อนในรายการ…', false);
+    if (!query) {
+      setStatus('พิมพ์ชื่อหรือ username เพื่อค้นหาผู้ใช้', false);
+      return;
+    }
+    setStatus('กำลังค้นหาผู้ใช้…', false);
     try {
-      let user = namespace.list.getCurrentUser();
-      if (!user) {
-        await namespace.list.load();
-        user = namespace.list.getCurrentUser();
-      }
-      if (!user || !user.id) throw new Error('ไม่พบข้อมูลบัญชีปัจจุบัน');
-      const friends = await namespace.service.searchCurrentUserFriends(user.id, query);
+      const friends = await namespace.service.searchCurrentUserFriends(null, query);
       if (requestId !== searchRequestId || overlay.hidden) return;
-      const items = Array.isArray(friends) ? friends : [];
+      const items = Array.isArray(friends) ? friends.filter((person) => person && String(person.id) !== String(namespace.list.getCurrentUser()?.id || '')) : [];
+      lastUsers = items;
       renderFriends(items);
-      if (!items.length) setStatus(query ? 'ไม่พบคนที่คุณติดตามที่ตรงกับคำค้น' : 'ยังไม่มีคนที่คุณติดตาม · กดติดตามได้จากช่องค้นหาหรือหน้าแนะนำสำหรับคุณ', false);
+      if (!items.length) setStatus(query ? 'ไม่พบผู้ใช้ที่ตรงกับคำค้น' : 'พิมพ์ชื่อหรือ username เพื่อค้นหาผู้ใช้', false);
       else setStatus('', false);
     } catch (error) {
       if (requestId !== searchRequestId) return;
-      setStatus(error.code === 'CHAT_SERVICE_NOT_READY' ? 'ระบบเพื่อนยังไม่พร้อมเชื่อมต่อ' : 'เชื่อมต่อรายการเพื่อนไม่ได้', true);
+      setStatus(searchFailure(error), true, {
+        operation: 'user-search', method: 'GET',
+        path: ['/api/v1/users/search', '/api/v1/auth/me'].includes(error?.path) ? error.path : '/api/v1/users/search',
+        status: Number(error?.status) || 0,
+        code: typeof error?.code === 'string' && /^[A-Z0-9_]{1,50}$/.test(error.code) ? error.code : (Number(error?.status) ? `HTTP_${Number(error.status)}` : 'NETWORK_OR_RESPONSE_ERROR'),
+      });
     }
   }
 
@@ -134,9 +254,12 @@
     overlay.hidden = false;
     document.body.classList.add('chat-dialog-open');
     search.value = '';
+    groupName.value = '';
+    selectedUsers.clear(); lastUsers = [];
+    setMode('direct'); updateGroupSelectionStatus();
     search.disabled = !namespace.service.isReady();
     results.replaceChildren();
-    setStatus('กำลังโหลดรายชื่อเพื่อน…', false);
+    setStatus('ค้นหาผู้ใช้ที่ใช้งานอยู่จากระบบ…', false);
     if (namespace.service.isReady()) search.focus();
     else closeButton.focus();
     searchFriends();
@@ -154,6 +277,9 @@
   }
 
   openButton.addEventListener('click', openModal);
+  modeButtons.forEach((button) => button.addEventListener('click', () => setMode(button.dataset.chatCreateMode)));
+  groupName.addEventListener('input', updateGroupSelectionStatus);
+  groupCreateButton.addEventListener('click', createGroup);
   document.addEventListener('following:changed', () => { if (!overlay.hidden) searchFriends(); });
   closeButton.addEventListener('click', closeModal);
   overlay.addEventListener('click', (event) => { if (event.target === overlay) closeModal(); });

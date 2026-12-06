@@ -4,10 +4,14 @@
   const CONTENT_DB_NAME = 'unigo-profile-content';
   const CONTENT_DB_VERSION = 2;
   let contentDatabasePromise;
+  // Persisted profile data is display cache only until the server verifies this page's session.
+  let identityStatus = 'pending';
+  let verifiedUserId = '';
+  let verifiedProfile = null;
 
   const defaultState = {
     profile: {
-      userId: 'local-user',
+      userId: '',
       firstName: '',
       lastName: '',
       username: '',
@@ -16,6 +20,8 @@
       emailVerified: false,
       role: '',
       education: '',
+      educationType: '',
+      statusText: '',
       bio: '',
       followingCount: 0,
       followerCount: 0,
@@ -47,7 +53,7 @@
     if (!value || typeof value !== 'object') return state;
     if (value.profile && typeof value.profile === 'object') {
       const { profile } = value;
-      ['userId', 'firstName', 'lastName', 'username', 'email', 'nickname', 'displayName', 'role', 'education', 'bio', 'avatarUrl', 'coverUrl'].forEach((key) => {
+      ['userId', 'firstName', 'lastName', 'username', 'email', 'nickname', 'displayName', 'role', 'education', 'educationType', 'statusText', 'bio', 'avatarUrl', 'coverUrl'].forEach((key) => {
         if (typeof profile[key] === 'string') state.profile[key] = profile[key];
       });
       state.profile.emailVerified = profile.emailVerified === true;
@@ -122,8 +128,50 @@
     return cleanState;
   }
 
+  // ล้างเฉพาะข้อมูลตัวตนที่เคย cache ไว้ โดยคง preference และ content ของผู้ใช้ไว้
+  function clearCurrentAccountCache() {
+    const state = getState();
+    state.profile = cloneDefaultState().profile;
+    state.registered = false;
+    state.onboardingComplete = false;
+    return saveState(state);
+  }
+
+  function setIdentityStatus(status, userId = '') {
+    identityStatus = status;
+    verifiedUserId = status === 'authenticated' && typeof userId === 'string' ? userId : '';
+    if (identityStatus !== 'authenticated') verifiedProfile = null;
+    window.dispatchEvent(new CustomEvent('unigo-identity-status-change', {
+      detail: { status: identityStatus, userId: verifiedUserId },
+    }));
+  }
+
+  function markIdentityPending() { setIdentityStatus('pending'); }
+  function markIdentityGuest() { setIdentityStatus('guest'); }
+  function markCurrentAccountVerified(userId) {
+    if (typeof userId !== 'string' || !/^\d+$/.test(userId)) throw new TypeError('Invalid verified account ID.');
+    const profile = getState().profile;
+    verifiedProfile = profile.userId === userId ? { ...profile } : null;
+    setIdentityStatus('authenticated', userId);
+  }
+
+  function isCurrentAccountVerified(userId) {
+    return identityStatus === 'authenticated' && (!userId || verifiedUserId === userId);
+  }
+
+  function getVerifiedCurrentUserId() {
+    return identityStatus === 'authenticated' ? verifiedUserId : '';
+  }
+
+  function getVerifiedCurrentProfile() {
+    if (!isCurrentAccountVerified()) return null;
+    return verifiedProfile?.userId === verifiedUserId ? { ...verifiedProfile } : null;
+  }
+
   // อ่านรายการบันทึกโดยแยกข้อผิดพลาด storage ออกจากรายการว่าง
   function getSavedItems() {
+    const ownerId = getVerifiedCurrentUserId();
+    if (!ownerId) return [];
     let rawState;
     try {
       rawState = localStorage.getItem(STORAGE_KEY);
@@ -133,7 +181,7 @@
     if (!rawState) return [];
     try {
       const state = normalizeState(JSON.parse(rawState));
-      return state.savedItems.filter((item) => item.userId === state.profile.userId);
+      return state.savedItems.filter((item) => item.userId === ownerId);
     } catch {
       throw new Error('อ่านรายการที่บันทึกไม่สำเร็จ');
     }
@@ -142,8 +190,10 @@
   // ตรวจ bookmark จากชนิดและ ID โดยไม่อ่านข้อมูลจาก DOM
   function hasSavedItem(type, itemId) {
     if (!['post', 'portfolio', 'exam'].includes(type) || typeof itemId !== 'string') return false;
+    const ownerId = getVerifiedCurrentUserId();
+    if (!ownerId) return false;
     const state = getState();
-    return state.savedItems.some((item) => item.userId === state.profile.userId && item.type === type && item.itemId === itemId);
+    return state.savedItems.some((item) => item.userId === ownerId && item.type === type && item.itemId === itemId);
   }
 
   // เพิ่มหรือนำ bookmark ออกพร้อมบันทึกแยกจากข้อมูล Like
@@ -151,11 +201,13 @@
     if (!['post', 'portfolio', 'exam'].includes(type) || typeof itemId !== 'string' || !itemId.trim()) {
       throw new Error('ข้อมูลรายการที่บันทึกไม่ถูกต้อง');
     }
+    const ownerId = getVerifiedCurrentUserId();
+    if (!ownerId) throw new Error('กรุณายืนยันบัญชีก่อนบันทึกรายการ');
     const state = getState();
-    const exists = state.savedItems.some((item) => item.userId === state.profile.userId && item.type === type && item.itemId === itemId);
+    const exists = state.savedItems.some((item) => item.userId === ownerId && item.type === type && item.itemId === itemId);
     state.savedItems = exists
-      ? state.savedItems.filter((item) => !(item.userId === state.profile.userId && item.type === type && item.itemId === itemId))
-      : [...state.savedItems, { type, itemId, savedAt: new Date().toISOString(), userId: state.profile.userId }];
+      ? state.savedItems.filter((item) => !(item.userId === ownerId && item.type === type && item.itemId === itemId))
+      : [...state.savedItems, { type, itemId, savedAt: new Date().toISOString(), userId: ownerId }];
     saveState(state, 'unigo-saved-items-change');
     return !exists;
   }
@@ -165,8 +217,10 @@
     if (!['post', 'portfolio', 'exam'].includes(type) || typeof itemId !== 'string' || !itemId.trim()) {
       throw new Error('ข้อมูลรายการที่บันทึกไม่ถูกต้อง');
     }
+    const ownerId = getVerifiedCurrentUserId();
+    if (!ownerId) throw new Error('กรุณายืนยันบัญชีก่อนแก้ไขรายการที่บันทึก');
     const state = getState();
-    const nextItems = state.savedItems.filter((item) => !(item.userId === state.profile.userId && item.type === type && item.itemId === itemId));
+    const nextItems = state.savedItems.filter((item) => !(item.userId === ownerId && item.type === type && item.itemId === itemId));
     if (nextItems.length === state.savedItems.length) return false;
     state.savedItems = nextItems;
     saveState(state, 'unigo-saved-items-change');
@@ -205,17 +259,19 @@
 
   // อ่านโพสต์ที่ผู้ใช้สร้างและ Blob จากอุปกรณ์นี้
   async function getCommunityPosts() {
-    return window.UniGoPostStorage.getAll();
+    const userId = getVerifiedCurrentUserId();
+    if (!userId || !isCurrentAccountVerified(userId)) throw new Error('กรุณายืนยันบัญชีก่อนโหลดโพสต์');
+    return window.UniGoPostStorage.getByAuthor(userId);
   }
 
-  // บันทึกโพสต์และไฟล์แนบใน IndexedDB โดยไม่แปลงไฟล์เป็น base64
+  // บันทึกโพสต์ผ่าน API โดยรับผลลัพธ์ที่ยืนยันจากเซิร์ฟเวอร์
   async function saveCommunityPost(post) {
     return window.UniGoPostStorage.save(post);
   }
 
   // อ่านรูปหน้าปกและ Avatar ของบัญชีปัจจุบันจาก IndexedDB
-  async function getProfileAssets(userId = getState().profile.userId) {
-    if (userId !== getState().profile.userId) throw new Error('ไม่อนุญาตให้อ่านรูปของบัญชีอื่น');
+  async function getProfileAssets(userId = getVerifiedCurrentUserId()) {
+    if (!userId || !isCurrentAccountVerified(userId) || userId !== getState().profile.userId) throw new Error('ไม่อนุญาตให้อ่านรูปของบัญชีอื่น');
     const database = await openContentDatabase();
     return new Promise((resolve, reject) => {
       const request = database.transaction('profileAssets', 'readonly').objectStore('profileAssets').get(userId);
@@ -226,7 +282,7 @@
 
   // บันทึกรูปโปรไฟล์ใน store แยกจาก localStorage โดยไม่เก็บ Object URL
   async function saveProfileAssets(userId, assets) {
-    if (userId !== getState().profile.userId) throw new Error('ไม่อนุญาตให้แก้รูปของบัญชีอื่น');
+    if (!userId || !isCurrentAccountVerified(userId) || userId !== getState().profile.userId) throw new Error('ไม่อนุญาตให้แก้รูปของบัญชีอื่น');
     const database = await openContentDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('profileAssets', 'readwrite');
@@ -261,6 +317,15 @@
   window.UniGoProfileStore = {
     getState,
     saveState,
+    clearCurrentAccountCache,
+    markIdentityPending,
+    markIdentityGuest,
+    markCurrentAccountVerified,
+    isCurrentAccountVerified,
+    getVerifiedCurrentUserId,
+    getVerifiedCurrentProfile,
+    get identityStatus() { return identityStatus; },
+    get verifiedUserId() { return verifiedUserId; },
     getCommunityPosts,
     saveCommunityPost,
     getProfileAssets,
@@ -271,6 +336,6 @@
     hasSavedItem,
     toggleSavedItem,
     removeSavedItem,
-    get currentUserId() { return getState().profile.userId; },
+    get currentUserId() { return getVerifiedCurrentUserId(); },
   };
 }());

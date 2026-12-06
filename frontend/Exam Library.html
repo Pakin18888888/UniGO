@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/api-integration.css">
   <script src="assets/js/profile-store.js" defer></script>
   <script src="assets/js/api-client.js" defer></script>
   <script src="assets/js/auth-service.js" defer></script>
@@ -21,8 +22,7 @@
   <script src="assets/js/exam-service.js" defer></script>
   <script src="assets/js/saved-storage.js" defer></script>
   <script src="assets/js/saved-button.js" defer></script>
-  <script src="assets/js/exam/exam-library.js" defer></script>
-  <script src="assets/js/exam/exam-subject-dropdown.js" defer></script>
+  <script src="assets/js/exam/exam-live.js" defer></script>
   <script src="assets/js/university-faculties.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
@@ -62,6 +62,7 @@
       </header>
 
       <section class="exam-countdowns" aria-label="กำหนดการสอบครั้งถัดไป">
+        <p class="exam-countdown-note">กำหนดการนับถอยหลังเป็นข้อมูลที่ตั้งค่าไว้ในหน้าเว็บ และยังไม่ได้ยืนยันจาก API</p>
         <article class="exam-countdown-card" data-exam-countdown="TGAT">
           <h2>การสอบถัดไป <span>·</span> TGAT</h2>
           <p class="exam-countdown-subject" data-countdown-subject></p>
@@ -94,6 +95,11 @@
         <button class="exam-tab" id="exam-tab-alevel" type="button" role="tab" aria-selected="false" aria-controls="exam-panel" tabindex="-1" data-exam-tab="A-Level">A-Level</button>
       </div>
 
+      <form id="exam-search-form" class="exam-search-form" role="search">
+        <label class="visually-hidden" for="exam-search">ค้นหาข้อสอบ</label>
+        <input id="exam-search" type="search" maxlength="100" placeholder="ค้นหาชื่อ วิชา หรือรายละเอียดข้อสอบ" autocomplete="off">
+      </form>
+
       <section class="exam-panel" id="exam-panel" role="tabpanel" aria-labelledby="exam-tab-tgat" tabindex="0">
         <header class="exam-panel-heading">
           <h2 id="exam-list-title">TGAT <span>·</span> ข้อสอบแยกตามปี</h2>
@@ -107,9 +113,19 @@
         </header>
         <div id="exam-records" class="exam-records" aria-live="polite"></div>
         <p id="exam-empty" class="exam-empty" role="status"></p>
+        <nav id="exam-pagination" class="exam-pagination" aria-label="แบ่งหน้าข้อสอบ" hidden>
+          <button type="button" id="exam-previous" disabled>ก่อนหน้า</button>
+          <span id="exam-page-status" aria-live="polite"></span>
+          <button type="button" id="exam-next" disabled>ถัดไป</button>
+        </nav>
       </section>
-      <p class="exam-source-note">กำหนดการสอบอ้างอิงจากแหล่งทางการ ตรวจวัน เวลา และสนามสอบของตนเองอีกครั้งก่อนวันสอบ</p>
+      <p class="exam-source-note">กำหนดการสอบอ้างอิงจากแหล่งทางการ ตรวจวัน เวลา และสนามสอบของตนเองอีกครั้งก่อนวันสอบ · รายการบันทึกเก็บในอุปกรณ์นี้และยังไม่ซิงก์ข้ามบัญชี</p>
     </section>
   </main>
+  <dialog id="exam-detail-dialog" class="exam-detail-dialog" aria-labelledby="exam-detail-title">
+    <button type="button" id="exam-detail-close" aria-label="ปิดรายละเอียด">ปิด</button>
+    <h2 id="exam-detail-title"></h2>
+    <div id="exam-detail-content"></div>
+  </dialog>
 </body>
 </html>

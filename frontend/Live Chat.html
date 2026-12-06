@@ -9,16 +9,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
   <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/api-client.js" defer></script>
+  <script src="assets/js/auth-service.js" defer></script>
+  <script src="assets/js/auth-guard.js" defer></script>
   <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/following.js" defer></script>
+  <script src="assets/js/social-api.js" defer></script>
+  <script src="/socket.io/socket.io.js" defer></script>
   <script src="assets/js/chat/chat-service.js" defer></script>
+  <script src="assets/js/chat/chat-backend-api.js" defer></script>
   <script src="assets/js/chat/chat-messages.js" defer></script>
   <script src="assets/js/chat/chat-list.js" defer></script>
   <script src="assets/js/chat/chat-add.js" defer></script>
-  <script src="assets/js/chat/chat-group.js" defer></script>
   <script src="assets/js/university-faculties.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
@@ -27,7 +32,7 @@
   <script src="assets/js/global-search-data.js" defer></script>
   <script src="assets/js/global-search.js" defer></script>
 </head>
-<body class="chat-body">
+<body class="chat-body" data-auth-required="account">
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
     <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
@@ -55,6 +60,7 @@
       <aside id="chat-list-pane" class="chat-list-pane" aria-label="รายการแชท">
         <header class="chat-list-heading">
           <h1>แชท</h1>
+          <button id="chat-list-refresh" class="chat-list-refresh" type="button" aria-label="รีเฟรชรายการแชท">รีเฟรช</button>
           <button id="chat-add-open" class="chat-add-open" type="button" aria-haspopup="dialog" aria-controls="chat-add-overlay">+ เพิ่ม</button>
         </header>
         <label class="visually-hidden" for="chat-search">ค้นหาชื่อแชท</label>
@@ -85,10 +91,11 @@
         </header>
         <div id="chat-room-content" class="chat-room-content" hidden>
           <p id="chat-messages-status" class="chat-messages-status" role="status" hidden></p>
+          <button id="chat-load-older" class="chat-load-older" type="button" hidden>โหลดข้อความก่อนหน้า</button>
           <div id="chat-message-list" class="chat-message-list" aria-live="polite" aria-relevant="additions text"></div>
           <form id="chat-composer" class="chat-composer" hidden>
             <label class="visually-hidden" for="chat-message-input">พิมพ์ข้อความ</label>
-            <textarea id="chat-message-input" rows="1" maxlength="5000" placeholder="พิมพ์ข้อความ..." disabled></textarea>
+            <textarea id="chat-message-input" rows="1" maxlength="2000" placeholder="พิมพ์ข้อความ..." disabled></textarea>
             <button id="chat-send-button" type="submit" disabled>ส่งข้อความ</button>
           </form>
         </div>
@@ -99,13 +106,23 @@
   <div id="chat-add-overlay" class="chat-dialog-overlay" hidden>
     <section class="chat-add-dialog" role="dialog" aria-modal="true" aria-labelledby="chat-add-title" aria-describedby="chat-add-description" tabindex="-1">
       <header class="chat-add-dialog-header">
-        <div><h2 id="chat-add-title">เพิ่มแชท</h2><p id="chat-add-description">เพิ่มแชทได้เฉพาะคนที่คุณติดตาม ส่งข้อความแรกเพื่อให้อีกฝ่ายเห็นแชท</p></div>
+        <div><h2 id="chat-add-title">เริ่มแชท</h2><p id="chat-add-description">ค้นหาผู้ใช้เพื่อเปิดห้องสนทนา ข้อมูลและสิทธิ์สมาชิกตรวจโดยระบบ</p></div>
         <button id="chat-add-close" class="chat-add-close" type="button" aria-label="ปิดหน้าต่าง">×</button>
       </header>
       <div class="chat-add-content">
-        <label class="visually-hidden" for="chat-friend-search">ค้นหาเพื่อน</label>
-        <input id="chat-friend-search" class="chat-search" type="search" placeholder="ค้นหาคนที่คุณติดตาม" autocomplete="off">
-        <p id="chat-friend-status" class="chat-friend-status" role="status">กำลังโหลดรายชื่อเพื่อน…</p>
+        <div class="chat-add-mode" role="group" aria-label="ประเภทห้องสนทนา">
+          <button type="button" class="chat-filter is-selected" data-chat-create-mode="direct" aria-pressed="true">แชทส่วนตัว</button>
+          <button type="button" class="chat-filter" data-chat-create-mode="group" aria-pressed="false">สร้างกลุ่ม</button>
+        </div>
+        <div id="chat-group-create-fields" hidden>
+          <label class="visually-hidden" for="chat-group-name-input">ชื่อกลุ่ม</label>
+          <input id="chat-group-name-input" class="chat-search" type="text" maxlength="150" placeholder="ชื่อกลุ่ม">
+          <p id="chat-group-selection-status" role="status">เลือกสมาชิกอย่างน้อยหนึ่งคน</p>
+          <button id="chat-group-create-button" class="primary-button" type="button" disabled>สร้างกลุ่ม</button>
+        </div>
+        <label class="visually-hidden" for="chat-friend-search">ค้นหาผู้ใช้</label>
+        <input id="chat-friend-search" class="chat-search" type="search" maxlength="100" placeholder="ค้นหาผู้ใช้" autocomplete="off">
+        <p id="chat-friend-status" class="chat-friend-status" role="status">ค้นหาผู้ใช้ที่ใช้งานอยู่จากระบบ…</p>
         <div id="chat-friend-results" class="chat-friend-results" aria-live="polite"></div>
       </div>
     </section>

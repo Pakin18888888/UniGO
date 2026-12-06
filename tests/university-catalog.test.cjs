@@ -48,13 +48,14 @@ test('ตัวอย่างสาขาเฉพาะคณะไม่ถ�
   assert.ok(data.programs.some(p => p.universityId === 'chiang-mai' && p.facultyName === 'มนุษยศาสตร์' && p.name === 'ภาษาไทย'));
 });
 
-test('HTML โหลดรายการพอร์ตและข้อมูลสาขาก่อนเริ่ม Explorer', () => {
+test('HTML โหลด API-backed University Explorer หลัง shared API และ auth', () => {
   const html = fs.readFileSync(path.join(root, 'university.html'), 'utf8');
-  const ordered = [...scripts, 'university.js'];
+  const ordered = ['profile-store.js', 'api-client.js', 'auth-service.js', 'navigation.js', 'university-api.js', 'university-live.js'];
   for (let index = 1; index < ordered.length; index++) {
     assert.ok(html.indexOf('assets/js/' + ordered[index - 1]) < html.indexOf('assets/js/' + ordered[index]));
     assert.ok(html.includes('assets/js/' + ordered[index]));
   }
+  assert.doesNotMatch(html, /university-data\.js|university-programs\.js|university-metadata\.js/);
 });
 
 test('หน้ารายละเอียดแสดงแถวคณะ สาขา และข้อมูลหลักสูตรตามลำดับ', () => {

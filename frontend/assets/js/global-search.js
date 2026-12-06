@@ -1,16 +1,17 @@
-// เปิดแผงค้นหาใต้ Header พร้อมเลือกหมวดและจดจำคำค้นในเบราว์เซอร์
+// Shared search reads users, posts and hashtags from their existing APIs.
 (function () {
+  'use strict';
   const input = document.querySelector('#global-search-input');
+  if (!input) return;
   const host = input.closest('.topbar-actions');
   const panel = document.createElement('section');
   panel.id = 'global-search-panel';
   panel.className = 'global-search-panel';
-  panel.setAttribute('aria-label', 'ผลการค้นหาทั้งเว็บไซต์');
+  panel.setAttribute('aria-label', 'ผลการค้นหา');
   panel.hidden = true;
   const categories = document.createElement('div');
   categories.className = 'global-search-categories';
   categories.setAttribute('role', 'group');
-  categories.setAttribute('aria-label', 'หมวดค้นหา');
   const status = document.createElement('p');
   status.className = 'global-search-status';
   status.setAttribute('role', 'status');
@@ -20,12 +21,11 @@
   host.append(panel);
   input.setAttribute('aria-controls', panel.id);
   input.setAttribute('aria-expanded', 'false');
-  let items = [];
   let category = 'all';
-  let loading = false;
-  let request = 0;
-  const icons = { people: 'portfolio.svg', post: 'comment.svg', portfolio: 'portfolio.svg', exam: 'exam.svg', university: 'university.svg' };
+  let sequence = 0;
+  let timer = 0;
   const storageKey = 'unigo-recent-searches';
+  const icons = { people: 'portfolio.svg', post: 'comment.svg', hashtag: 'comment.svg' };
 
   function recentSearches() {
     try {
@@ -34,119 +34,90 @@
     } catch { return []; }
   }
   function remember(query) {
-    if (!query.trim()) return;
-    try { localStorage.setItem(storageKey, JSON.stringify([query.trim(), ...recentSearches().filter((value) => value !== query.trim())].slice(0, 5))); } catch { /* ยังค้นหาได้เมื่อปิดการจัดเก็บข้อมูล */ }
+    const value = query.trim();
+    if (!value) return;
+    try { localStorage.setItem(storageKey, JSON.stringify([value, ...recentSearches().filter((item) => item !== value)].slice(0, 5))); } catch { /* Search remains available without local history. */ }
   }
-  function close() { panel.hidden = true; input.setAttribute('aria-expanded', 'false'); }
-  // โหลดข้อมูลใหม่เมื่อเปิดค้นหาอีกครั้งหลังแก้ไขหรือลบเนื้อหา
-  ['social:post-created', 'portfolio:removed'].forEach((type) => document.addEventListener(type, () => { request++; close(); }));
-  function goToResults(type) {
-    if (!input.value.trim()) return;
-    remember(input.value);
-    location.href = `Search.html?q=${encodeURIComponent(input.value.trim())}&type=${encodeURIComponent(type)}`;
-  }
+  function close() { panel.hidden = true; input.setAttribute('aria-expanded', 'false'); sequence += 1; }
 
-  // แสดงผลเฉพาะข้อมูลที่โหลดได้จากแหล่งข้อมูลของ Frontend
-  function render() {
+  function render(items, messageText) {
     list.replaceChildren();
-    const hasQuery = Boolean(input.value.trim());
-    categories.hidden = !hasQuery;
-    status.hidden = false;
+    status.textContent = messageText;
     if (!input.value.trim()) {
-      const recent = recentSearches();
       status.hidden = true;
-      const heading = document.createElement('div');
+      const heading = document.createElement('strong');
       heading.className = 'global-search-recent-heading';
-      const label = document.createElement('strong');
-      label.textContent = 'ล่าสุด';
-      heading.append(label);
-      if (recent.length) {
-        const clear = document.createElement('button');
-        clear.type = 'button';
-        clear.className = 'global-search-clear';
-        clear.textContent = 'ล้างประวัติ';
-        clear.addEventListener('click', () => { try { localStorage.removeItem(storageKey); } catch {} render(); });
-        heading.append(clear);
-      }
+      heading.textContent = 'ค้นหาล่าสุด';
       list.append(heading);
-      if (!recent.length) {
-        const empty = document.createElement('p');
-        empty.className = 'global-search-status';
-        empty.textContent = 'ยังไม่มีประวัติการค้นหา';
-        list.append(empty);
-      }
-      recent.forEach((query) => {
-        const row = document.createElement('div');
-        row.className = 'global-search-history-row';
+      recentSearches().forEach((query) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'global-search-recent';
-        const icon = document.createElement('span');
-        icon.className = 'global-search-history-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = '◷';
-        const text = document.createElement('span');
-        text.textContent = query;
-        button.append(icon, text);
-        button.addEventListener('click', () => { input.value = query; remember(query); render(); });
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'global-search-history-remove';
-        remove.textContent = '×';
-        remove.setAttribute('aria-label', `ลบคำค้น ${query}`);
-        remove.addEventListener('click', () => {
-          try { localStorage.setItem(storageKey, JSON.stringify(recentSearches().filter((value) => value !== query))); } catch {}
-          render();
-        });
-        row.append(button, remove);
-        list.append(row);
+        button.textContent = query;
+        button.addEventListener('click', () => { input.value = query; searchNow(); });
+        list.append(button);
       });
       return;
     }
-    if (loading) { status.textContent = 'กำลังค้นหาข้อมูล…'; return; }
-    const matches = window.UniGoSearch.search(items, input.value, category);
-    status.textContent = matches.length ? `พบ ${matches.length} รายการ` : 'ไม่พบผลการค้นหา ลองเปลี่ยนคำหรือหมวดค้นหา';
-    matches.forEach((item) => {
+    status.hidden = false;
+    (items || []).forEach((item) => {
       const row = document.createElement(item.href ? 'a' : 'div');
       row.className = 'global-search-result';
       if (item.href) {
-        const destination = new URL(item.href, location.href);
-        if (item.type === 'post' || item.type === 'portfolio') destination.searchParams.set('q', input.value.trim());
-        row.href = destination.href;
-        if (item.type === 'exam') { row.target = '_blank'; row.rel = 'noopener noreferrer'; }
-        row.addEventListener('click', (event) => {
-          remember(input.value);
-          close();
-        });
+        row.href = item.href;
+        row.addEventListener('click', () => { remember(input.value); close(); });
       }
       const icon = document.createElement('span');
       icon.className = 'global-search-icon';
       icon.setAttribute('aria-hidden', 'true');
       if (icons[item.type]) {
         const image = document.createElement('img');
-        image.src = `assets/icons/${icons[item.type]}`;
+        image.src = 'assets/icons/' + icons[item.type];
         image.alt = '';
         icon.append(image);
       } else icon.textContent = '#';
-      const copy = document.createElement('div');
+      const copy = document.createElement('span');
       copy.className = 'global-search-copy';
       const title = document.createElement('strong');
       title.textContent = item.title;
-      const detail = document.createElement('p');
-      detail.textContent = item.detail;
+      const detail = document.createElement('small');
+      detail.textContent = item.detail || '';
       const kind = document.createElement('small');
       kind.textContent = window.UniGoSearch.types[item.type];
       copy.append(title, detail, kind);
       row.append(icon, copy);
-      if (item.type === 'people' && item.person) row.append(window.UniGoFollowing.createButton(item.person));
-      if (item.href) {
-        const arrow = document.createElement('span');
-        arrow.className = 'global-search-arrow';
-        arrow.textContent = '›';
-        row.append(arrow);
-      }
       list.append(row);
     });
+  }
+
+  async function searchNow() {
+    const query = input.value.trim();
+    const current = ++sequence;
+    if (!query) { render([], ''); return; }
+    if (window.UniGoSearch.unsupported.has(category)) {
+      render([], 'หมวดนี้ยังไม่มี API ค้นหาสาธารณะ ผลลัพธ์จึงไม่แสดงข้อมูลจำลอง');
+      return;
+    }
+    render([], 'กำลังค้นหา…');
+    try {
+      const result = await window.UniGoSearch.search(query, category);
+      if (current !== sequence) return;
+      render(result.items, result.items.length ? 'ผลลัพธ์จากระบบจริง' : 'ไม่พบผลการค้นหา');
+      if (!result.items.length && query.length > 100) status.textContent = 'คำค้นหาต้องไม่เกิน 100 ตัวอักษร';
+    } catch (error) {
+      if (current !== sequence) return;
+      render([], error.message || 'ค้นหาไม่ได้ กรุณาลองใหม่');
+    }
+  }
+
+  function scheduleSearch() {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(searchNow, 220);
+  }
+  function goToResults() {
+    if (!input.value.trim()) return;
+    remember(input.value);
+    location.href = 'Search.html?q=' + encodeURIComponent(input.value.trim()) + '&type=' + encodeURIComponent(category);
   }
 
   Object.entries({ all: 'ทั้งหมด', ...window.UniGoSearch.types }).forEach(([key, label]) => {
@@ -155,46 +126,28 @@
     button.textContent = label;
     button.dataset.category = key;
     button.setAttribute('aria-pressed', String(key === category));
-    button.addEventListener('click', () => {
+    if (window.UniGoSearch.unsupported.has(key)) {
+      button.disabled = true;
+      button.title = 'ยังไม่มี API สำหรับค้นหาหมวดนี้';
+    } else button.addEventListener('click', () => {
       category = key;
       categories.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-      render();
+      searchNow();
     });
     categories.append(button);
   });
-
-  async function open() {
-    if (!panel.hidden) return;
-    panel.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    const current = ++request;
-    loading = true;
-    render();
-    try { const data = await window.UniGoSearch.load(); if (current === request) items = data; }
-    catch { if (current === request) items = []; }
-    finally { if (current === request) { loading = false; render(); } }
+  function open() {
+    if (panel.hidden) { panel.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+    if (!input.value.trim()) render([], '');
   }
   input.addEventListener('focus', open);
   input.addEventListener('click', open);
-  input.addEventListener('input', () => { open(); render(); });
+  input.addEventListener('input', () => { open(); scheduleSearch(); });
   input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && input.value.trim()) {
-      event.preventDefault();
-      goToResults(category);
-    }
+    if (event.key === 'Enter' && input.value.trim()) { event.preventDefault(); goToResults(); }
     if (event.key === 'ArrowDown') { event.preventDefault(); list.querySelector('a, button')?.focus(); }
   });
-  host.addEventListener('keydown', (event) => { if (event.key === 'Escape') { close(); input.focus(); close(); } });
-  document.addEventListener('click', (event) => {
-    // ใช้เส้นทางตอนเริ่มคลิก เพราะการลบประวัติจะวาดรายการใหม่และถอดปุ่มเดิมออก
-    if (!event.composedPath().includes(host)) close();
-  });
-  // คงโฟกัสไว้ที่ช่องค้นหาระหว่างกดเมนู เพื่อไม่ให้แผงหายก่อน click
-  panel.addEventListener('mousedown', (event) => {
-    if (event.button === 0 && event.target.closest('a, button')) event.preventDefault();
-  });
-  // ปิดจากการกด Tab เมื่อโฟกัสออกนอกแผง แทนการปิดทุกครั้งที่ช่องพิมพ์ blur
-  host.addEventListener('keydown', (event) => {
-    if (event.key === 'Tab') setTimeout(() => { if (!host.contains(document.activeElement)) close(); }, 0);
-  });
+  host.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  document.addEventListener('click', (event) => { if (!event.composedPath().includes(host)) close(); });
+  panel.addEventListener('mousedown', (event) => { if (event.button === 0 && event.target.closest('a, button')) event.preventDefault(); });
 }());

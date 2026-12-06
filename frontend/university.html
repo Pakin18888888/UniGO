@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/api-integration.css">
   <script src="assets/js/profile-store.js" defer></script>
   <script src="assets/js/api-client.js" defer></script>
   <script src="assets/js/auth-service.js" defer></script>
@@ -16,18 +17,10 @@
   <script src="assets/js/routes.js" defer></script>
   <link rel="stylesheet" href="assets/css/peak-pages.css">
   <script src="assets/js/navigation.js" defer></script>
-  <script src="assets/js/university-faculties.js" defer></script>
-  <script src="assets/js/portfolio-options.js" defer></script>
-  <script src="assets/js/portfolio-storage.js" defer></script>
-  <script src="assets/js/social-storage.js" defer></script>
-  <script src="assets/js/following.js" defer></script>
-  <script src="assets/js/exam-service.js" defer></script>
   <script src="assets/js/global-search-data.js" defer></script>
   <script src="assets/js/global-search.js" defer></script>
-  <script src="assets/js/university-metadata.js" defer></script>
-  <script src="assets/js/university-programs.js" defer></script>
-  <script src="assets/js/university-data.js" defer></script>
-  <script src="assets/js/university.js" defer></script>
+  <script src="assets/js/university-api.js" defer></script>
+  <script src="assets/js/university-live.js" defer></script>
 </head>
 <body class="university-body">
   <header class="topbar">
@@ -69,7 +62,7 @@
 
       <div class="university-search-card">
         <label class="university-visually-hidden" for="university-search">ค้นหามหาวิทยาลัย</label>
-        <input class="university-search" id="university-search" type="search" placeholder="ค้นหามหาวิทยาลัย" autocomplete="off" aria-label="ค้นหามหาวิทยาลัย">
+        <input class="university-search" id="university-search" type="search" maxlength="100" placeholder="ค้นหามหาวิทยาลัย" autocomplete="off" aria-label="ค้นหามหาวิทยาลัย">
       </div>
 
       <p class="university-results-status" id="university-results-status" role="status" aria-live="polite"></p>

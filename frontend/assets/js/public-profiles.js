@@ -1,19 +1,24 @@
 // รวมโปรไฟล์สาธารณะและชื่อผู้ใช้ปัจจุบันไว้ที่เดียว
 (function () {
   const store = window.UniGoProfileStore;
-  const currentUserId = store.currentUserId;
+  const remoteProfiles = new Map();
+  // A persisted cache is never treated as the signed-in account before /auth/me and /profiles/me succeed.
+  const currentUserId = () => store.getVerifiedCurrentProfile?.()?.userId || '';
   // Backend เติมเฉพาะโปรไฟล์สาธารณะในรายการนี้ก่อนโหลด scripts
   function publicUsers() {
     return (window.UniGoPublicUsers || []).filter((user) => user && !user.demo && !user.isDemo
       && !String(user.id || user.userId).startsWith('demo-') && user.visibility !== 'private' && user.status !== 'draft')
       .map((user) => ({ ...user, userId: user.userId || user.id }));
   }
-  const avatarUrls = new Map();
   const avatarLoads = new WeakMap();
 
   // คืนชื่อสาธารณะเดียวกันทั้ง Feed, Profile และ Portfolio
   function getDisplayName(profile) {
-    if (profile && profile.userId === currentUserId) return store.getDisplayName(profile);
+    const cachedUserId = store.getState().profile.userId;
+    if (profile?.userId && profile.userId === cachedUserId && !store.isCurrentAccountVerified?.(cachedUserId)) {
+      return 'ผู้ใช้ UniGO';
+    }
+    if (profile && profile.userId === currentUserId()) return store.getDisplayName(profile);
     return [profile && profile.nickname, profile && profile.displayName,
       `${profile && profile.firstName || ''} ${profile && profile.lastName || ''}`]
       .find((name) => typeof name === 'string' && name.trim())?.trim() || 'ผู้ใช้ UniGO';
@@ -21,20 +26,40 @@
 
   // อ่านโปรไฟล์ตาม userId โดยไม่สร้างผู้ใช้ตัวอย่าง
   function getById(userId) {
-    if (userId === currentUserId) {
-      const state = store.getState();
-      return { ...state.profile, preferences: { ...state.preferences } };
+    if (userId === currentUserId()) {
+      const profile = store.getVerifiedCurrentProfile();
+      if (!profile) return null;
+      return { ...profile, preferences: { ...store.getState().preferences } };
     }
-    const profile = publicUsers().find((user) => user.userId === userId);
+    const profile = remoteProfiles.get(userId) || publicUsers().find((user) => user.userId === userId);
     return profile ? { ...profile, preferences: { ...profile.preferences } } : null;
   }
 
-  // คืนรายชื่อแนะนำจากข้อมูลสาธารณะของระบบ
-  function getSuggestions(limit = 4) {
-    return publicUsers()
-      .filter((profile) => profile && profile.userId !== currentUserId)
-      .slice(0, limit);
+  function setRemoteProfile(profile) {
+    if (!profile || typeof profile.userId !== 'string' || !/^\d+$/.test(profile.userId)) {
+      throw new TypeError('Invalid public profile response.');
+    }
+    const educationLabels = { school: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' };
+    remoteProfiles.set(profile.userId, {
+      userId: profile.userId,
+      username: profile.username,
+      displayName: profile.displayName || '',
+      nickname: '',
+      avatarUrl: profile.avatarUrl || '',
+      bio: profile.bio || '',
+      statusText: profile.statusText || '',
+      educationType: profile.educationType || '',
+      education: educationLabels[profile.educationType] || '',
+      role: educationLabels[profile.educationType] || '',
+      followingCount: 0,
+      followerCount: 0,
+      preferences: {},
+    });
+    return remoteProfiles.get(profile.userId);
   }
+
+  // คืนรายชื่อแนะนำจากข้อมูลสาธารณะของระบบ
+  function getSuggestions() { return []; }
 
   // สร้างลิงก์โดยใช้ stable userId เป็น routing key
   function getProfileUrl(userId) {
@@ -79,11 +104,9 @@
   // แสดง Avatar จาก Blob ของเจ้าของโดยคืน Object URL เก่าก่อน
   async function renderAvatar(element, profile) {
     if (!element || !profile) return;
+    if (element.dataset) delete element.dataset.identityState;
     const token = (avatarLoads.get(element) || 0) + 1;
     avatarLoads.set(element, token);
-    const oldUrl = avatarUrls.get(element);
-    if (oldUrl) URL.revokeObjectURL(oldUrl);
-    avatarUrls.delete(element);
     element.replaceChildren();
     element.textContent = getDisplayName(profile).trim().charAt(0) || 'U';
     if (profile.avatarUrl) {
@@ -94,103 +117,60 @@
       element.replaceChildren(image);
       return;
     }
-    if (profile.userId !== currentUserId) return;
-    try {
-      const assets = await store.getProfileAssets(currentUserId);
-      if (!assets.avatar || avatarLoads.get(element) !== token || !element.isConnected) return;
-      const url = URL.createObjectURL(assets.avatar);
-      avatarUrls.set(element, url);
-      const image = document.createElement('img');
-      image.className = 'user-avatar-image';
-      image.src = url;
-      image.alt = '';
-      image.setAttribute('aria-hidden', 'true');
-      element.replaceChildren(image);
-    } catch {
-      // ใช้ตัวอักษรแทนเมื่ออ่านรูปในเครื่องไม่สำเร็จ
-    }
   }
 
   // อัปเดต Avatar และชื่อปัจจุบันใน Sidebar/จุดเขียนโพสต์
   function renderCurrentAvatarSlots() {
-    const profile = getById(currentUserId);
-    document.querySelectorAll('[data-current-user-avatar]').forEach((element) => renderAvatar(element, profile));
+    const userId = currentUserId();
+    const profile = userId ? getById(userId) : null;
+    document.querySelectorAll('[data-current-user-avatar]').forEach((element) => {
+      if (profile) renderAvatar(element, profile);
+      else {
+        element.replaceChildren();
+        element.textContent = 'U';
+        element.dataset.identityState = store.identityStatus || 'pending';
+      }
+    });
     document.querySelectorAll('[data-current-user-name]').forEach((element) => {
-      element.textContent = getDisplayName(profile);
+      element.textContent = profile ? getDisplayName(profile) : '';
+    });
+    document.querySelectorAll('[data-current-user-username]').forEach((element) => {
+      element.textContent = profile?.username ? `@${profile.username}` : '';
+    });
+    document.querySelectorAll('[data-current-user-education]').forEach((element) => {
+      element.textContent = profile?.education || '';
     });
   }
 
   // สะท้อน profile text/รูปที่บันทึกบนหน้าอื่นโดยไม่ต้อง reload
   function handleCurrentProfileChange(event) {
-    const state = event.detail;
-    if (!state || !state.profile) return;
-    const profile = { ...state.profile, preferences: { ...state.preferences } };
-    document.querySelectorAll('[data-current-user-name]').forEach((element) => {
-      element.textContent = getDisplayName(profile);
-    });
-    document.querySelectorAll('[data-current-user-avatar]').forEach((element) => renderAvatar(element, profile));
+    // Local storage changes are not authoritative. The auth service publishes a verified snapshot
+    // after /auth/me and /profiles/me have both succeeded.
+    renderCurrentAvatarSlots();
   }
 
   // สร้างรายการแนะนำที่มีลิงก์และปุ่มติดตามแยกคำสั่งกัน
   function renderSuggestions(container, limit = 4) {
     if (!container) return;
-    container.replaceChildren(...getSuggestions(limit).map((profile) => {
-      const row = document.createElement('div');
-      row.className = 'suggestion';
-      const link = document.createElement('a');
-      link.className = 'suggestion-profile-link';
-      link.href = getProfileUrl(profile.userId);
-      const avatar = document.createElement('span');
-      avatar.className = 'avatar';
-      avatar.setAttribute('aria-hidden', 'true');
-      renderAvatar(avatar, profile);
-      const identity = document.createElement('span');
-      const name = document.createElement('strong');
-      name.textContent = getDisplayName(profile);
-      if (profile.role) {
-        const role = document.createElement('span');
-        role.className = 'post-role';
-        role.dataset.role = profile.role;
-        role.textContent = profile.role;
-        name.append(' · ', role);
-      }
-      const username = document.createElement('small');
-      username.textContent = `@${profile.username}`;
-      identity.append(name, username);
-      link.append(avatar, identity);
-      const follow = document.createElement('button');
-      follow.type = 'button';
-      follow.className = 'follow-button';
-      follow.dataset.followUser = profile.userId;
-      follow.dataset.followName = getDisplayName(profile);
-      follow.setAttribute('aria-pressed', String(window.UniGoFollowing?.has(profile.userId) || false));
-      follow.textContent = window.UniGoFollowing?.has(profile.userId) ? 'กำลังติดตาม' : 'ติดตาม';
-      row.append(link, follow);
-      return row;
-    }));
+    const note = document.createElement('p');
+    note.className = 'panel-subtitle';
+    note.textContent = 'การแนะนำสมาชิกยังไม่มี API รองรับ — ใช้ช่องค้นหาเพื่อค้นหาสมาชิกจริง';
+    container.replaceChildren(note);
   }
 
   // เปลี่ยนสถานะติดตามโดยไม่เปิดโปรไฟล์
   function handleSuggestionClick(event) {
     const button = event.target.closest('.follow-button');
     if (!button) return;
-    const following = button.getAttribute('aria-pressed') !== 'true';
-    try { window.UniGoFollowing?.set(button.dataset.followUser, following); }
-    catch { button.textContent = 'ลองใหม่'; return; }
-    button.setAttribute('aria-pressed', String(following));
-    button.textContent = following ? 'กำลังติดตาม' : 'ติดตาม';
-  }
-
-  function cleanUpAvatarUrls() {
-    avatarUrls.forEach((url) => URL.revokeObjectURL(url));
-    avatarUrls.clear();
+    window.UniGoFollowing?.set(button.dataset.followUser, button.getAttribute('aria-pressed') !== 'true')
+      .catch((error) => { button.title = error.message || 'เปลี่ยนสถานะติดตามไม่ได้'; });
   }
 
   document.querySelectorAll('[data-current-user-avatar]').forEach((element) => {
     element.setAttribute('aria-hidden', 'true');
   });
   document.querySelectorAll('[data-current-user-name]').forEach((element) => {
-    element.textContent = getDisplayName(getById(currentUserId));
+      element.textContent = getDisplayName(getById(currentUserId()));
   });
   document.querySelectorAll('#suggested-users, #profile-suggested-users').forEach((container) => {
     renderSuggestions(container, container.id === 'profile-suggested-users' ? 3 : 4);
@@ -202,14 +182,15 @@
     document.querySelectorAll('#suggested-users, #profile-suggested-users').forEach((container) => renderSuggestions(container, 5));
   });
   window.addEventListener('unigo-profile-state-change', handleCurrentProfileChange);
+  window.addEventListener('unigo-identity-status-change', renderCurrentAvatarSlots);
   window.addEventListener('storage', (event) => {
     if (event.key === 'unigo-profile-v1') renderCurrentAvatarSlots();
   });
-  window.addEventListener('pagehide', cleanUpAvatarUrls);
 
   window.UniGoPublicProfiles = {
-    currentUserId,
+    get currentUserId() { return currentUserId(); },
     getById,
+    setRemoteProfile,
     getDisplayName,
     getSuggestions,
     getProfileUrl,

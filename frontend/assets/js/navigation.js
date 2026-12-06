@@ -78,13 +78,16 @@
     window.location.assign(getAccountMenuRoute('settings'));
   }
 
-  // เปิดคำยืนยันออกจากระบบจาก Profile หรือส่งไปหน้า Profile เพื่อจัดการ
-  function openAccountLogout(opener) {
-    if (profileModalAvailable && window.UniGoAccountActions) {
-      window.UniGoAccountActions.openLogout(opener);
-      return;
+  // ออกจากระบบและกลับไปยังหน้าเข้าสู่ระบบ (index.html)
+  async function openAccountLogout() {
+    try {
+      await window.UniGoAccount?.logout();
+      window.location.assign(routeConfig.login || 'index.html');
+    } catch {
+      if (window.UniGoProfile?.showStatus) {
+        window.UniGoProfile.showStatus('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
+      }
     }
-    window.location.assign(getAccountMenuRoute('logout'));
   }
 
   function getAccountMenuRoute(action) {

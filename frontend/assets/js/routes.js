@@ -7,7 +7,7 @@ window.UniGoRoutes = Object.freeze({
   chat: 'Live Chat.html',
   profile: 'profile.html',
   settings: 'profile.html?action=settings',
-  logout: 'profile.html?action=logout',
+  logout: 'index.html',
   login: 'index.html',
   register: 'register.html',
   onboarding: 'onboarding.html',

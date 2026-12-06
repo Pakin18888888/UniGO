@@ -390,12 +390,6 @@
     window.history.replaceState(null, '', `${initialUrl.pathname}${initialUrl.search}${initialUrl.hash}`);
     openSettings(document.querySelector('#menu-toggle'));
   }
-  if (initialAction === 'logout') {
-    initialUrl.searchParams.delete('action');
-    initialUrl.searchParams.delete('return');
-    window.history.replaceState(null, '', `${initialUrl.pathname}${initialUrl.search}${initialUrl.hash}`);
-    window.UniGoAccountActions?.openLogout(document.querySelector('#menu-toggle'));
-  }
   if (returnTo && !returnTo.startsWith('/') && !returnTo.includes('..') && /^[A-Za-z0-9%._ -]+\.html(?:\?.*)?$/.test(returnTo)) {
     const returnPath = returnTo.split('?')[0];
     const returnQuery = returnTo.includes('?') ? `?${returnTo.split('?').slice(1).join('?')}` : '';

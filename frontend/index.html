@@ -10,6 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
   <link rel="stylesheet" href="assets/css/peak-pages.css">
+  <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/api-client.js" defer></script>
+  <script src="assets/js/auth-service.js" defer></script>
   <script src="assets/js/login.js" defer></script>
 </head>
 <body>
@@ -63,9 +66,10 @@
           <div class="login-options">
             <!-- Session lifetime is controlled by the server; this option does not change it. -->
             <label class="login-remember" for="login-remember">
-              <input id="login-remember" name="remember" type="checkbox" autocomplete="off">
+              <input id="login-remember" name="remember" type="checkbox" autocomplete="off" disabled aria-describedby="login-remember-note">
               <span>จดจำการเข้าสู่ระบบ</span>
             </label>
+            <span id="login-remember-note" class="login-remember-note">ยังไม่รองรับโดยนโยบาย Session ปัจจุบัน</span>
             <a class="login-forgot" href="forgot-password.html">
               ลืมรหัสผ่าน?
             </a>

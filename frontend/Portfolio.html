@@ -9,6 +9,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
   <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/api-client.js" defer></script>
+  <script src="assets/js/social-api.js" defer></script>
+  <script src="assets/js/auth-service.js" defer></script>
   <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
@@ -60,11 +63,16 @@
     <section class="portfolio-page" aria-labelledby="portfolio-title">
       <header class="portfolio-heading">
         <h1 id="portfolio-title">ศูนย์รวมพอร์ตโฟลิโอ</h1>
-        <p>แรงบันดาลใจจากพอร์ตของรุ่นพี่ แยกตามมหาวิทยาลัย</p>
+        <p>จัดการพอร์ตของคุณและสำรวจผลงานสาธารณะจากสมาชิก UniGO!</p>
       </header>
 
+      <nav class="portfolio-view-tabs" aria-label="มุมมองพอร์ต">
+        <button type="button" data-portfolio-view="mine" aria-pressed="false">พอร์ตของฉัน</button>
+        <button type="button" data-portfolio-view="public" aria-pressed="true">สำรวจพอร์ตสาธารณะ</button>
+      </nav>
+
       <section class="portfolio-panel portfolio-popular" aria-labelledby="popular-title">
-        <div class="portfolio-section-heading"><h2 id="popular-title">มหาวิทยาลัยยอดนิยม</h2><span>อันดับตามจำนวนพอร์ตที่แชร์</span></div>
+        <div class="portfolio-section-heading"><h2 id="popular-title">มหาวิทยาลัยยอดนิยม</h2><span>ยังไม่มีข้อมูลจัดอันดับจาก API</span></div>
         <div id="popular-universities" class="popular-layout" aria-live="polite"></div>
       </section>
 
@@ -91,6 +99,7 @@
         <nav id="portfolio-pagination" class="portfolio-pagination" aria-label="หน้ารายการพอร์ต" hidden></nav>
         <p id="portfolio-empty" class="portfolio-empty" hidden>ยังไม่มีพอร์ตที่ตรงกับตัวกรอง ลองเลือกตัวกรองอื่นหรือแชร์พอร์ตแรกของคุณ</p>
         <p id="portfolio-load-error" class="portfolio-error" role="alert" hidden>โหลดพอร์ตไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองอีกครั้ง</p>
+        <button id="portfolio-load-more" class="portfolio-load-more" type="button" hidden>โหลดพอร์ตเพิ่มเติม</button>
       </section>
     </section>
   </main>
@@ -105,32 +114,34 @@
       </header>
       <form id="portfolio-form" novalidate>
         <div class="portfolio-form-content">
-          <label class="portfolio-field" for="portfolio-caption"><span>แคปชัน <small>(ไม่บังคับ)</small></span><textarea id="portfolio-caption" maxlength="500" placeholder="เล่าเกี่ยวกับพอร์ตหรือประสบการณ์ของคุณ..."></textarea></label>
+          <label class="portfolio-field" for="portfolio-caption"><span>ชื่อพอร์ต</span><input id="portfolio-caption" maxlength="150" required placeholder="เช่น Portfolio ของฉัน"></label>
+          <label class="portfolio-field" for="portfolio-summary"><span>รายละเอียด <small>(ไม่บังคับ)</small></span><textarea id="portfolio-summary" maxlength="3000" placeholder="เล่าเกี่ยวกับผลงานหรือประสบการณ์ของคุณ..."></textarea></label>
+          <label class="portfolio-field" for="portfolio-visibility"><span>การมองเห็น</span><select id="portfolio-visibility"><option value="private">ส่วนตัว</option><option value="public">สาธารณะ</option></select></label>
 
           <fieldset class="portfolio-fieldset">
             <legend>อัปโหลดพอร์ตโฟลิโอ</legend>
-            <p class="portfolio-help">เพิ่มรูปหน้าปกและผลงานของคุณ</p>
+            <p class="portfolio-help">อัปโหลดรูปผลงานเป็นรายการพอร์ต รูปแรกจะแสดงเป็นหน้าปก</p>
             <div class="portfolio-upload-grid">
               <div class="portfolio-upload-column">
-                <label class="portfolio-dropzone portfolio-cover-drop" for="portfolio-cover-input">
-                  <span class="upload-symbol" aria-hidden="true">↑</span><strong>เลือกรูปเพื่ออัปโหลดหน้าปก</strong><span>หรือลากไฟล์มาวางที่นี่</span>
-                </label>
-                <input id="portfolio-cover-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
-                <div id="portfolio-cover-preview" class="portfolio-preview-list" aria-live="polite"></div>
+                <div class="portfolio-cover-unavailable" aria-disabled="true">
+                  <strong>อัปโหลดหน้าปกแยกไม่ได้</strong>
+                  <span>API ยังไม่มีช่องหน้าปกเฉพาะ ระบบจะใช้รูปผลงานรายการแรกแทน</span>
+                </div>
               </div>
               <div class="portfolio-upload-column">
                 <label id="portfolio-images-dropzone" class="portfolio-dropzone" for="portfolio-images-input" tabindex="0">
-                  <span class="upload-symbol" aria-hidden="true">↑</span><strong>เลือกไฟล์เพื่ออัปโหลดพอร์ตโฟลิโอ</strong><span>หรือลากไฟล์มาวางที่นี่</span>
+                  <span class="upload-symbol" aria-hidden="true">↑</span><strong>เลือกภาพผลงาน</strong><span>หรือลากไฟล์มาวางที่นี่</span>
                 </label>
                 <input id="portfolio-images-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-                <p class="portfolio-help">JPEG, PNG หรือ WebP · ไม่เกิน 12 รูป รูปละ 8 MB และทั้งหมดไม่เกิน 50 MB · เรียงตามลำดับที่เลือก</p>
+                <p class="portfolio-help">JPEG, PNG หรือ WebP · ไม่เกิน 12 รูป รูปละ 5 MB · ปรับลำดับได้ก่อนบันทึก</p>
                 <div id="portfolio-images-preview" class="portfolio-preview-list" aria-live="polite"></div>
               </div>
             </div>
           </fieldset>
 
-          <fieldset class="portfolio-fieldset portfolio-category-fieldset">
+          <fieldset class="portfolio-fieldset portfolio-category-fieldset" disabled>
             <legend>หมวดหมู่พอร์ตโฟลิโอ</legend>
+            <p class="portfolio-help">API ปัจจุบันยังไม่รองรับการบันทึกมหาวิทยาลัยและคณะ จึงปิดตัวเลือกนี้ไว้</p>
             <div class="portfolio-category-grid">
               <div class="portfolio-field">
                 <span id="portfolio-university-label">มหาวิทยาลัย</span>
@@ -149,7 +160,6 @@
                 </details>
               </div>
             </div>
-            <p class="portfolio-help">เลือกหมวดหมู่เพื่อให้ผู้ใช้ค้นหาพอร์ตของคุณได้ง่ายขึ้น</p>
           </fieldset>
           <p id="portfolio-form-status" class="portfolio-form-status" role="alert" hidden></p>
         </div>
@@ -166,12 +176,13 @@
         <p id="portfolio-viewer-caption" class="portfolio-viewer-caption" hidden></p>
         <div class="portfolio-viewer-heading"><h2 id="portfolio-viewer-title">รายละเอียดพอร์ต</h2><p id="portfolio-viewer-category"></p></div>
         <div class="post-actions portfolio-social-actions">
-          <button id="portfolio-like" type="button" aria-label="ถูกใจพอร์ต" aria-pressed="false"><img src="assets/icons/heart.svg" alt=""><span>0</span></button>
-          <button id="portfolio-comment" type="button" aria-label="เขียนความคิดเห็น"><img src="assets/icons/comment.svg" alt=""><span>0</span></button>
+          <button id="portfolio-like" type="button" aria-label="ถูกใจพอร์ต — API ยังไม่รองรับ" disabled><img src="assets/icons/heart.svg" alt=""><span>—</span></button>
+          <button id="portfolio-comment" type="button" aria-label="แสดงความคิดเห็น — API ยังไม่รองรับ" disabled><img src="assets/icons/comment.svg" alt=""><span>—</span></button>
           <button id="portfolio-share" type="button" aria-label="แชร์พอร์ต"><img src="assets/icons/share.svg" alt=""><span>0</span></button>
         </div>
         <div id="portfolio-comment-list" class="comments"></div>
-        <form id="portfolio-comment-form" class="comment-form"><input aria-label="ความคิดเห็นพอร์ต" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form>
+        <p>ถูกใจและความคิดเห็นพอร์ตยังไม่มี API รองรับ</p>
+        <form id="portfolio-comment-form" class="comment-form" hidden><input aria-label="ความคิดเห็นพอร์ต" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form>
         <p id="portfolio-social-status" class="portfolio-social-status" role="status"></p>
       </div>
       <div id="portfolio-viewer-images" class="portfolio-viewer-images"></div>

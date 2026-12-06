@@ -11,12 +11,15 @@
     <link rel="stylesheet" href="assets/css/global.css" />
   <link rel="stylesheet" href="assets/css/peak-pages.css">
     <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/api-client.js" defer></script>
+  <script src="assets/js/auth-service.js" defer></script>
+  <script src="assets/js/auth-guard.js" defer></script>
   <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
     <script src="assets/js/onboarding.js" defer></script>
   </head>
-  <body class="onboarding-page">
+  <body class="onboarding-page" data-auth-required="account">
     <main class="onboarding-shell">
       <a class="onboarding-brand" href="index.html" aria-label="UniGO กลับหน้าเข้าสู่ระบบ">UNIGo!</a>
 
@@ -38,6 +41,13 @@
               </div>
             </fieldset>
 
+            <div class="onboarding-field onboarding-field-full onboarding-age-field">
+              <label for="onboarding-age">อายุ</label>
+              <input id="onboarding-age" type="number" min="13" max="120" step="1" inputmode="numeric" required aria-describedby="onboarding-age-error" />
+              <span class="onboarding-error" id="onboarding-age-error" hidden></span>
+            </div>
+            <p class="onboarding-api-note" id="onboarding-load-status" role="status" aria-live="polite"></p>
+
             <div class="onboarding-role-fields" id="student-fields">
               <div class="onboarding-field-grid">
                 <div class="onboarding-field">
@@ -51,6 +61,7 @@
                     <option value="อื่น ๆ">อื่น ๆ</option>
                   </select>
                   <span class="onboarding-error" id="student-level-error" hidden></span>
+                  <small class="onboarding-hint">ระดับชั้นที่บันทึกได้คือช่อง “ระดับชั้น”; ระดับกลุ่มนี้ยังไม่มีช่องแยกใน API</small>
                 </div>
                 <div class="onboarding-field" id="student-grade-select-wrap">
                   <label for="student-grade">ระดับชั้น</label>
@@ -61,13 +72,13 @@
                 </div>
                 <div class="onboarding-field" id="student-grade-other-wrap" hidden>
                   <label for="student-grade-other">ระดับชั้น</label>
-                  <input id="student-grade-other" type="text" placeholder="กรอกระดับชั้น" autocomplete="off" aria-describedby="student-grade-other-error" />
+                  <input id="student-grade-other" type="text" maxlength="30" placeholder="กรอกระดับชั้น" autocomplete="off" aria-describedby="student-grade-other-error" />
                   <span class="onboarding-error" id="student-grade-other-error" hidden></span>
                 </div>
               </div>
               <div class="onboarding-field onboarding-field-full">
                 <label for="student-school">โรงเรียนหรือสถานศึกษา</label>
-                <input id="student-school" type="text" required placeholder="กรอกชื่อโรงเรียนหรือสถานศึกษา" autocomplete="organization" aria-describedby="student-school-error" />
+                <input id="student-school" type="text" maxlength="200" required placeholder="กรอกชื่อโรงเรียนหรือสถานศึกษา" autocomplete="organization" aria-describedby="student-school-error" />
                 <span class="onboarding-error" id="student-school-error" hidden></span>
               </div>
             </div>
@@ -85,16 +96,17 @@
                     <option value="อื่น ๆ">อื่น ๆ</option>
                   </select>
                   <span class="onboarding-error" id="university-level-error" hidden></span>
+                  <small class="onboarding-hint">ประเภทวุฒิยังไม่มีช่องแยกใน API</small>
                 </div>
                 <div class="onboarding-field">
                   <label for="university-year">ระดับชั้นหรือชั้นปี</label>
-                  <input id="university-year" type="text" required placeholder="เช่น ปี 1 หรือ ปี 5" autocomplete="off" aria-describedby="university-year-error" />
+                  <input id="university-year" type="number" min="1" max="10" step="1" inputmode="numeric" required placeholder="1–10" autocomplete="off" aria-describedby="university-year-error" />
                   <span class="onboarding-error" id="university-year-error" hidden></span>
                 </div>
               </div>
               <div class="onboarding-field onboarding-field-full">
                 <label for="university-school">โรงเรียนหรือสถานศึกษา</label>
-                <input id="university-school" type="text" required placeholder="กรอกชื่อโรงเรียนหรือสถานศึกษา" autocomplete="organization" aria-describedby="university-school-error" />
+                <input id="university-school" type="text" maxlength="200" required placeholder="กรอกชื่อมหาวิทยาลัยหรือสถานศึกษา" autocomplete="organization" aria-describedby="university-school-error" />
                 <span class="onboarding-error" id="university-school-error" hidden></span>
               </div>
             </div>
@@ -115,6 +127,7 @@
                     <option value="ปริญญาเอก">ปริญญาเอก</option>
                     <option value="อื่น ๆ">อื่น ๆ</option>
                   </select>
+                  <small class="onboarding-hint">ระดับการศึกษาสูงสุดยังไม่มีช่องบันทึกใน API</small>
                 </div>
                 <div class="onboarding-field">
                   <label for="general-status">สถานะปัจจุบัน</label>
@@ -130,7 +143,7 @@
               </div>
               <div class="onboarding-field onboarding-field-full">
                 <label for="general-school">สถานศึกษาล่าสุด</label>
-                <input id="general-school" type="text" placeholder="กรอกสถานศึกษาล่าสุด (ถ้ามี)" autocomplete="organization" />
+                <input id="general-school" type="text" maxlength="200" placeholder="กรอกสถานศึกษาล่าสุด (ถ้ามี)" autocomplete="organization" />
               </div>
             </div>
 
@@ -171,7 +184,8 @@
             </div>
 
             <fieldset class="onboarding-interest-group" aria-describedby="interests-error">
-              <legend>ความสนใจ <span class="onboarding-required-note">เลือกอย่างน้อย 1 รายการ</span></legend>
+              <legend>ความสนใจ <span class="onboarding-optional">(ไม่บังคับ)</span></legend>
+              <p class="onboarding-api-note">การเลือกความสนใจยังไม่รองรับการบันทึกในระบบ</p>
               <div class="onboarding-interest-options">
                 <label class="onboarding-interest-option"><input type="checkbox" name="interest" value="เตรียมสอบ" /><span>เตรียมสอบ</span></label>
                 <label class="onboarding-interest-option"><input type="checkbox" name="interest" value="พอร์ตโฟลิโอ" /><span>พอร์ตโฟลิโอ</span></label>

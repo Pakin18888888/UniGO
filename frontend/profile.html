@@ -9,6 +9,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/global.css">
   <script src="assets/js/profile-store.js" defer></script>
+  <script src="assets/js/api-client.js" defer></script>
+  <script src="assets/js/social-api.js" defer></script>
+  <script src="assets/js/auth-service.js" defer></script>
+  <script src="assets/js/auth-guard.js" defer></script>
   <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
@@ -42,7 +46,7 @@
   <script src="assets/js/community-discovery.js" defer></script>
   <script src="assets/js/community-recommendations.js" defer></script>
 </head>
-<body class="profile-body">
+<body class="profile-body" data-auth-required="profile">
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
     <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
@@ -73,13 +77,17 @@
         <div class="profile-card-content">
           <div class="profile-heading-row">
             <span class="profile-avatar" id="profile-avatar" data-profile-avatar aria-hidden="false" role="img" aria-label="รูปโปรไฟล์"></span>
-            <button class="profile-edit-button" id="open-edit-profile" type="button">แก้ไขโปรไฟล์</button>
+            <div class="profile-actions">
+              <button class="profile-edit-button" id="open-edit-profile" type="button">แก้ไขโปรไฟล์</button>
+              <button class="profile-edit-button" id="profile-follow-button" type="button" hidden>ติดตาม</button>
+            </div>
           </div>
           <h1 class="profile-name-line"><span id="profile-display-name">ผู้ใช้ UniGO</span><span class="profile-role-separator" aria-hidden="true">-</span><span class="profile-role" id="profile-role"></span></h1>
           <p class="profile-username" id="profile-username"></p>
           <p class="profile-bio" id="profile-bio"></p>
           <p class="profile-education" id="profile-education" hidden></p>
-          <p class="profile-connections" id="profile-connections"><span><strong id="profile-following">0</strong> กำลังติดตาม</span><span><strong id="profile-followers">0</strong> ผู้ติดตาม</span></p>
+          <p class="profile-connections" id="profile-connections"><span><button class="profile-connection-count" id="profile-following" type="button" data-follow-list="following" aria-controls="profile-follow-list" aria-expanded="false">0</button> กำลังติดตาม</span><span><button class="profile-connection-count" id="profile-followers" type="button" data-follow-list="followers" aria-controls="profile-follow-list" aria-expanded="false">0</button> ผู้ติดตาม</span></p>
+          <section id="profile-follow-list" class="profile-follow-list" aria-live="polite" aria-busy="false" hidden></section>
         </div>
         <div class="profile-tabs" role="tablist" aria-label="เนื้อหาโปรไฟล์">
           <button class="profile-tab is-active" id="profile-tab-posts" type="button" role="tab" aria-selected="true" aria-controls="profile-panel-posts" tabindex="0" data-profile-tab="posts">โพสต์</button>
@@ -91,6 +99,7 @@
           <section class="profile-panel" id="profile-panel-posts" role="tabpanel" aria-labelledby="profile-tab-posts" tabindex="0">
             <div class="profile-post-list" id="profile-post-list"></div>
             <p class="profile-empty" id="profile-posts-empty" hidden>ยังไม่มีโพสต์ของคุณ</p>
+            <button class="primary-button" id="profile-posts-more" type="button" hidden>โหลดโพสต์เพิ่มเติม</button>
           </section>
           <section class="profile-panel" id="profile-panel-portfolios" role="tabpanel" aria-labelledby="profile-tab-portfolios" tabindex="0" hidden>
             <div class="profile-portfolio-grid" id="profile-portfolio-list"></div>
@@ -104,6 +113,7 @@
         </div>
       </article>
       <section class="profile-panel saved-panel card" id="profile-panel-saved" role="tabpanel" aria-labelledby="profile-tab-saved" tabindex="0" hidden>
+        <p class="saved-device-note">รายการที่บันทึกเก็บไว้เฉพาะอุปกรณ์นี้ และไม่ซิงค์ข้ามเครื่อง</p>
         <div class="saved-filters" role="group" aria-label="กรองรายการที่บันทึก">
           <button class="saved-filter is-active" type="button" aria-pressed="true" data-saved-filter="all">ทั้งหมด</button>
           <button class="saved-filter" type="button" aria-pressed="false" data-saved-filter="post">โพสต์</button>
@@ -119,9 +129,9 @@
     </section>
 
     <aside class="discover" aria-label="สำรวจชุมชน">
-      <section class="card panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list"></div><p id="tags-empty" class="panel-subtitle">ยังไม่มีหัวข้อจากโพสต์</p></section>
-      <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p class="panel-subtitle">อันดับตามจำนวนพอร์ตที่แชร์</p><ol id="social-university-list" class="university-list"></ol><p id="universities-empty" class="panel-subtitle">ยังไม่มีพอร์ตที่แชร์</p></section>
-      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">สมาชิกที่คุณอาจสนใจ</p><div id="social-recommended-users"></div></section>
+      <section class="card panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list"></div><p id="tags-empty" class="panel-subtitle">ยังไม่มี API สำหรับหัวข้อยอดนิยม</p></section>
+      <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p class="panel-subtitle">ยังไม่มี API สำหรับจัดอันดับ</p><ol id="social-university-list" class="university-list"></ol><p id="universities-empty" class="panel-subtitle">ยังไม่มี API สำหรับจัดอันดับมหาวิทยาลัยตามพอร์ต</p></section>
+      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">ยังไม่มี API สำหรับแนะนำสมาชิก</p><div id="social-recommended-users"></div></section>
     </aside>
   </main>
   <section class="profile-not-found" id="profile-not-found" aria-labelledby="profile-not-found-title" hidden>
@@ -150,17 +160,17 @@
             </div>
             <div class="edit-image-option">
               <h4 id="edit-cover-label">รูปปก</h4>
-              <input id="edit-cover-file" type="file" accept="image/jpeg,image/png,image/webp" aria-labelledby="edit-cover-label" hidden>
-              <div class="edit-image-actions"><button class="settings-cancel-button" id="choose-cover" type="button">เปลี่ยนรูปปก</button><button class="edit-image-remove" id="remove-cover" type="button">ลบรูปปก</button></div>
+              <input id="edit-cover-file" type="file" accept="image/jpeg,image/png,image/webp" aria-labelledby="edit-cover-label" hidden disabled>
+              <div class="edit-image-actions"><button class="settings-cancel-button" id="choose-cover" type="button" disabled>เปลี่ยนรูปปก</button><button class="edit-image-remove" id="remove-cover" type="button" disabled>ลบรูปปก</button></div>
             </div>
           </div>
-          <p class="edit-image-help">รองรับ JPEG, PNG และ WebP ขนาดไม่เกิน 5 MB ต่อรูป</p>
+          <p class="edit-image-help">รูปโปรไฟล์รองรับ JPEG, PNG และ WebP ไม่เกิน 5 MB · รูปปกยังไม่มี API บันทึก</p>
         </section>
         <section class="edit-profile-info" aria-labelledby="edit-info-title">
           <h3 id="edit-info-title">ข้อมูลส่วนตัว</h3>
           <div class="settings-field">
             <label for="edit-profile-nickname">ชื่อที่แสดง <span class="edit-label-note">(ชื่อเล่น)</span></label>
-            <input id="edit-profile-nickname" type="text" autocomplete="nickname" placeholder="ชื่อที่คุณต้องการให้คนอื่นเห็น" required aria-describedby="edit-profile-nickname-error">
+            <input id="edit-profile-nickname" type="text" maxlength="100" autocomplete="nickname" placeholder="ชื่อที่คุณต้องการให้คนอื่นเห็น" required aria-describedby="edit-profile-nickname-error">
             <span class="settings-error" id="edit-profile-nickname-error" hidden></span>
           </div>
           <div class="settings-field">
@@ -168,6 +178,27 @@
             <textarea id="edit-profile-bio" rows="3" maxlength="200" placeholder="เล่าเกี่ยวกับตัวคุณสั้น ๆ" aria-describedby="edit-profile-bio-count edit-profile-bio-error"></textarea>
             <div class="edit-bio-meta"><span class="settings-error" id="edit-profile-bio-error" hidden></span><span id="edit-profile-bio-count" aria-live="polite">0/200</span></div>
           </div>
+        </section>
+        <section class="edit-profile-info" aria-labelledby="edit-education-title">
+          <h3 id="edit-education-title">ข้อมูลการศึกษา</h3>
+          <p class="settings-panel-intro">ประเภทการศึกษาไม่เปลี่ยนสิทธิ์หรือบทบาทของบัญชี</p>
+          <div class="settings-field">
+            <label for="edit-profile-age">อายุ</label>
+            <input id="edit-profile-age" type="number" min="13" max="120" step="1" inputmode="numeric" required>
+          </div>
+          <div id="edit-school-education" hidden>
+            <div class="settings-field"><label for="edit-school-name">โรงเรียนหรือสถานศึกษา</label><input id="edit-school-name" type="text" maxlength="200" required></div>
+            <div class="settings-field"><label for="edit-grade-level">ระดับชั้น</label><input id="edit-grade-level" type="text" maxlength="30" required></div>
+          </div>
+          <div id="edit-university-education" hidden>
+            <div class="settings-field"><label for="edit-university-name">มหาวิทยาลัยหรือสถานศึกษา</label><input id="edit-university-name" type="text" maxlength="200" required></div>
+            <div class="settings-field"><label for="edit-university-year">ชั้นปี (1–10)</label><input id="edit-university-year" type="number" min="1" max="10" step="1" required></div>
+          </div>
+          <div id="edit-general-education" hidden>
+            <div class="settings-field"><label for="edit-general-school">สถานศึกษาล่าสุด (ไม่บังคับ)</label><input id="edit-general-school" type="text" maxlength="200"></div>
+            <div class="settings-field"><label for="edit-general-status">สถานะปัจจุบัน</label><input id="edit-general-status" type="text" maxlength="100"></div>
+          </div>
+          <p class="settings-error" id="edit-education-error" role="alert" hidden></p>
         </section>
         <p class="edit-profile-status" id="edit-profile-status" role="alert" aria-live="polite"></p>
       </div>
@@ -193,14 +224,14 @@
       <form class="settings-form" id="settings-form" novalidate>
         <div class="settings-panels">
           <section class="settings-panel" id="settings-panel-account" role="tabpanel" aria-labelledby="settings-account-heading" data-settings-panel="account">
-            <h3 id="settings-account-heading">ข้อมูลบัญชี</h3><p class="settings-panel-intro">ชื่อผู้ใช้และอีเมลสำหรับบัญชีเดโมนี้</p>
-            <div class="settings-field"><label for="settings-username">ชื่อผู้ใช้</label><input id="settings-username" type="text" autocomplete="username" required aria-describedby="settings-username-help settings-username-error"><span class="settings-help" id="settings-username-help">สามารถเปลี่ยนชื่อผู้ใช้ได้ 3 ครั้งต่อเดือน · เหลือ <strong id="settings-username-remaining">3</strong> ครั้งในเดือนนี้</span><span class="settings-error" id="settings-username-error" hidden></span></div>
-            <div class="settings-field"><label for="settings-email">อีเมล</label><input id="settings-email" type="email" autocomplete="email" required aria-describedby="settings-email-help settings-email-verification-state settings-email-error"><span class="settings-help" id="settings-email-help">หากเปลี่ยนอีเมล ต้องยืนยันในสถานะจำลองก่อนบันทึก</span><p class="settings-email-verification" id="settings-email-verification-state"></p><button class="settings-verify-email" id="verify-new-email" type="button" hidden>จำลองการยืนยันอีเมล</button><p class="settings-email-status" id="settings-email-status" role="status" aria-live="polite"></p><span class="settings-error" id="settings-email-error" hidden></span></div>
+            <h3 id="settings-account-heading">ข้อมูลบัญชี</h3><p class="settings-panel-intro">ข้อมูลจากบัญชีจริง · การเปลี่ยน Username และ Email ยังไม่มี API รองรับ</p>
+            <div class="settings-field"><label for="settings-username">ชื่อผู้ใช้</label><input id="settings-username" type="text" autocomplete="username" readonly aria-describedby="settings-username-help settings-username-error"><span class="settings-help" id="settings-username-help">ชื่อผู้ใช้แสดงจากข้อมูลบัญชีจริง</span><span class="settings-error" id="settings-username-error" hidden></span></div>
+            <div class="settings-field"><label for="settings-email">อีเมล</label><input id="settings-email" type="email" autocomplete="email" readonly aria-describedby="settings-email-help settings-email-verification-state settings-email-error"><span class="settings-help" id="settings-email-help">การแก้ไขและยืนยันอีเมลยังไม่รองรับ</span><p class="settings-email-verification" id="settings-email-verification-state"></p><button class="settings-verify-email" id="verify-new-email" type="button" hidden disabled>ยืนยันอีเมล</button><p class="settings-email-status" id="settings-email-status" role="status" aria-live="polite"></p><span class="settings-error" id="settings-email-error" hidden></span></div>
           </section>
 
           <section class="settings-panel" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-security-heading" data-settings-panel="security" hidden>
             <h3 id="settings-security-heading">ความปลอดภัย</h3><p class="settings-panel-intro">เปลี่ยนรหัสผ่านสำหรับบัญชีของคุณ</p>
-            <fieldset class="settings-password-group"><legend>เปลี่ยนรหัสผ่าน</legend><p class="settings-help">การเปลี่ยนรหัสผ่านในหน้านี้เป็นเพียงสถานะจำลอง ไม่ได้ตรวจรหัสผ่านหรือเปลี่ยนข้อมูลบัญชีจริง</p>
+            <fieldset class="settings-password-group" disabled><legend>เปลี่ยนรหัสผ่าน</legend><p class="settings-help">เปลี่ยนรหัสผ่านจาก Settings ยังไม่มี API รองรับ; ใช้ Forgot Password หากต้องตั้งรหัสใหม่</p>
               <div class="settings-field"><label for="settings-current-password">รหัสผ่านปัจจุบัน</label><div class="settings-password-input"><input id="settings-current-password" type="password" autocomplete="current-password" aria-describedby="settings-current-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-current-password" aria-controls="settings-current-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-current-password-error" hidden></span></div>
               <div class="settings-field"><label for="settings-new-password">รหัสผ่านใหม่</label><div class="settings-password-input"><input id="settings-new-password" type="password" autocomplete="new-password" aria-describedby="settings-new-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-new-password" aria-controls="settings-new-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-new-password-error" hidden></span></div>
               <div class="settings-field"><label for="settings-confirm-password">ยืนยันรหัสผ่านใหม่</label><div class="settings-password-input"><input id="settings-confirm-password" type="password" autocomplete="new-password" aria-describedby="settings-confirm-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-confirm-password" aria-controls="settings-confirm-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-confirm-password-error" hidden></span></div>
@@ -208,33 +239,33 @@
           </section>
 
           <section class="settings-panel" id="settings-panel-privacy" role="tabpanel" aria-labelledby="settings-privacy-heading" data-settings-panel="privacy" hidden>
-            <h3 id="settings-privacy-heading">ความเป็นส่วนตัว</h3><p class="settings-panel-intro">เลือกข้อมูลที่ต้องการแสดงบนโปรไฟล์</p>
-            <label class="settings-toggle-row" for="settings-show-connections"><input id="settings-show-connections" type="checkbox"><span>แสดงรายชื่อผู้ติดตามและกำลังติดตาม</span></label>
-            <p class="settings-contact-status" id="settings-contact-status">ยังไม่มีข้อมูลช่องทางติดต่อให้แสดง</p>
+            <h3 id="settings-privacy-heading">ความเป็นส่วนตัว</h3><p class="settings-panel-intro">การตั้งค่าความเป็นส่วนตัวยังไม่มี API บันทึก</p>
+            <label class="settings-toggle-row" for="settings-show-connections"><input id="settings-show-connections" type="checkbox" disabled><span>แสดงรายชื่อผู้ติดตามและกำลังติดตาม</span></label>
+            <p class="settings-contact-status" id="settings-contact-status">ยังไม่มี API สำหรับตั้งค่าการแสดงข้อมูลช่องทางติดต่อ</p>
           </section>
 
           <section class="settings-panel" id="settings-panel-manage" role="tabpanel" aria-labelledby="settings-manage-heading" data-settings-panel="manage" hidden>
-            <h3 id="settings-manage-heading">จัดการบัญชี</h3><p class="settings-panel-intro">จัดการคำขอลบบัญชีของคุณ</p>
+            <h3 id="settings-manage-heading">จัดการบัญชี</h3><p class="settings-panel-intro">การขอลบบัญชียังไม่รองรับ</p>
             <p class="settings-deletion-status" id="settings-deletion-status" role="status"></p>
             <section class="account-actions-section" aria-labelledby="account-actions-title">
-              <h4 id="account-actions-title">ขอลบบัญชี</h4><p>คำขอจะจำลองการลบบัญชีเมื่อครบ 30 วัน และไม่มีการลบบัญชีจริง</p>
-              <div class="account-actions-buttons"><button class="account-delete-button" id="open-delete-dialog" type="button">ขอลบบัญชี</button></div>
+              <h4 id="account-actions-title">ขอลบบัญชี</h4><p>ฟังก์ชันนี้ยังไม่มี Backend API</p>
+              <div class="account-actions-buttons"><button class="account-delete-button" id="open-delete-dialog" type="button" disabled>ยังไม่รองรับ</button></div>
             </section>
           </section>
         </div>
         <p class="settings-form-status" id="settings-form-status" role="alert" aria-live="assertive"></p>
-        <footer class="settings-footer"><button class="settings-save-button" type="submit">บันทึกการเปลี่ยนแปลง</button><button class="settings-cancel-button" id="cancel-settings" type="button">ยกเลิก</button></footer>
+        <footer class="settings-footer"><button class="settings-save-button" type="submit" disabled>บันทึกการเปลี่ยนแปลง</button><button class="settings-cancel-button" id="cancel-settings" type="button">ยกเลิก</button></footer>
       </form>
     </div>
   </dialog>
 
   <dialog class="account-dialog" id="logout-dialog" aria-modal="true" aria-labelledby="logout-title" aria-describedby="logout-description">
-    <h2 id="logout-title">ต้องการออกจากระบบหรือไม่?</h2><p id="logout-description">การออกจากระบบนี้เป็นการจำลองฝั่ง Frontend ไม่มีการเพิกถอน session บนเซิร์ฟเวอร์</p><p class="account-draft-note" id="logout-draft-note" hidden>มีข้อมูลร่างที่ยังไม่บันทึก ข้อมูลร่างเหล่านั้นจะไม่ถูกบันทึก</p>
+    <h2 id="logout-title">ต้องการออกจากระบบหรือไม่?</h2><p id="logout-description">ระบบจะยกเลิก session บนเซิร์ฟเวอร์หลังยืนยันการออกจากระบบ</p><p class="account-draft-note" id="logout-draft-note" hidden>มีข้อมูลร่างที่ยังไม่บันทึก ข้อมูลร่างเหล่านั้นจะไม่ถูกบันทึก</p>
     <div class="account-dialog-actions"><button class="settings-cancel-button" id="cancel-logout" type="button">ยกเลิก</button><button class="account-logout-button" id="confirm-logout" type="button">ออกจากระบบ</button></div>
   </dialog>
 
   <dialog class="account-dialog account-delete-dialog" id="delete-dialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">
-    <h2 id="delete-title">ขอลบบัญชี</h2><p id="delete-description">คำขอนี้จะกำหนดวันลบบัญชีจำลองหลังจาก 30 วัน และไม่มีการลบบัญชีจริงในงาน Frontend นี้</p>
+    <h2 id="delete-title">ขอลบบัญชี</h2><p id="delete-description">การขอลบบัญชียังไม่มี Backend API รองรับ</p>
     <form id="delete-account-form" novalidate>
       <fieldset class="account-reason-group" aria-describedby="delete-reasons-error"><legend>เหตุผลที่ขอลบบัญชี (เลือกได้หลายข้อ)</legend>
         <label><input type="checkbox" name="delete-reason" value="ไม่ได้ใช้งานแล้ว"> ไม่ได้ใช้งานแล้ว</label>
@@ -262,12 +293,13 @@
         <p id="portfolio-viewer-caption" class="portfolio-viewer-caption" hidden></p>
         <div class="portfolio-viewer-heading"><h2 id="portfolio-viewer-title">รายละเอียดพอร์ต</h2><p id="portfolio-viewer-category"></p></div>
         <div class="post-actions portfolio-social-actions">
-          <button id="portfolio-like" type="button" aria-label="ถูกใจพอร์ต" aria-pressed="false"><img src="assets/icons/heart.svg" alt=""><span>0</span></button>
-          <button id="portfolio-comment" type="button" aria-label="เขียนความคิดเห็น"><img src="assets/icons/comment.svg" alt=""><span>0</span></button>
+          <button id="portfolio-like" type="button" aria-label="ถูกใจพอร์ต — API ยังไม่รองรับ" disabled><img src="assets/icons/heart.svg" alt=""><span>—</span></button>
+          <button id="portfolio-comment" type="button" aria-label="แสดงความคิดเห็น — API ยังไม่รองรับ" disabled><img src="assets/icons/comment.svg" alt=""><span>—</span></button>
           <button id="portfolio-share" type="button" aria-label="แชร์พอร์ต"><img src="assets/icons/share.svg" alt=""><span>0</span></button>
         </div>
         <div id="portfolio-comment-list" class="comments"></div>
-        <form id="portfolio-comment-form" class="comment-form"><input aria-label="ความคิดเห็นพอร์ต" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form>
+        <p>ถูกใจและความคิดเห็นพอร์ตยังไม่มี API รองรับ</p>
+        <form id="portfolio-comment-form" class="comment-form" hidden><input aria-label="ความคิดเห็นพอร์ต" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form>
         <p id="portfolio-social-status" class="portfolio-social-status" role="status"></p>
       </div>
       <div id="portfolio-viewer-images" class="portfolio-viewer-images"></div>
@@ -296,7 +328,7 @@
   <dialog id="profile-post-editor" class="edit-profile-dialog" aria-labelledby="profile-post-editor-title">
     <form id="profile-post-edit-form">
       <header class="edit-profile-header"><h2 id="profile-post-editor-title">แก้ไขโพสต์</h2><button class="settings-close" id="close-profile-post-editor" type="button" aria-label="ปิด">×</button></header>
-      <div class="edit-profile-content"><label for="profile-post-edit-text">ข้อความโพสต์</label><textarea id="profile-post-edit-text" rows="5"></textarea><p id="profile-post-edit-error" role="alert" hidden></p></div>
+      <div class="edit-profile-content profile-post-edit-content"><label for="profile-post-edit-text">ข้อความโพสต์</label><textarea id="profile-post-edit-text" rows="5"></textarea><p id="profile-post-edit-error" role="alert" hidden></p></div>
       <footer class="edit-profile-footer"><button class="primary-button" type="submit">บันทึกการแก้ไข</button></footer>
     </form>
   </dialog>

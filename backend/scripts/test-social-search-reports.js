@@ -7,15 +7,8 @@ const mysql = require('mysql2/promise');
 const express = require('express');
 const session = require('express-session');
 
-const DB_NAME = 'unigo_mariadb_test';
-const DB_USER = 'unigo_media_test';
-const password = process.env.UNIGO_TEST_DB_PASSWORD;
-if (!password) throw new Error('Test database password is required.');
-
-const pool = mysql.createPool({
-    host: '127.0.0.1', port: 3306, user: DB_USER, password,
-    database: DB_NAME, connectionLimit: 8, charset: 'utf8mb4'
-});
+const { DB_NAME, DB_USER, connectionOptions } = require('./test-db-config');
+const pool = mysql.createPool({ ...connectionOptions, connectionLimit: 8 });
 
 const databasePath = require.resolve('../src/config/database');
 require.cache[databasePath] = {
@@ -558,7 +551,7 @@ async function setup() {
         'SELECT DATABASE() AS db, CURRENT_USER() AS account'
     );
     assert.equal(identity[0].db, DB_NAME, 'Refusing to run outside the test database.');
-    assert.equal(identity[0].account, `${DB_USER}@127.0.0.1`);
+    assert.equal(identity[0].account, `${DB_USER}@${connectionOptions.host}`);
 
     users.actorA = await addUser('reporter_a');
     users.actorB = await addUser('reporter_b');

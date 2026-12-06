@@ -8,15 +8,13 @@ const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const TEST_DB = 'unigo_mariadb_test';
-const TEST_USER = 'unigo_media_test';
+const { DB_NAME: TEST_DB, DB_USER: TEST_USER, connectionOptions } = require('./test-db-config');
 const ERROR_MARKER = 'UNIGO_TEST_FORCED_FAILURE';
 
 async function main() {
-    const password = process.env.UNIGO_TEST_DB_PASSWORD;
     const imagePath = process.env.UNIGO_TEST_IMAGE;
 
-    if (!password || !imagePath) {
+    if (!imagePath) {
         throw new Error('Missing test configuration.');
     }
 
@@ -25,21 +23,14 @@ async function main() {
         mimetype: 'image/png'
     };
 
-    const pool = mysql.createPool({
-        host: '127.0.0.1',
-        port: 3306,
-        user: TEST_USER,
-        password,
-        database: TEST_DB,
-        connectionLimit: 2,
-        charset: 'utf8mb4'
-    });
+    const pool = mysql.createPool({ ...connectionOptions, connectionLimit: 2 });
 
     let tempRoot;
     let userId;
     let fixtureId;
     let failure = null;
-    let completed = false;
+    let databaseVerified = false;
+    let primaryError = null;
 
     const testName =
         'rollback_' + randomUUID().replace(/-/g, '').slice(0, 12);
@@ -55,9 +46,10 @@ async function main() {
 
         assert.equal(
             dbRows[0].account,
-            `${TEST_USER}@127.0.0.1`
+            `${TEST_USER}@${connectionOptions.host}`
         );
 
+        databaseVerified = true;
         console.log('Test database verified:', TEST_DB);
 
         // Create isolated source and storage directories.
@@ -358,46 +350,90 @@ async function main() {
 
         console.log('PASS: Database connection remains usable');
 
-        // Remove only the fixtures created by this test.
-        await pool.execute(
-            'DELETE FROM post_media WHERE post_id = ?',
-            [fixtureId]
-        );
-
-        await pool.execute(
-            'DELETE FROM posts WHERE id = ? AND user_id = ?',
-            [fixtureId, userId]
-        );
-
-        await pool.execute(
-            'DELETE FROM profiles WHERE user_id = ?',
-            [userId]
-        );
-
-        await pool.execute(
-            'DELETE FROM users WHERE id = ?',
-            [userId]
-        );
-
-        completed = true;
-
-        console.log('PASS: Test fixtures cleaned');
-        console.log('');
-        console.log('ALL POST ROLLBACK TESTS PASSED');
-
+    } catch (error) {
+        primaryError = error;
+        throw error;
     } finally {
-        await pool.end();
+        let cleanupError = null;
+        try {
+            if (databaseVerified) {
+                if (!userId) {
+                    const [ownedUsers] = await pool.execute(
+                        `SELECT CAST(id AS CHAR) AS id
+                         FROM users
+                         WHERE username = ? AND email = ?`,
+                        [testName, `${testName}@example.invalid`]
+                    );
+                    userId = ownedUsers[0]?.id;
+                }
 
-        if (completed && tempRoot) {
-            fs.rmSync(tempRoot, {
-                recursive: true,
-                force: true
-            });
+                if (userId) {
+                    const [ownedPosts] = await pool.execute(
+                        'SELECT CAST(id AS CHAR) AS id FROM posts WHERE user_id = ?',
+                        [userId]
+                    );
+                    const postIds = ownedPosts.map(row => row.id);
 
-        } else if (tempRoot) {
-            console.error('Test evidence retained:', tempRoot);
+                    if (postIds.length) {
+                        const marks = postIds.map(() => '?').join(', ');
+                        for (const table of ['comments', 'post_likes', 'post_media', 'post_hashtags']) {
+                            await pool.execute(
+                                `DELETE FROM ${table} WHERE post_id IN (${marks})`,
+                                postIds
+                            );
+                        }
+                        await pool.execute(
+                            `DELETE FROM posts WHERE user_id = ? AND id IN (${marks})`,
+                            [userId, ...postIds]
+                        );
+                    }
+
+                    await pool.execute(
+                        `DELETE FROM hashtags
+                         WHERE name = ?
+                           AND NOT EXISTS (
+                               SELECT 1 FROM post_hashtags WHERE hashtag_id = hashtags.id
+                           )`,
+                        [testName]
+                    );
+                    await pool.execute('DELETE FROM profiles WHERE user_id = ?', [userId]);
+                    await pool.execute(
+                        'DELETE FROM users WHERE id = ? AND username = ? AND email = ?',
+                        [userId, testName, `${testName}@example.invalid`]
+                    );
+                }
+            }
+        } catch (error) {
+            cleanupError = error;
+            console.error('Fixture cleanup failed:', error.message);
+        }
+
+        try {
+            await pool.end();
+        } catch (error) {
+            cleanupError = cleanupError || error;
+            console.error('Database pool shutdown failed:', error.message);
+        }
+
+        if (tempRoot) {
+            try {
+                fs.rmSync(tempRoot, { recursive: true, force: true });
+            } catch (error) {
+                cleanupError = cleanupError || error;
+                console.error('Temporary test directory cleanup failed:', error.message);
+            }
+        }
+
+        if (!cleanupError && databaseVerified) {
+            console.log('PASS: Test fixtures cleaned');
+        }
+        if (cleanupError && !primaryError) {
+            throw cleanupError;
         }
     }
+
+    console.log('');
+    console.log('ALL POST ROLLBACK TESTS PASSED');
 }
 
 main().catch(error => {

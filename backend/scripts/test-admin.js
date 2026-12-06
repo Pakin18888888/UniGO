@@ -1,6 +1,6 @@
 'use strict';
 
-// Targeted Admin API integration suite. Writes only uniquely identified fixtures in unigo_mariadb_test.
+// Targeted Admin API integration suite. Writes only uniquely identified test fixtures.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const mysql = require('mysql2/promise');
@@ -8,9 +8,8 @@ const express = require('express');
 const session = require('express-session');
 const http = require('node:http');
 
-const password = process.env.UNIGO_TEST_DB_PASSWORD;
-if (!password) throw new Error('Test database password is required; run test-admin.ps1.');
-const pool = mysql.createPool({ host: '127.0.0.1', port: 3306, user: 'unigo_media_test', password, database: 'unigo_mariadb_test', connectionLimit: 8, charset: 'utf8mb4', supportBigNumbers: true, bigNumberStrings: true });
+const { DB_NAME, DB_USER, connectionOptions } = require('./test-db-config');
+const pool = mysql.createPool({ ...connectionOptions, connectionLimit: 8 });
 const databasePath = require.resolve('../src/config/database');
 require.cache[databasePath] = { id: databasePath, filename: databasePath, loaded: true, exports: { pool } };
 
@@ -132,8 +131,8 @@ async function cleanupFixtures() {
 
 async function setup() {
     const [identity] = await pool.query('SELECT DATABASE() AS dbName, CURRENT_USER() AS dbUser');
-    assert.equal(identity[0]?.dbName, 'unigo_mariadb_test', 'Refusing to create fixtures outside the test database.');
-    assert.match(identity[0]?.dbUser || '', /^unigo_media_test@/i, 'Refusing to run with an unexpected database account.');
+    assert.equal(identity[0]?.dbName, DB_NAME, 'Refusing to create fixtures outside the test database.');
+    assert.match(identity[0]?.dbUser || '', new RegExp(`^${DB_USER}@`, 'i'), 'Refusing to run with an unexpected database account.');
     users.admin = await addUser('admin', 'admin');
     users.normal = await addUser('normal');
     users.target = await addUser('target');

@@ -5,10 +5,14 @@ const path = require('node:path');
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
 
-// โหลด Environment ของ Backend โดยเฉพาะ
-dotenv.config({
-  path: path.resolve(__dirname, '../../.env.app')
-});
+const isolatedTestMode = process.env.UNIGO_ISOLATED_TEST === '1';
+
+// In isolated test mode, never load .env.app; the runner must provide all values.
+if (!isolatedTestMode) {
+  dotenv.config({
+    path: path.resolve(__dirname, '../../.env.app')
+  });
+}
 
 const required = [
   'APP_DB_HOST',
@@ -25,7 +29,11 @@ for (const key of required) {
 }
 
 // ป้องกันไม่ให้ Backend ใช้บัญชี Migration หรือ root
-if (
+if (isolatedTestMode) {
+  if (process.env.APP_DB_NAME !== 'unigo_integration_test') {
+    throw new Error('Isolated test mode only permits unigo_integration_test.');
+  }
+} else if (
   process.env.APP_DB_USER !== 'unigo_app' ||
   process.env.APP_DB_NAME !== 'unigo_db'
 ) {

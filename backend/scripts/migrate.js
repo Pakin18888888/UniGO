@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const os = require('node:os');
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
 
@@ -13,20 +14,54 @@ dotenv.config({
 });
 
 const DB_DIALECT = process.env.DB_DIALECT || 'mysql';
+const DB_NAME = process.env.DB_NAME;
+const DB_TARGET = process.env.DB_MIGRATION_TARGET;
 
-const MIGRATION_DIR = path.resolve(
-    __dirname,
-    DB_DIALECT === 'mariadb'
-        ? '../../database/migrations-mariadb'
-        : '../../database/migrations'
-);
+function resolveMigrationDirectory() {
+    const requestedDirectory = process.env.DB_MIGRATION_DIRECTORY;
+
+    if (!requestedDirectory) {
+        return path.resolve(
+            __dirname,
+            DB_DIALECT === 'mariadb'
+                ? '../../database/migrations-mariadb'
+                : '../../database/migrations'
+        );
+    }
+
+    // A custom directory is available only to the isolated upgrade test.
+    // Normal db:migrate behavior continues to use the checked-in directory.
+    if (
+        process.env.UNIGO_MIGRATION_TEST_MODE !== 'upgrade' ||
+        process.env.NODE_ENV !== 'test' ||
+        DB_DIALECT !== 'mariadb' ||
+        DB_NAME !== 'unigo_upgrade_test' ||
+        DB_TARGET !== DB_NAME
+    ) {
+        throw new Error('Custom migration directories are restricted to the isolated upgrade test.');
+    }
+
+    const resolvedDirectory = fs.realpathSync(path.resolve(requestedDirectory));
+    const tempDirectory = fs.realpathSync(os.tmpdir());
+    const relativeDirectory = path.relative(tempDirectory, resolvedDirectory);
+
+    if (
+        !relativeDirectory ||
+        relativeDirectory === '..' ||
+        relativeDirectory.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relativeDirectory)
+    ) {
+        throw new Error('Upgrade-test migrations must be inside a dedicated temporary directory.');
+    }
+
+    return resolvedDirectory;
+}
+
+const MIGRATION_DIR = resolveMigrationDirectory();
 
 const DB_COLLATION = DB_DIALECT === 'mariadb'
     ? 'utf8mb4_unicode_ci'
     : 'utf8mb4_0900_ai_ci';
-
-const DB_NAME = process.env.DB_NAME;
-const DB_TARGET = process.env.DB_MIGRATION_TARGET;
 
 const INITIAL_TABLES = [
     'users',

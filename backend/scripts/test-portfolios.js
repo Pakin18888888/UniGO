@@ -11,17 +11,14 @@ const express = require('express');
 const session = require('express-session');
 const sharp = require('sharp');
 
-const DB_NAME = 'unigo_mariadb_test';
-const DB_USER = 'unigo_media_test';
-const password = process.env.UNIGO_TEST_DB_PASSWORD;
-if (!password) throw new Error('Test database password is required.');
+const { DB_NAME, DB_USER, connectionOptions } = require('./test-db-config');
 
 const fixture = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 const testStorageDir = path.join(os.tmpdir(), `unigo-portfolio-${fixture}`);
 process.env.NODE_ENV = 'test';
 process.env.UNIGO_PORTFOLIO_TEST_DIR = testStorageDir;
 
-const pool = mysql.createPool({ host: '127.0.0.1', port: 3306, user: DB_USER, password, database: DB_NAME, connectionLimit: 8, charset: 'utf8mb4' });
+const pool = mysql.createPool({ ...connectionOptions, connectionLimit: 8 });
 const databasePath = require.resolve('../src/config/database');
 require.cache[databasePath] = { id: databasePath, filename: databasePath, loaded: true, exports: { pool } };
 
@@ -396,7 +393,7 @@ test('Database consistency and cleanup cover only fixtures from this run', async
 async function setup() {
     const [identity] = await pool.query('SELECT DATABASE() AS db, CURRENT_USER() AS account');
     assert.equal(identity[0].db, DB_NAME, 'Refusing to run outside the test database.');
-    assert.equal(identity[0].account, `${DB_USER}@127.0.0.1`);
+    assert.equal(identity[0].account, `${DB_USER}@${connectionOptions.host}`);
     users.owner = await addUser('owner');
     users.other = await addUser('other');
     users.inactive = await addUser('inactive', 0);

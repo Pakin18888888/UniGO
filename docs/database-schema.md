@@ -1,9 +1,19 @@
 
 # UniGO! Database Design
 
+## Integrated Schema Status
+
+The current integrated schema is defined by migrations `001`–`024` in the MySQL and MariaDB migration directories. The MariaDB source is compatible with MariaDB 10.11.16.
+
+- 24 application tables plus `schema_migrations` = 25 tables total.
+- 24 application primary keys plus the migration tracker primary key = 25 primary keys.
+- 27 foreign-key constraints, 9 unique constraints/indexes, and 30 ordinary secondary index declarations (39 secondary indexes total when unique indexes are included).
+- Kin owns migrations `001`–`015`; University Explorer, Exam Library, and Chat use additive migrations `016`–`024`.
+- The previous design notes below include planning-era status text; the checked-in migrations are authoritative for the integrated schema.
+
 ## Database
 - Name: unigo_db
-- Engine: MySQL
+- Engine: MariaDB 10.11.16 (MySQL migration source is also maintained)
 - Character Set: utf8mb4
 - Storage Engine: InnoDB
 
@@ -43,15 +53,15 @@
 ### Admin
 - admin_audit_logs
 
-## Ball's Tables
-- University tables (to be confirmed)
-- Exam tables (to be confirmed)
-- Chat tables (to be confirmed)
+## University, Exam, and Chat Tables
+- University Explorer: `universities`, `faculties`, `programs`, `admission_details`
+- Exam Library: `exam_categories`, `exams`
+- Chat: `chat_rooms`, `chat_participants`, `chat_messages`
 
-## Important Decisions
-- Separate education type from system role.
-- Define the users.id data type before other modules.
-- Define foreign keys before writing migrations.
+## Integrated Decisions
+- Education type remains separate from system role.
+- All modules reuse Kin's `users.id` (`BIGINT UNSIGNED`).
+- Ball tables are additive; no duplicate `users` or `profiles` tables are created.
 - Never expose password hashes through APIs.
 - Protect private profile information.
 

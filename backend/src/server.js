@@ -2,7 +2,10 @@
 'use strict';
 
 const http = require('node:http');
+const { Server: SocketServer } = require('socket.io');
 const app = require('./app');
+const { sessionMiddleware } = require('./config/session');
+const registerChatSocket = require('./sockets/chat.socket');
 if (typeof app !== 'function') {
     throw new Error(
         'Express app is missing. Check src/app.js'
@@ -37,6 +40,25 @@ async function startServer() {
 
         await sessionStore.onReady();
         console.log('Session Store: READY');
+
+        const allowedOrigins = new Set(
+            (process.env.POST_ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean)
+        );
+        if (process.env.NODE_ENV === 'development') {
+            allowedOrigins.add(`http://127.0.0.1:${PORT}`);
+            allowedOrigins.add(`http://localhost:${PORT}`);
+        }
+        const io = new SocketServer(server, {
+            cors: {
+                credentials: true,
+                origin(origin, callback) {
+                    callback(origin && !allowedOrigins.has(origin) ? new Error('Socket origin is not allowed.') : null,
+                        !origin || allowedOrigins.has(origin));
+                }
+            }
+        });
+        io.engine.use(sessionMiddleware);
+        registerChatSocket(io);
 
         server.listen(PORT, HOST, () => {
             console.log('UniGO! Backend is running');

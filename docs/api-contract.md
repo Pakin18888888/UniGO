@@ -166,7 +166,7 @@ Login credential failures must use a generic message.
 
 ```json
 {
-  "login": "student@example.com",
+  "identifier": "student@example.com",
   "password": "ExamplePassword123!",
   "rememberMe": false
 }
@@ -174,9 +174,9 @@ Login credential failures must use a generic message.
 
 #### Validation
 
-- login is required.
+- identifier is required.
 - password is required.
-- login accepts username or email.
+- identifier accepts username or email.
 - rememberMe is an optional boolean.
 - Reject incorrect credentials.
 - Reject inactive accounts.
@@ -272,23 +272,17 @@ Login credential failures must use a generic message.
 ```json
 {
   "success": true,
-  "message": "Authenticated user retrieved successfully.",
   "data": {
     "user": {
       "id": "1",
       "username": "student01",
       "email": "student@example.com",
       "role": "user",
-      "isActive": true
-    },
-    "profile": {
-      "userId": "1",
-      "firstName": "Example",
-      "lastName": "Student",
-      "displayName": null,
-      "avatarUrl": null,
-      "educationType": null,
-      "onboardingCompletedAt": null
+      "profile": {
+        "firstName": "Example",
+        "lastName": "Student",
+        "displayName": null
+      }
     }
   }
 }
@@ -430,31 +424,28 @@ Login credential failures must use a generic message.
 
 ### 5.1 Documented API Coverage
 
-- Authentication: 6 endpoints - Draft Complete
-- Profile and Onboarding: 6 endpoints - Draft Complete
-- Social Feed: 22 endpoints - Draft Complete
-- Portfolio: 15 endpoints - Draft Complete
-- Admin: 14 endpoints - Draft Complete
+- Authentication: 6 endpoints - Implemented
+- Profile and Onboarding: 6 endpoints - Implemented
+- Social Feed: 22 endpoints - Implemented
+- User Search: 1 endpoint - Implemented
+- Portfolio: 15 endpoints - Implemented
+- Admin: 14 endpoints - Implemented
 
-Total Kin-owned documented endpoints: 63
+Total Kin-owned documented endpoints: 64
 
-These endpoints are documented but not yet implemented.
+The 64 Kin-owned `/api/v1` endpoints above are implemented. Endpoint-specific requirements and response formats remain defined in their sections below.
 
-### 5.2 Pending Integration
+### 5.2 Integration Status
 
-- Final API and database compatibility review
-- Final authentication and security decisions
-- MySQL schema implementation
-- Backend API implementation
-- Frontend integration
-- API and security testing
-- Deployment verification
+- The 64 Kin-owned endpoints are implemented in the current backend source.
+- University Explorer (3), Exam Library (2), and Chat REST (3) add 8 documented endpoints.
+- Frontend integration and deployment verification are tracked separately from this API contract.
 
 ### 5.3 Scope Notes
 
-- The 63 endpoints belong to Kin's documented scope.
-- University-related APIs owned by Ball are not
-  included in this count.
+- The 64 endpoints belong to Kin's documented scope.
+- University, Exam, and Chat REST endpoints are documented
+  in their integrated sections below and are counted separately.
 - Final API approval is pending.
 
 ## 6. Team Integration
@@ -6051,7 +6042,7 @@ Admin Audit Logs - Section 23:
 - 2 endpoints
 
 Total Admin Endpoints: 14
-Total Kin-owned Documented Endpoints: 63
+Total Kin-owned Documented Endpoints: 64
 
 ### 24.2 Authentication Review
 
@@ -6633,3 +6624,38 @@ Test execution status: NOT STARTED
 This review documents cross-system security
 requirements but does not certify that the
 application has been implemented or tested.
+
+## University Explorer API (integrated from Ball commit `ca8bde9`)
+
+All endpoints are public read-only endpoints. Responses use `{ success: true, data }`; validation/not-found errors use `{ success: false, error: { code, message } }`.
+
+- `GET /api/v1/universities?q=&type=&province=&page=1&limit=10` — optional text filters, `type` in `public|autonomous|private|rajabhat|rajamangala`, page >= 1, limit 1–50. Returns `data.items` and `data.pagination` (`page`, `limit`, `total`, `totalPages`).
+- `GET /api/v1/universities/:id` — positive unsigned INT ID; returns university details and faculty/program counts. Invalid ID: 400; absent record: 404.
+- `GET /api/v1/universities/:id/programs?faculty_id=&q=` — optional positive faculty ID and text query; returns university summary and grouped faculties/programs/admissions. Faculty must belong to selected university. Invalid ID/query: 400; missing university: 404.
+
+## Exam Library API (integrated from Ball commit `ca8bde9`)
+
+Public read-only endpoints; IDs are unsigned INT and remain within JavaScript safe integer range.
+
+- `GET /api/v1/exams?category=&q=&page=1&limit=10` — category accepts slug or positive category ID; optional title/subject/summary search; page >= 1, limit 1–50. Returns `data.categories`, `data.items`, and `data.pagination`.
+- `GET /api/v1/exams/:id` — returns `data` exam details; invalid ID: 400; absent record: 404.
+
+Errors use the standard `{ success: false, error: { code, message } }` shape. These endpoints expose only public catalog fields and do not require session authentication.
+
+## Live Chat REST and Socket.IO (integrated from Ball commit `ca8bde9`)
+
+REST endpoints require a valid Kin server-side session. The session's `userId` is resolved and revalidated against active account/session version by Kin middleware; client user IDs are never authoritative. Mutating REST requests also require `X-UniGO-CSRF: 1` and an allowed Origin.
+
+- `GET /api/v1/chat/rooms` returns `{ success: true, data: { rooms } }` for the authenticated user.
+- `POST /api/v1/chat/rooms` accepts either `{ roomType: "direct", targetUserId: "<BIGINT string>" }` or `{ roomType: "group", name, participantIds: ["<BIGINT string>"] }`. Returns `201` for newly created rooms or `200` for an existing direct room; invalid input is `400`, missing users `404`.
+- `GET /api/v1/chat/rooms/:id/messages?page=1&limit=30` requires room membership; returns `data.roomId`, `messages`, and pagination. Invalid room ID is `400`, missing room `404`, non-member `403`.
+
+Socket.IO authenticates through the same HttpOnly session cookie/store. Client events: `chat:join` (`{ roomId }`) and `chat:send` (`{ roomId, content }`, max 2000 chars). Server events: `chat:message` (`id`, `room_id`, `sender_id`, `sender_name`, `content`, `created_at`) and `chat:error` (`code`, `message`). The server derives sender identity from the session, checks active status/session version and room membership for each protected event, stores messages before broadcast, and disconnects invalid sessions. Allowed browser origins use `POST_ALLOWED_ORIGINS`; development additionally permits localhost/127.0.0.1 on `APP_PORT`.
+
+When the client supplies an acknowledgement callback, `chat:join` returns `{ success: true, data: { roomId, channel } }` after joining. `chat:send` returns `{ success: true, data: message }` after persistence and before recipient broadcast; success confirms persistence, while recipients receive the existing `chat:message` event. Validation, membership, and persistence failures before success return `{ success: false, error: { code, message } }` and emit the existing `chat:error` event. A broadcast failure after the success acknowledgement can emit `chat:error`; the message remains persisted and can be retrieved from REST history. Stale or revoked sessions are disconnected.
+
+Jan Live Chat should connect with same-origin credentials, join a room with `chat:join`, send via `chat:send`, and listen for `chat:message`/`chat:error`. No demo login or client-supplied sender ID is supported.
+
+## Integrated REST Endpoint Inventory
+
+The mounted source contains 72 unique REST method/path endpoints under `/api/v1`: 64 Kin-owned endpoints, 3 University endpoints, 2 Exam endpoints, and 3 Chat endpoints. `/api/health` is an additional health route; the legacy `/api/auth` mount aliases the six versioned authentication routes and is not counted as additional unique endpoints. Socket.IO uses four event names (`chat:join`, `chat:send`, `chat:message`, `chat:error`), counted separately from REST APIs.

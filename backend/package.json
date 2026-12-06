@@ -20,11 +20,15 @@
     "multer": "^2.5.0",
     "mysql2": "^3.24.6",
     "nodemailer": "^10.6.3",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "socket.io": "^4.8.4"
   },
   "overrides": {
     "express-mysql-session": {
       "mysql2": "$mysql2"
     }
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }

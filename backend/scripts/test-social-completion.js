@@ -7,12 +7,8 @@ const mysql = require('mysql2/promise');
 const express = require('express');
 const session = require('express-session');
 
-const password = process.env.UNIGO_TEST_DB_PASSWORD;
-if (!password) throw new Error('Test database password is required.');
-const pool = mysql.createPool({
-    host: '127.0.0.1', port: 3306, user: 'unigo_media_test', password,
-    database: 'unigo_mariadb_test', connectionLimit: 8, charset: 'utf8mb4'
-});
+const { DB_NAME, DB_USER, connectionOptions } = require('./test-db-config');
+const pool = mysql.createPool({ ...connectionOptions, connectionLimit: 8 });
 const databasePath = require.resolve('../src/config/database');
 require.cache[databasePath] = { id: databasePath, filename: databasePath, loaded: true, exports: { pool } };
 
@@ -285,6 +281,12 @@ test('Fixture database consistency and cleanup are scoped to created rows', asyn
 });
 
 async function setup() {
+    const [identity] = await pool.query(
+        'SELECT DATABASE() AS db, CURRENT_USER() AS account'
+    );
+    assert.equal(identity[0].db, DB_NAME, 'Refusing to run outside the test database.');
+    assert.equal(identity[0].account, `${DB_USER}@${connectionOptions.host}`);
+
     users.searchEn = await addUser('search-en', { displayName: `English ${fixture}` });
     users.searchThai = await addUser('search-th', { displayName: `ทดสอบ${fixture}` });
     users.wild = await addUser('wild', { username: `wild_${fixture}`, displayName: 'Wildcard literal' });

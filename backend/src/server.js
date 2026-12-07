@@ -2,6 +2,7 @@
 'use strict';
 
 const http = require('node:http');
+const { execFile } = require('node:child_process');
 const { Server: SocketServer } = require('socket.io');
 const app = require('./app');
 const { sessionMiddleware } = require('./config/session');
@@ -20,6 +21,37 @@ const { sessionStore } = require('./config/session');
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.APP_PORT || 3000);
+let browserLaunchAttempted = false;
+
+function openDevelopmentBrowser() {
+    if (process.env.NODE_ENV !== 'development' || browserLaunchAttempted) return;
+
+    browserLaunchAttempted = true;
+    const url = `http://${HOST}:${PORT}`;
+    let executable;
+    let args;
+
+    if (process.platform === 'win32') {
+        executable = 'rundll32.exe';
+        args = ['url.dll,FileProtocolHandler', url];
+    } else if (process.platform === 'darwin') {
+        executable = 'open';
+        args = [url];
+    } else {
+        executable = 'xdg-open';
+        args = [url];
+    }
+
+    try {
+        execFile(executable, args, { windowsHide: true }, error => {
+            if (error) {
+                console.warn('Could not open the development browser; open the URL manually.');
+            }
+        });
+    } catch (_) {
+        console.warn('Could not open the development browser; open the URL manually.');
+    }
+}
 
 async function startServer() {
     try {
@@ -66,6 +98,7 @@ async function startServer() {
             console.log(
                 `Health: http://${HOST}:${PORT}/api/health`
             );
+            openDevelopmentBrowser();
         });
 
     } catch (error) {

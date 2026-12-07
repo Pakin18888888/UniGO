@@ -14,6 +14,8 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   const groupFields = document.querySelector('#chat-group-create-fields');
   const groupName = document.querySelector('#chat-group-name-input');
   const groupSelectionStatus = document.querySelector('#chat-group-selection-status');
+  const selectedList = document.querySelector('#chat-group-selected-users');
+  const groupFooter = document.querySelector('#chat-group-create-footer');
   const groupCreateButton = document.querySelector('#chat-group-create-button');
   let returnFocus = null;
   let searchRequestId = 0;
@@ -58,6 +60,20 @@ var uiText = window.UniGoPreferences?.t || (text => text);
 
   function updateGroupSelectionStatus() {
     groupSelectionStatus.textContent = selectedUsers.size ? uiFormat`เลือกสมาชิกแล้ว ${selectedUsers.size} คน` : uiText('เลือกสมาชิกอย่างน้อยหนึ่งคน');
+    selectedList.replaceChildren();
+    selectedUsers.forEach(friend => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chat-selected-chip';
+      const name = friend.displayName || friend.name || friend.username || '';
+      chip.setAttribute('aria-label', 'นำ ' + name + ' ออกจากสมาชิกที่เลือก');
+      const label = document.createElement('span'); label.textContent = name;
+      const remove = document.createElement('span'); remove.textContent = '×'; remove.setAttribute('aria-hidden', 'true');
+      chip.append(label, remove);
+      chip.addEventListener('click', () => { if (!openingFriend) toggleGroupMember(friend); });
+      selectedList.append(chip);
+    });
+    selectedList.hidden = mode !== 'group' || !selectedUsers.size;
     groupCreateButton.disabled = openingFriend || selectedUsers.size === 0 || !groupName.value.trim();
   }
 
@@ -69,7 +85,10 @@ var uiText = window.UniGoPreferences?.t || (text => text);
       button.setAttribute('aria-pressed', String(active));
     });
     groupFields.hidden = mode !== 'group';
-    search.placeholder = mode === 'group' ? uiText('ค้นหาผู้ใช้เพื่อเพิ่มเข้ากลุ่ม') : uiText('ค้นหาผู้ใช้');
+    search.placeholder = uiText('พิมพ์ชื่อเล่นหรือชื่อผู้ใช้เพื่อค้นหา');
+    groupSelectionStatus.hidden = mode !== 'group';
+    groupFooter.hidden = mode !== 'group';
+    selectedList.hidden = mode !== 'group' || !selectedUsers.size;
     if (mode === 'group') updateGroupSelectionStatus();
     renderFriends(lastUsers);
   }
@@ -226,18 +245,20 @@ var uiText = window.UniGoPreferences?.t || (text => text);
       return;
     }
     search.disabled = false;
-    if (!query) {
-      setStatus(uiText('พิมพ์ชื่อหรือ username เพื่อค้นหาผู้ใช้'), false);
-      return;
-    }
     setStatus(uiText('กำลังค้นหาผู้ใช้…'), false);
     try {
-      const friends = await namespace.service.searchCurrentUserFriends(null, query);
+      let friends;
+      if (query) friends = await namespace.service.searchCurrentUserFriends(null, query);
+      else {
+        const payload = await window.UniGoApi.request('/api/v1/users/recommendations?limit=5');
+        if (payload?.success !== true || !Array.isArray(payload.data?.users)) throw new Error('Invalid recommendations response');
+        friends = payload.data.users;
+      }
       if (requestId !== searchRequestId || overlay.hidden) return;
       const items = Array.isArray(friends) ? friends.filter((person) => person && String(person.id) !== String(namespace.list.getCurrentUser()?.id || '')) : [];
       lastUsers = items;
       renderFriends(items);
-      if (!items.length) setStatus(query ? uiText('ไม่พบผู้ใช้ที่ตรงกับคำค้น') : uiText('พิมพ์ชื่อหรือ username เพื่อค้นหาผู้ใช้'), false);
+      if (!items.length) setStatus(query ? uiText('ไม่พบผู้ใช้ที่ตรงกับคำค้น') : uiText('ยังไม่มีสมาชิกแนะนำในขณะนี้'), false);
       else setStatus('', false);
     } catch (error) {
       if (requestId !== searchRequestId) return;

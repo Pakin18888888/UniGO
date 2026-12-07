@@ -80,7 +80,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 48px 0 23px;
+  padding: 0 23px;
   position: sticky;
   top: 0;
   z-index: 5
@@ -1125,7 +1125,7 @@ html.post-composer-open body {
 }
 
 .exam-panel {
-  min-height: 460px;
+  min-height: 0;
   padding: 24px 30px;
   border-radius: 14px;
   background: #fff;
@@ -1321,7 +1321,7 @@ html.post-composer-open body {
   }
 
   .exam-panel {
-    min-height: 340px;
+    min-height: 0;
     padding: 17px 14px;
   }
 
@@ -2072,6 +2072,11 @@ textarea:focus-visible {
   line-height: 1.35;
 }
 
+.portfolio-card-api .portfolio-card-author { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
+.portfolio-card-api .portfolio-author-role { display: inline; font-size: 14px; white-space: nowrap; }
+.portfolio-card-api .portfolio-card-username { display: block; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.portfolio-card-api .portfolio-card-academic { display: block; }
+
 .portfolio-open-cover,
 .portfolio-open-details {
   display: block;
@@ -2251,6 +2256,33 @@ textarea:focus-visible {
 
 .portfolio-form-content {
   padding: 17px 24px 19px;
+  display: grid;
+  gap: 20px;
+}
+
+.portfolio-form-content > .portfolio-fieldset { margin-top: 0; }
+.portfolio-form-content .portfolio-field > span,
+.portfolio-form-content legend { font-size: 14px; line-height: 1.5; }
+.portfolio-form-content input,
+.portfolio-form-content textarea { font-size: 14px; line-height: 1.5; }
+.portfolio-form-content .portfolio-help,
+.portfolio-form-content .portfolio-cover-format { font-size: 12px; line-height: 1.5; }
+.portfolio-form-content .portfolio-dropzone { box-sizing: border-box; height: 104px; }
+.portfolio-form-content .portfolio-cover-upload { display: block; }
+.portfolio-form-content .portfolio-preview-item { width: 72px; height: 72px; }
+#portfolio-cover-preview[hidden] { display: none; }
+
+#portfolio-form .portfolio-field-error {
+  margin: 6px 0 0;
+  color: #b3261e;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+#portfolio-form .is-invalid,
+#portfolio-form .is-invalid:focus {
+  border: 1px solid #dc7772;
+  background: #fff8f7;
 }
 
 .portfolio-field,
@@ -2413,18 +2445,14 @@ textarea:focus-visible {
 #portfolio-cover-preview img {
   display: block;
   width: 100%;
-  max-height: 180px;
-  border-radius: 9px;
+  height: 100%;
+  border-radius: 7px;
   object-fit: cover;
 }
 
 #portfolio-cover-remove {
-  margin-top: 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 10px;
-  background: #fff;
-  color: var(--danger, #b42318);
+  margin: 0;
+  padding: 0;
   cursor: pointer;
 }
 
@@ -5431,3 +5459,265 @@ body.session-check-pending {
   padding: 2rem;
   text-align: center;
 }
+
+/* หน้าต่างเริ่มแชทและสมาชิกที่เลือกเข้ากลุ่ม */
+.chat-add-mode { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+.chat-add-mode .chat-filter { width: 150px; max-width: 45%; border-radius: 22px; min-height: 40px; }
+#chat-group-create-fields { margin-bottom: 12px; }
+.chat-group-selection-hint { margin: 8px 0 0; color: var(--muted); font-size: var(--font-caption); font-weight: 400; }
+.chat-selected-users { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chat-selected-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 0; border-radius: 20px; background: var(--pale); color: var(--blue); font: inherit; font-size: var(--font-ui); cursor: pointer; }
+.chat-selected-chip > span:first-child { overflow-wrap: anywhere; }
+.chat-group-create-footer { display: flex; justify-content: center; padding-top: 20px; }
+#chat-group-create-button { min-width: 160px; padding: 10px 24px; border-radius: 22px; }
+.chat-friend-results { max-height: 340px; overflow-y: auto; }
+
+/* อันดับมหาวิทยาลัยใน Portfolio Hub: การ์ดใหญ่ซ้าย และสองอันดับด้านขวา */
+#popular-universities .popular-card { color: #fff; border: 0; }
+#popular-universities .popular-rank-1 { background: #0077ff; }
+#popular-universities .popular-rank-2 { background: #ffd000; }
+#popular-universities .popular-rank-3 { background: #ff9500; }
+#popular-universities .popular-card-first {
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 20px;
+  min-height: 170px;
+  padding: 14px 58px 14px 18px;
+}
+#popular-universities .popular-card-first .university-mark-large { width: 128px; height: 128px; border: 0; }
+#popular-universities .popular-card-first strong { font-size: clamp(22px, 2.4vw, 32px); }
+#popular-universities .popular-card-small { grid-template-columns: 56px minmax(0, 1fr); padding: 10px 48px 10px 20px; }
+#popular-universities .popular-card-small .university-mark-large { width: 56px; height: 56px; }
+#popular-universities .popular-card-small strong { font-size: 20px; }
+#popular-universities .popular-count { color: #fff; }
+#popular-universities .popular-card-first .popular-count { font-size: var(--font-body); font-weight: 600; }
+#popular-universities .popular-card > b {
+  position: absolute;
+  top: auto;
+  right: 14px;
+  bottom: 10px;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+}
+#popular-universities .popular-card-first > b { font-size: 36px; }
+@media (max-width: 760px) {
+  #popular-universities .popular-card-first { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; padding-right: 48px; }
+  #popular-universities .popular-card-first .university-mark-large { width: 80px; height: 80px; }
+  #popular-universities .popular-card-small { grid-template-columns: 44px minmax(0, 1fr); padding-left: 12px; gap: 10px; }
+  #popular-universities .popular-card-small .university-mark-large { width: 44px; height: 44px; }
+  #popular-universities .popular-card-small strong { font-size: var(--font-body); }
+}
+
+/* เผื่อความกว้างให้ชื่อมหาวิทยาลัยยาว โดยยังอยู่บรรทัดเดียว */
+.portfolio-filters > .filter-select:has(#portfolio-filter-university) {
+  width: 520px;
+  max-width: 100%;
+}
+.portfolio-dropdown[data-select="portfolio-filter-university"] summary > span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 760px) {
+  .portfolio-filters > .filter-select:has(#portfolio-filter-university) { width: 100%; }
+}
+
+/* รายละเอียดเจ้าของพอร์ตใช้แนวเดียวกับตัวดูรูปโพสต์ */
+.portfolio-author-identity { min-width: 0; flex: 1; }
+.portfolio-author-username, .portfolio-author-time { color: var(--muted); font-size: var(--font-caption); }
+.portfolio-author-time { display: block; flex-basis: 100%; margin-top: 8px; }
+.portfolio-viewer-author .post-header { gap: 9px; }
+.portfolio-viewer-author .post-author { color: var(--ink); overflow-wrap: anywhere; }
+.portfolio-viewer-author .avatar { width: 43px; height: 43px; flex: none; }
+.portfolio-viewer-sidebar .portfolio-social-actions { justify-content: flex-start; gap: 18px; padding: 16px 0; }
+.portfolio-social-actions .save-button { margin-left: auto; }
+#portfolio-comment-form { border-top: 1px solid #e8edf4; padding-top: 20px; }
+#portfolio-comment-form input { min-width: 0; }
+#portfolio-comment-form button { min-width: 52px; }
+#portfolio-social-status { font-size: var(--font-caption); color: var(--muted); }
+.portfolio-manage-menu button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ตัวดูพอร์ตใช้สัดส่วนและลำดับสายตาแบบตัวดูรูปโพสต์ */
+#portfolio-viewer.portfolio-viewer-modal {
+  width: min(1110px, 100%);
+  height: min(745px, 90dvh);
+  max-height: 90dvh;
+  grid-template-columns: minmax(0, 7fr) minmax(280px, 3fr);
+  grid-template-rows: minmax(0, 1fr) 34px;
+  gap: 12px 16px;
+  padding: 12px;
+  border-radius: 16px;
+}
+#portfolio-viewer .portfolio-viewer-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  padding: 14px 8px 16px 0;
+}
+#portfolio-viewer .portfolio-viewer-author {
+  position: relative;
+  padding: 0 36px 0 0;
+}
+#portfolio-viewer .portfolio-viewer-author .post-header { align-items: center; }
+#portfolio-viewer .portfolio-author-identity { line-height: 1.4; }
+#portfolio-viewer .portfolio-author-identity .post-author { font-size: var(--font-ui); font-weight: 700; }
+#portfolio-viewer .portfolio-author-username { margin-top: 2px; font-size: var(--font-caption); }
+#portfolio-viewer .portfolio-author-time { margin-top: 8px; font-weight: 400; line-height: 1.5; }
+#portfolio-viewer .portfolio-manage { top: 0; right: 0; }
+#portfolio-viewer .portfolio-more-button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  background: transparent;
+  line-height: 1;
+}
+#portfolio-viewer .portfolio-viewer-caption { margin: 14px 0 8px; font-size: var(--font-body); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+#portfolio-viewer .portfolio-viewer-heading { margin: 4px 0 8px; }
+#portfolio-viewer .portfolio-viewer-heading h2 { margin: 0; color: var(--ink); font-size: var(--font-body); font-weight: 400; line-height: 1.6; }
+#portfolio-viewer .portfolio-viewer-heading p { display: inline-block; margin: 8px 0 0; padding: 5px 12px; border-radius: 20px; background: var(--pale); color: var(--blue); font-size: var(--font-caption); }
+#portfolio-viewer .portfolio-social-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 18px;
+  margin: 0;
+  padding: 12px 0 16px;
+}
+#portfolio-viewer .portfolio-social-actions > button {
+  display: inline-flex;
+  width: auto;
+  min-width: 20px;
+  min-height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-size: var(--font-ui);
+}
+#portfolio-viewer .portfolio-social-actions img { width: 16px; height: 16px; object-fit: contain; }
+#portfolio-viewer .portfolio-social-actions .save-button { margin-left: auto; }
+#portfolio-viewer #portfolio-comment-list:empty { display: none; }
+#portfolio-viewer #portfolio-comment-form { display: flex; flex: none; align-items: center; gap: 8px; margin: 0; padding: 20px 0 0; border-top: 1px solid #e8edf4; }
+#portfolio-viewer #portfolio-comment-form input { flex: 1; width: 0; min-width: 0; height: 38px; padding: 8px 12px; border: 1px solid #dce8fa; border-radius: 22px; background: #fff; color: var(--ink); font: inherit; font-size: var(--font-ui); }
+#portfolio-viewer #portfolio-comment-form button { flex: none; min-width: 52px; height: 38px; padding: 8px 14px; border-radius: 22px; background: var(--blue); color: #fff; font-size: var(--font-ui); }
+#portfolio-viewer #portfolio-social-status { margin: 10px 0 0; font-weight: 400; line-height: 1.5; }
+#portfolio-viewer .portfolio-viewer-images {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+/* แสดงภาพครบทั้งหน้า โดยไม่ให้ขนาดต้นฉบับดันกรอบจนถูกตัด */
+#portfolio-viewer .portfolio-viewer-images img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  background: transparent;
+}
+@media (max-width: 760px) {
+  #portfolio-viewer.portfolio-viewer-modal { display: flex; height: auto; max-height: 90dvh; overflow-y: auto; }
+  #portfolio-viewer .portfolio-viewer-images { flex: none; height: 48dvh; }
+  #portfolio-viewer .portfolio-viewer-sidebar { flex: none; padding: 10px 4px; overflow: visible; }
+}
+
+#portfolio-viewer .portfolio-author-identity .post-author {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+#portfolio-viewer .portfolio-author-identity .portfolio-author-name {
+  display: inline;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#portfolio-viewer .portfolio-author-identity .post-role {
+  display: inline;
+  flex: none;
+  width: auto;
+  margin: 0;
+  white-space: nowrap;
+}
+/* หัวข้อหลักทั้งสามหน้าใช้ขนาดและระยะเดียวกับหน้าพอร์ต */
+.exam-shell > .exam-page,
+.university-shell > .university-page,
+.portfolio-shell > .portfolio-page { margin-top: 34px; }
+.exam-page > .exam-heading,
+.university-page > .university-heading,
+.portfolio-page > .portfolio-heading { margin: 0 0 22px; text-align: center; }
+.exam-page > .exam-heading h1,
+.university-page > .university-heading h1,
+.portfolio-page > .portfolio-heading h1 {
+  margin: 0;
+  color: var(--blue);
+  font-size: var(--font-page-title);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.exam-page > .exam-heading p,
+.university-page > .university-heading p,
+.portfolio-page > .portfolio-heading p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: var(--font-ui);
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .exam-shell > .exam-page,
+  .university-shell > .university-page,
+  .portfolio-shell > .portfolio-page { margin-top: 22px; }
+  .exam-page > .exam-heading,
+  .university-page > .university-heading,
+  .portfolio-page > .portfolio-heading { margin-bottom: 18px; }
+  .exam-page > .exam-heading h1,
+  .university-page > .university-heading h1,
+  .portfolio-page > .portfolio-heading h1 { font-size: var(--font-dialog-title); }
+}
+/* ล็อกพื้นหลังและคงพื้นที่โพสต์ขณะดูรูป */
+html { scrollbar-gutter: stable; }
+html.post-detail-open, html.post-detail-open body { overflow: hidden; overscroll-behavior: none; }
+.post-detail-placeholder { min-width: 0; pointer-events: none; }
+@keyframes unigo-popup-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post-detail-overlay:not([hidden]) > .post { animation: unigo-popup-enter 220ms cubic-bezier(.2,.8,.3,1.15); }
+  button, a.follow-button, .exam-record-link, .portfolio-dropdown > summary {
+    transition: scale 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+  button:active:not(:disabled), a.follow-button:active, .exam-record-link:active, .portfolio-dropdown > summary:active { scale: .96; }
+}
+/* ให้ปุ่มสร้างกลุ่มมองเห็นเสมอ และเลื่อนเฉพาะรายชื่อ */
+#chat-add-overlay .chat-add-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, 900px);
+  overflow: hidden;
+}
+#chat-add-overlay .chat-add-dialog-header { flex-shrink: 0; }
+#chat-add-overlay .chat-add-content { display: flex; flex-direction: column; min-height: 0; }
+#chat-add-overlay .chat-add-content > :not(.chat-friend-results) { flex-shrink: 0; }
+#chat-add-overlay .chat-friend-results { min-height: 0; max-height: 380px; overflow-y: auto; flex: 1 1 auto; }
+#chat-add-overlay .chat-selected-users { max-height: 76px; overflow-y: auto; }
+#chat-add-overlay .chat-group-create-footer { padding-top: 16px; }
+/* ให้ไอคอนแชทแบบรูปภาพใช้โทนน้ำเงินเดียวกับไอคอน SVG ที่เลือก */
+.nav-link.active[data-route-key="chat"] .nav-icon img { filter: hue-rotate(-4deg); }

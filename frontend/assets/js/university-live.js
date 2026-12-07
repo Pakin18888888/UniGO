@@ -39,24 +39,12 @@
   pager.append(previous, pageLabel, next);
   content.after(pager);
 
-  const filters = document.createElement('div');
-  filters.className = 'university-api-filters';
-  const type = document.createElement('select');
-  type.setAttribute('aria-label', uiText('ประเภทมหาวิทยาลัย'));
-  [['', uiText('ทุกประเภท')], ...Object.entries(labels)].forEach(([value, label]) => {
-    const option = document.createElement('option'); option.value = value; option.textContent = label; type.append(option);
-  });
-  const province = document.createElement('input');
-  province.type = 'search'; province.maxLength = 100; province.placeholder = uiText('จังหวัด'); province.setAttribute('aria-label', uiText('กรองจังหวัด'));
-  filters.append(type, province);
-  document.querySelector('.university-search-card')?.append(filters);
-
   function readRoute() {
     const url = new URL(window.location.href);
     const params = url.searchParams;
     state.query = (params.get('q') || '').trim().slice(0, 100);
-    state.type = Object.prototype.hasOwnProperty.call(labels, params.get('type')) ? params.get('type') : '';
-    state.province = (params.get('province') || '').trim().slice(0, 100);
+    state.type = '';
+    state.province = '';
     const requestedPage = Number(params.get('page') || 1);
     state.page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
     const requestedTab = params.get('view');
@@ -70,15 +58,12 @@
       state.tab = 'universities';
     }
     search.value = state.query;
-    type.value = state.type;
-    province.value = state.province;
     tabs.forEach((button) => {
       const active = button.dataset.universityTab === state.tab;
       button.classList.toggle('is-active', active); button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1;
     });
     search.placeholder = state.tab === 'universities' ? uiText('ค้นหามหาวิทยาลัย') : state.tab === 'faculties' ? uiText('ค้นหาคณะจากข้อมูลจริง') : uiText('ค้นหาสาขาจากข้อมูลจริง');
     search.setAttribute('aria-label', search.placeholder);
-    filters.hidden = state.tab !== 'universities';
     panel.setAttribute('aria-labelledby', `university-tab-${state.tab}`);
     explorer.classList.toggle('is-detail', state.invalidId || state.stack.length > 1);
   }
@@ -333,6 +318,39 @@
     }
   }
 
+  // ใช้รายละเอียดหลักสูตรชุดเดียวกันในรายการสาขาของคณะ
+  function programDetails(program) {
+    const article = el('article', 'university-program-card');
+    article.append(el('h4', 'university-result-title', program.name || program.nameEn));
+    const programFields = el('dl', 'university-detail-fields');
+    field(programFields, uiText('ชื่อภาษาอังกฤษ'), program.nameEn); field(programFields, uiText('ระดับปริญญา'), enumLabel(program.degreeLevel, degreeLabels));
+    field(programFields, uiText('รูปแบบการศึกษา'), enumLabel(program.studyType, studyLabels)); field(programFields, uiText('ค่าเล่าเรียน'), formatTuition(program.tuitionFee));
+    field(programFields, uiText('ระยะเวลา'), program.durationYears ? uiFormat`${program.durationYears} ปี` : '');
+    field(programFields, uiText('รายละเอียด'), program.description); article.append(programFields);
+    if (program.admissions.length) {
+      article.append(el('h5', 'university-section-title', uiText('ข้อมูลรับสมัคร')));
+      program.admissions.forEach((admission) => {
+        const block = el('div', 'university-admission-item');
+        const admissionFields = el('dl', 'university-detail-fields');
+        field(admissionFields, uiText('ปีการศึกษา'), admission.academicYear); field(admissionFields, uiText('รอบ TCAS'), admission.roundName || tcasRoundLabels[admission.tcasRound] || (admission.tcasRound ? uiFormat`รอบ ${admission.tcasRound}` : ''));
+        field(admissionFields, uiText('จำนวนรับ'), admission.quotaSeats); field(admissionFields, uiText('GPAX ขั้นต่ำ'), admission.minGpax);
+        field(admissionFields, uiText('วิชาที่ใช้'), admission.requiredExams); field(admissionFields, uiText('เกณฑ์'), admission.criteriaSummary);
+        block.append(admissionFields); addExternalLink(block, admission.applicationUrl, uiText('เปิดข้อมูลรับสมัคร ↗')); article.append(block);
+      });
+    }
+
+    return article;
+  }
+
+  function facultyRow(faculty) {
+    const button = el('button', 'university-faculty-row');
+    button.type = 'button';
+    button.dataset.action = 'faculty';
+    button.dataset.id = String(faculty.id);
+    button.append(el('span', '', faculty.name || faculty.nameEn), el('span', 'university-detail-arrow', '→'));
+    return button;
+  }
+
   async function renderUniversityDetail(id) {
     const requestId = ++state.request;
     content.replaceChildren(empty(uiText('กำลังโหลดรายละเอียดจากระบบ…'))); pager.hidden = true; setStatus(uiText('กำลังโหลดรายละเอียดมหาวิทยาลัย…'));
@@ -340,7 +358,10 @@
       const [university, result] = await Promise.all([api.get(id), api.programs(id)]);
       if (requestId !== state.request) return;
       content.replaceChildren(detailHeader(university.name || university.nameEn));
-      const summary = el('section', 'university-detail-summary');
+      const summary = el('section', 'university-detail-summary university-overview-card');
+      const links = el('div', 'university-overview-links');
+      addExternalLink(links, university.websiteUrl, uiText('เว็บไซต์มหาวิทยาลัย ↗'));
+      if (links.childElementCount) summary.append(links);
       const logoUrl = logoForUniversity(university);
       if (logoUrl) {
         const logo = document.createElement('img'); logo.className = 'university-detail-logo';
@@ -352,38 +373,13 @@
       field(fields, uiText('ประเภท'), labels[university.type] || university.type); field(fields, uiText('จังหวัด'), university.province);
       field(fields, uiText('รายละเอียด'), university.description); field(fields, uiText('จำนวนคณะ'), university.facultyCount);
       field(fields, uiText('จำนวนหลักสูตร'), university.programCount);
-      summary.append(fields); addExternalLink(summary, university.websiteUrl, uiText('เว็บไซต์มหาวิทยาลัย ↗'));
+      summary.append(fields);
       content.append(summary);
       content.append(el('h3', 'university-section-title', uiText('คณะและหลักสูตร')));
       if (!result.faculties.length) content.append(empty(uiText('ยังไม่มีข้อมูลคณะและหลักสูตรจากระบบ')));
-      result.faculties.forEach((faculty) => {
-        const section = document.createElement('details'); section.className = 'university-faculty-accordion';
-        const heading = el('summary', 'university-section-title', faculty.name || faculty.nameEn); section.append(heading);
-        if (faculty.description) section.append(el('p', '', faculty.description));
-        if (!faculty.programs.length) section.append(el('p', 'university-result-subtitle', uiText('ยังไม่มีข้อมูลหลักสูตร')));
-        faculty.programs.forEach((program) => {
-          const article = el('article', 'university-program-card');
-          article.append(el('h4', 'university-result-title', program.name || program.nameEn));
-          const programFields = el('dl', 'university-detail-fields');
-          field(programFields, uiText('ชื่อภาษาอังกฤษ'), program.nameEn); field(programFields, uiText('ระดับปริญญา'), enumLabel(program.degreeLevel, degreeLabels));
-          field(programFields, uiText('รูปแบบการศึกษา'), enumLabel(program.studyType, studyLabels)); field(programFields, uiText('ค่าเล่าเรียน'), formatTuition(program.tuitionFee));
-          field(programFields, uiText('ระยะเวลา'), program.durationYears ? uiFormat`${program.durationYears} ปี` : '');
-          field(programFields, uiText('รายละเอียด'), program.description); article.append(programFields);
-          if (program.admissions.length) {
-            article.append(el('h5', 'university-section-title', uiText('ข้อมูลรับสมัคร')));
-            program.admissions.forEach((admission) => {
-              const block = el('div', 'university-admission-item');
-              const admissionFields = el('dl', 'university-detail-fields');
-              field(admissionFields, uiText('ปีการศึกษา'), admission.academicYear); field(admissionFields, uiText('รอบ TCAS'), admission.roundName || tcasRoundLabels[admission.tcasRound] || (admission.tcasRound ? uiFormat`รอบ ${admission.tcasRound}` : ''));
-              field(admissionFields, uiText('จำนวนรับ'), admission.quotaSeats); field(admissionFields, uiText('GPAX ขั้นต่ำ'), admission.minGpax);
-              field(admissionFields, uiText('วิชาที่ใช้'), admission.requiredExams); field(admissionFields, uiText('เกณฑ์'), admission.criteriaSummary);
-              block.append(admissionFields); addExternalLink(block, admission.applicationUrl, uiText('เปิดข้อมูลรับสมัคร ↗')); article.append(block);
-            });
-          }
-          section.append(article);
-        });
-        content.append(section);
-      });
+      const facultyList = el('div', 'university-faculty-list');
+      result.faculties.forEach((faculty) => facultyList.append(facultyRow(faculty)));
+      content.append(facultyList);
       setStatus(uiFormat`โหลดข้อมูลจริงแล้ว · ${result.faculties.length} คณะ`);
     } catch (error) {
       if (requestId === state.request) {
@@ -397,15 +393,38 @@
 
   async function renderFacultyDetail(id) {
     const requestId = ++state.request;
-    const catalog = await loadCatalog();
-    if (requestId !== state.request) return;
-    const faculty = catalog.faculties.find((item) => item.id === String(id));
-    if (!faculty) { content.replaceChildren(empty(uiText('ไม่พบคณะในระบบ'))); return; }
-    content.replaceChildren(detailHeader(`${faculty.university.name} · ${faculty.name}`));
-    content.append(el('p', '', faculty.description || ''));
-    faculty.programs.forEach((program) => content.append(resultCard(program.name || program.nameEn, [enumLabel(program.degreeLevel, degreeLabels), enumLabel(program.studyType, studyLabels)].filter(Boolean).join(' · '), 'program', program.id, 'ส.')));
-    if (!faculty.programs.length) content.append(empty(uiText('ยังไม่มีข้อมูลหลักสูตร')));
-    setStatus(uiFormat`แสดง ${faculty.programs.length} หลักสูตรจาก API`);
+    content.replaceChildren(empty(uiText('กำลังโหลดสาขาและข้อมูลรับสมัคร…')));
+    pager.hidden = true;
+    try {
+      const catalog = await loadCatalog();
+      if (requestId !== state.request) return;
+      const entry = catalog.faculties.find((item) => item.id === String(id));
+      if (!entry) { content.replaceChildren(empty(uiText('ไม่พบคณะในระบบ'))); return; }
+      // รายชื่อคณะเป็นข้อมูลย่อ ต้องโหลดหลักสูตรพร้อมข้อมูลรับสมัครแยกเมื่อเปิดคณะ
+      const result = await api.programs(entry.university.id, { facultyId: id });
+      if (requestId !== state.request) return;
+      const details = result.faculties.find((item) => item.id === String(id));
+      const faculty = details ? { ...details, university: entry.university } : null;
+      if (!faculty) { content.replaceChildren(empty(uiText('ไม่พบคณะในระบบ'))); return; }
+      const header = detailHeader(`${faculty.name} / ${faculty.university.name}`);
+      if (faculty.description) header.append(el('p', 'university-faculty-description', faculty.description));
+      content.replaceChildren(header);
+      content.append(el('h3', 'university-section-title', uiFormat`สาขาทั้งหมด ${faculty.programs.length} สาขา`));
+      const programList = el('div', 'university-program-list');
+      faculty.programs.forEach((program) => {
+        const section = el('details', 'university-program-accordion');
+        section.append(el('summary', '', program.name || program.nameEn), programDetails(program));
+        programList.append(section);
+      });
+      content.append(programList);
+      if (!faculty.programs.length) content.append(empty(uiText('ยังไม่มีข้อมูลหลักสูตร')));
+      setStatus(uiFormat`แสดง ${faculty.programs.length} หลักสูตรจาก API`);
+    } catch (error) {
+      if (requestId !== state.request) return;
+      reportApiFailure(error, 'faculty-detail', error?.path || '/api/v1/universities/:id/programs');
+      content.replaceChildren(detailHeader(uiText('รายละเอียดคณะ')), empty(uiText('โหลดสาขาและข้อมูลรับสมัครไม่ได้ กรุณาลองใหม่')));
+      setStatus(error.message || uiText('โหลดรายละเอียดคณะไม่ได้'), true);
+    }
   }
 
   async function renderProgramDetail(id) {
@@ -462,7 +481,6 @@
     });
     search.placeholder = tab === 'universities' ? uiText('ค้นหามหาวิทยาลัย') : tab === 'faculties' ? uiText('ค้นหาคณะจากข้อมูลจริง') : uiText('ค้นหาสาขาจากข้อมูลจริง');
     search.setAttribute('aria-label', search.placeholder);
-    filters.hidden = tab !== 'universities';
     panel.setAttribute('aria-labelledby', `university-tab-${tab}`);
     writeRoute({ id: '' });
     renderCurrent();
@@ -486,9 +504,6 @@
     window.clearTimeout(search._uniGoTimer);
     search._uniGoTimer = window.setTimeout(renderCurrent, 220);
   });
-  type.addEventListener('change', () => { state.type = type.value; state.page = 1; writeRoute(); renderCurrent(); });
-  province.addEventListener('change', () => { state.province = province.value.trim().slice(0, 100); state.page = 1; writeRoute(); renderCurrent(); });
-  province.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); state.province = province.value.trim().slice(0, 100); state.page = 1; writeRoute(); renderCurrent(); } });
   previous.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; writeRoute(); renderCurrent(); } });
   next.addEventListener('click', () => { state.page += 1; writeRoute(); renderCurrent(); });
 

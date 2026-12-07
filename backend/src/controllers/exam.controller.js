@@ -22,6 +22,7 @@ async function listExams(req, res) {
     const category =
       typeof req.query.category === 'string' ? req.query.category.trim().slice(0, 50) : '';
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+    const subject = typeof req.query.subject === 'string' ? req.query.subject.trim().slice(0, 100) : '';
 
     const rawPage = req.query.page !== undefined ? Number(req.query.page) : 1;
     const rawLimit = req.query.limit !== undefined ? Number(req.query.limit) : 10;
@@ -46,7 +47,7 @@ async function listExams(req, res) {
     // ดึงหมวดหมู่และรายการข้อสอบพร้อมกันเพื่อลดเวลาตอบสนอง
     const [categories, examResult] = await Promise.all([
       examModel.findAllCategories(),
-      examModel.findExams({ category, q, page, limit }),
+      examModel.findExams({ category, subject, q, page, limit }),
     ]);
 
     return res.json({

@@ -18,6 +18,7 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   let returnFocus = null;
   let commentsWereHidden = true;
   let onClose = null;
+  let opening = false;
 
   function closeDetail() {
     if (!currentPost) return;
@@ -31,17 +32,18 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     if (placeholder.parentNode || placeholder.parent) placeholder.replaceWith(currentPost);
     else currentPost.remove();
     overlay.hidden = true;
+    document.documentElement.classList.remove('post-detail-open');
     window.UniGoPostText?.refresh(currentPost);
     currentPost = null;
     const cleanUp = onClose;
     onClose = null;
     if (cleanUp) cleanUp();
-    if (returnFocus) returnFocus.focus();
+    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
   }
   document.addEventListener('post:close-detail', closeDetail);
 
   posts.addEventListener('click', (event) => {
-    if (event.target === overlay || event.target.closest('.post-detail-close')) {
+    if (event.target.closest('.post-detail-close')) {
       closeDetail();
       return;
     }
@@ -49,10 +51,12 @@ var uiText = window.UniGoPreferences?.t || (text => text);
 
   // มีรูปใช้ตัวดูภาพพร้อมโพสต์ ไม่มีรูปแสดงการ์ดโพสต์เต็มในหน้าต่าง
   async function openDetail(event) {
-    if (currentPost) return;
+    if (currentPost || opening) return;
     let post = event.target.closest('.post');
     if (!post) return;
+    const postHeight = post.getBoundingClientRect().height;
     const requestedId = post.dataset.id;
+    opening = true;
     try {
       const confirmed = await window.UniGoSocialApi.getPost(requestedId);
       const freshCard = createPost(confirmed);
@@ -64,6 +68,7 @@ var uiText = window.UniGoPreferences?.t || (text => text);
       status.setAttribute('role', 'status');
       status.textContent = error.message || uiText('โหลดรายละเอียดโพสต์ไม่ได้');
       post.append(status);
+      opening = false;
       return;
     }
     returnFocus = event.detail.opener || event.target;
@@ -73,7 +78,11 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     currentPost = post;
     commentsWereHidden = post.querySelector('.comments').hidden;
     post.querySelector('.comments').hidden = false;
-    placeholder = document.createComment(uiText('ตำแหน่งโพสต์'));
+    // คงพื้นที่เดิมของโพสต์ เพื่อไม่ให้โพสต์ด้านล่างเลื่อนขึ้นเมื่อย้ายเข้าป๊อปอัป
+    placeholder = document.createElement('div');
+    placeholder.className = 'post-detail-placeholder';
+    placeholder.style.height = `${postHeight}px`;
+    placeholder.setAttribute('aria-hidden', 'true');
     post.before(placeholder);
     closeButton = document.createElement('button');
     closeButton.type = 'button';
@@ -115,13 +124,15 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     }
     overlay.append(post);
     overlay.hidden = false;
+    opening = false;
+    document.documentElement.classList.add('post-detail-open');
     if (window.UniGoShowAllComments) window.UniGoShowAllComments(post);
     window.UniGoPostText?.refresh(post);
-    closeButton.focus();
+    closeButton.focus({ preventScroll: true });
   }
   posts.addEventListener('post:open-image', openDetail);
   posts.addEventListener('post:open', openDetail);
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && currentPost && (document.querySelector('#report-overlay')?.hidden !== false)) closeDetail();
+    if (event.key === 'Escape' && currentPost) event.preventDefault();
   });
 }());

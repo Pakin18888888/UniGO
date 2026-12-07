@@ -1413,6 +1413,7 @@
 
 .profile-layout {
   align-items: start;
+  padding-bottom: 24px;
 }
 
 .profile-column {
@@ -1480,6 +1481,13 @@
   align-items: center;
   gap: 8px;
 }
+/* ปุ่มติดตามใช้แบบเดียวกับการ์ดแนะนำ และชิดแนวขวาเดียวกับโพสต์ */
+.profile-body .profile-card-content { padding-right: 24px; }
+.profile-actions > .follow-button {
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+#profile-panel-posts:has(.profile-post) { min-height: 0; }
 
 .profile-edit-button:hover {
   background: #dcecff;
@@ -3248,7 +3256,90 @@
 .university-result-copy {
   flex: 1;
   min-width: 0;
+  text-align: left;
 }
+
+.university-body .university-detail-title-row h2 {
+  font-size: 28px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.university-body .university-section-title {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.university-faculty-row,
+.university-program-accordion > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 46px;
+  margin: 8px 0;
+  padding: 10px 14px;
+  border: 1px solid #e5ebf3;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+.university-faculty-row:hover,
+.university-program-accordion > summary:hover { background: #f7faff; }
+.university-program-accordion > summary { list-style: none; }
+.university-program-accordion > summary::-webkit-details-marker { display: none; }
+.university-program-accordion > summary::after { content: '+'; color: var(--blue); flex: none; }
+.university-program-accordion[open] > summary::after { content: '−'; }
+
+.university-faculty-description { margin: 0; font-size: 16px; line-height: 1.6; }
+.university-program-list { display: grid; gap: 8px; min-width: 0; }
+.university-faculty-list { display: grid; gap: 8px; min-width: 0; }
+.university-faculty-list .university-faculty-row { margin: 0; }
+.university-body .university-explorer.is-detail .university-overview-card { margin-bottom: 0; }
+.university-overview-links { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.university-overview-links .university-result-action {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+}
+.university-program-list .university-program-accordion {
+  border: 1px solid #e5ebf3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+.university-program-list .university-program-accordion > summary { margin: 0; border: 0; border-radius: 0; }
+.university-body .university-program-accordion > .university-program-card {
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-top: 1px solid #e5ebf3;
+  border-radius: 0;
+  gap: 12px;
+}
+.university-body .university-program-accordion .university-result-title,
+.university-body .university-program-accordion .university-section-title { font-size: 16px; line-height: 1.5; margin: 0; }
+.university-body .university-program-accordion .university-detail-field dt { font-size: 12px; }
+.university-body .university-program-accordion .university-detail-field dd { font-size: 14px; line-height: 1.6; }
+.university-body .university-program-accordion .university-admission-item { position: relative; display: block; margin: 0; }
+.university-program-accordion .university-admission-item > .university-result-action {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+}
+.university-program-accordion .university-admission-item > .university-detail-fields > :nth-child(2) { padding-right: 120px; }
 
 .university-result-title {
   margin: 0;
@@ -3356,6 +3447,15 @@
 
 .saved-list {
   min-width: 0;
+}
+
+.saved-panel .saved-device-note {
+  margin: 8px 0 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 .saved-row {
@@ -4871,3 +4971,6 @@ html.edit-profile-open body {
 }
 .register-password-requirement[data-status="valid"] { color: #188038; }
 .register-password-requirement[data-status="invalid"] { color: #b3261e; }
+#settings-email[readonly] { background: #e8ecf1; color: #7b8798; cursor: not-allowed; }
+#settings-dialog .settings-footer { gap: 12px; }
+#settings-dialog #request-email { margin-top: 14px; }

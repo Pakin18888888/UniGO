@@ -6,7 +6,7 @@
 
 const universityModel = require('../models/university.model');
 
-const ALLOWED_TYPES = new Set(['public', 'autonomous', 'private', 'rajabhat', 'rajamangala']);
+const ALLOWED_TYPES = new Set(['public', 'autonomous', 'private', 'rajabhat', 'rajamangala', 'government']);
 const MAX_LIMIT = 50;
 
 // ฟังก์ชันช่วยตรวจว่าเป็นจำนวนเต็มบวกหรือไม่ (สำหรับ :id)
@@ -32,7 +32,7 @@ async function listUniversities(req, res) {
         success: false,
         error: {
           code: 'INVALID_INPUT',
-          message: 'ค่า type ไม่ถูกต้อง (รองรับ: public, autonomous, private, rajabhat, rajamangala)',
+          message: 'ค่า type ไม่ถูกต้อง (รองรับ: public, autonomous, private, rajabhat, rajamangala, government)',
         },
       });
     }

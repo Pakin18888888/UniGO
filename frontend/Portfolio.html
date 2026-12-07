@@ -17,6 +17,7 @@
   <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
+  <script src="assets/js/settings-shell.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/university-faculties.js" defer></script>
   <script src="assets/js/university-api.js" defer></script>
@@ -67,13 +68,8 @@
     <section class="portfolio-page" aria-labelledby="portfolio-title">
       <header class="portfolio-heading">
         <h1 id="portfolio-title">ศูนย์รวมพอร์ตโฟลิโอ</h1>
-        <p>จัดการพอร์ตของคุณและสำรวจผลงานสาธารณะจากสมาชิก UniGO!</p>
+        <p>แชร์พอร์ตของคุณและสำรวจพอร์ตจากสมาชิก UniGO!</p>
       </header>
-
-      <nav class="portfolio-view-tabs" aria-label="มุมมองพอร์ต">
-        <button type="button" data-portfolio-view="mine" aria-pressed="false">พอร์ตของฉัน</button>
-        <button type="button" data-portfolio-view="public" aria-pressed="true">สำรวจพอร์ตสาธารณะ</button>
-      </nav>
 
       <section class="portfolio-panel portfolio-popular" aria-labelledby="popular-title">
         <div class="portfolio-section-heading"><h2 id="popular-title">มหาวิทยาลัยยอดนิยม</h2><span id="portfolio-ranking-basis" aria-live="polite"></span></div>
@@ -114,13 +110,11 @@
     <section class="portfolio-modal portfolio-form-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-form-title" aria-describedby="portfolio-form-description">
       <header class="portfolio-modal-heading">
         <div><h2 id="portfolio-form-title">แชร์พอร์ตโฟลิโอของคุณ</h2><p id="portfolio-form-description">แบ่งปันผลงานและประสบการณ์กับเพื่อน ๆ</p></div>
-        <button id="close-portfolio-form" class="portfolio-close" type="button" aria-label="ปิดหน้าต่าง">×</button>
       </header>
       <form id="portfolio-form" novalidate>
         <div class="portfolio-form-content">
           <label class="portfolio-field" for="portfolio-caption"><span>ชื่อพอร์ต</span><input id="portfolio-caption" maxlength="150" required placeholder="เช่น Portfolio ของฉัน"></label>
           <label class="portfolio-field" for="portfolio-summary"><span>รายละเอียด <small>(ไม่บังคับ)</small></span><textarea id="portfolio-summary" maxlength="3000" placeholder="เล่าเกี่ยวกับผลงานหรือประสบการณ์ของคุณ..."></textarea></label>
-          <label class="portfolio-field" for="portfolio-visibility"><span>การมองเห็น</span><select id="portfolio-visibility"><option value="private">ส่วนตัว</option><option value="public">สาธารณะ</option></select></label>
 
           <fieldset class="portfolio-fieldset">
             <legend>อัปโหลดพอร์ตโฟลิโอ</legend>
@@ -130,10 +124,11 @@
                 <div class="portfolio-cover-upload" id="portfolio-cover-capability">
                   <label class="portfolio-dropzone portfolio-cover-dropzone" for="portfolio-cover-input"><span class="upload-symbol" aria-hidden="true">↑</span><strong>เลือกรูปหน้าปก</strong><span>หรือลากไฟล์มาวางที่นี่</span></label>
                   <input id="portfolio-cover-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-                  <div id="portfolio-cover-preview" aria-live="polite"></div>
-                  <button id="portfolio-cover-remove" type="button" hidden>นำหน้าปกออก</button>
+                  <p class="portfolio-cover-format">JPEG, PNG หรือ WebP · ไม่เกิน 5 MB</p>
+                  <p id="portfolio-cover-status" class="portfolio-help" role="status" hidden></p>
+                  <div id="portfolio-cover-preview" class="portfolio-preview-item" aria-live="polite" hidden></div>
+                  <button id="portfolio-cover-remove" class="portfolio-preview-remove" type="button" aria-label="ลบรูปหน้าปก" hidden>×</button>
                 </div>
-                <p class="portfolio-cover-format">JPEG, PNG หรือ WebP · ไม่เกิน 5 MB</p>
               </div>
               <div class="portfolio-upload-column">
                 <label id="portfolio-images-dropzone" class="portfolio-dropzone" for="portfolio-images-input" tabindex="0">
@@ -147,12 +142,11 @@
           </fieldset>
 
           <fieldset id="portfolio-category-fieldset" class="portfolio-fieldset portfolio-category-fieldset" disabled>
-            <legend>หมวดหมู่พอร์ตโฟลิโอ</legend>
-            <p id="portfolio-category-status" class="portfolio-help" role="status">กำลังตรวจสอบข้อมูลมหาวิทยาลัยและความพร้อมของฐานข้อมูล…</p>
+            <p id="portfolio-category-status" class="portfolio-help" role="status" hidden>กำลังตรวจสอบข้อมูลมหาวิทยาลัยและความพร้อมของฐานข้อมูล…</p>
             <div class="portfolio-category-grid">
               <div class="portfolio-field">
                 <span id="portfolio-university-label">มหาวิทยาลัย</span>
-                <select id="portfolio-university" hidden aria-label="มหาวิทยาลัย"><option value="">ไม่ระบุมหาวิทยาลัย</option></select>
+                <select id="portfolio-university" hidden required aria-label="มหาวิทยาลัย"><option value="">เลือกมหาวิทยาลัย</option></select>
                 <details class="portfolio-dropdown portfolio-form-dropdown" data-select="portfolio-university">
                   <summary aria-labelledby="portfolio-university-label portfolio-university-value"><span id="portfolio-university-value">เลือกมหาวิทยาลัย</span><span aria-hidden="true">▾</span></summary>
                   <div class="portfolio-dropdown-options" aria-label="มหาวิทยาลัย"></div>
@@ -188,7 +182,6 @@
           <button id="portfolio-share" type="button" aria-label="แชร์พอร์ต"><img src="assets/icons/share.svg" alt=""><span>0</span></button>
         </div>
         <div id="portfolio-comment-list" class="comments"></div>
-        <p>ถูกใจและความคิดเห็นพอร์ตยังไม่มี API รองรับ</p>
         <form id="portfolio-comment-form" class="comment-form" hidden><input aria-label="ความคิดเห็นพอร์ต" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form>
         <p id="portfolio-social-status" class="portfolio-social-status" role="status"></p>
       </div>

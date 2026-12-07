@@ -75,14 +75,19 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   const deletedItems = document.createElement('div');
   deletedItems.className = 'portfolio-manage-deleted-items';
   menu.append(deletedItems);
+  const reportAction = action(uiText('รายงานพอร์ต'), () => {});
+  reportAction.disabled = true;
+  reportAction.title = uiText('ระบบรายงานพอร์ตยังไม่พร้อมใช้งาน');
   document.addEventListener('portfolio:viewer-opened', (event) => {
     current = event.detail;
-    area.hidden = !window.UniGoPortfolio.isOwnPortfolio(current);
-    editAction.hidden = Boolean(current?.deletedAt);
-    deleteAction.hidden = Boolean(current?.deletedAt);
-    restoreAction.hidden = !current?.deletedAt;
+    const own = window.UniGoPortfolio.isOwnPortfolio(current);
+    area.hidden = false;
+    reportAction.hidden = own;
+    editAction.hidden = !own || Boolean(current?.deletedAt);
+    deleteAction.hidden = !own || Boolean(current?.deletedAt);
+    restoreAction.hidden = !own || !current?.deletedAt;
     deletedItems.replaceChildren();
-    if (!current?.deletedAt) {
+    if (own && !current?.deletedAt) {
       (current?.deletedItems || []).forEach((item) => {
         const button = document.createElement('button');
         button.type = 'button';

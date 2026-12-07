@@ -20,11 +20,12 @@
   const detailClose = document.querySelector('#exam-detail-close');
   if (!service || !tabList || !recordsNode) return;
 
-  const state = { categories: [], category: '', query: '', page: 1, limit: 10, requestId: 0, detailRequestId: 0, detailId: '', invalidDetailId: false, timer: null, loading: false };
+  const state = { categories: [], category: '', subject: '', query: '', page: 1, limit: 10, requestId: 0, detailRequestId: 0, detailId: '', invalidDetailId: false, timer: null, loading: false };
 
   function readRoute() {
     const params = new URL(window.location.href).searchParams;
     state.category = params.get('category') || '';
+    state.subject = (params.get('subject') || '').trim().slice(0, 100);
     state.query = (params.get('q') || '').trim().slice(0, 100);
     const page = Number(params.get('page') || 1);
     state.page = Number.isSafeInteger(page) && page > 0 ? page : 1;
@@ -36,8 +37,9 @@
   function writeRoute({ push = false, id = state.detailId } = {}) {
     const url = new URL(window.location.href);
     const params = url.searchParams;
-    for (const key of ['category', 'q', 'page', 'id']) params.delete(key);
+    for (const key of ['category', 'subject', 'q', 'page', 'id']) params.delete(key);
     if (state.category) params.set('category', state.category);
+    if (state.subject) params.set('subject', state.subject);
     if (state.query) params.set('q', state.query);
     if (state.page > 1) params.set('page', String(state.page));
     if (id) params.set('id', String(id));
@@ -99,6 +101,37 @@
     if (active) panel.setAttribute('aria-labelledby', active.id);
   }
 
+  // ตัวเลือกวิชาใช้ชุดรายวิชาเดิม และกรองผ่าน API ก่อนแบ่งหน้า
+  const filter = document.querySelector('#exam-filter');
+  const filterOptions = document.querySelector('#exam-filter-options');
+  function renderFilters() {
+    filterOptions.replaceChildren();
+    const addOption = (label, subject, category) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.textContent = label;
+      button.classList.toggle('is-selected', state.subject === subject && (!subject || state.category === category));
+      button.addEventListener('click', () => {
+        state.subject = subject;
+        state.category = category;
+        state.page = 1;
+        filter.open = false;
+        filter.classList.toggle('has-selection', Boolean(subject));
+        renderFilters(); renderTabs(); writeRoute({ id: '' }); load();
+      });
+      filterOptions.append(button);
+    };
+    addOption(uiText('ทุกวิชา'), '', state.category);
+    Object.entries(window.EXAM_LIBRARY_DATA?.subjects || {}).forEach(([group, subjects]) => {
+      const slug = group.toLowerCase();
+      if (state.category && state.category.toLowerCase() !== slug) return;
+      const heading = document.createElement('strong'); heading.textContent = group;
+      filterOptions.append(heading);
+      subjects.forEach((subject) => addOption(subject.name, /^T(G|P)AT/.test(subject.id) ? subject.id : subject.name, slug));
+    });
+    filter.classList.toggle('has-selection', Boolean(state.subject));
+  }
+  document.addEventListener('click', (event) => { if (!filter.contains(event.target)) filter.open = false; });
+
   function appendField(container, label, value) {
     if (value === undefined || value === null || String(value).trim() === '') return;
     const row = document.createElement('p');
@@ -116,14 +149,8 @@
     appendField(dialogContent, uiText('ระยะเวลา (นาที)'), exam.duration_minutes);
     appendField(dialogContent, uiText('จำนวนข้อ'), exam.total_questions);
     appendField(dialogContent, uiText('รายละเอียด'), exam.summary);
-    const links = document.createElement('p');
-    const file = resourceLink(exam.file_url, uiText('เปิดแหล่งข้อสอบ ↗'));
-    const answer = resourceLink(exam.answer_key_url, uiText('เปิดเฉลย ↗'));
-    if (file) links.append(file);
-    if (file && answer) links.append(document.createTextNode(' · '));
-    if (answer) links.append(answer);
-    if (links.childNodes.length) dialogContent.append(links);
     if (!dialog.open) dialog.showModal();
+    document.documentElement.classList.add('exam-detail-open');
   }
 
   async function openDetail(id, button = null, updateHistory = true) {
@@ -186,14 +213,15 @@
       }
       const actions = document.createElement('div'); actions.className = 'exam-record-actions';
       if (typeof window.createSavedButton === 'function') {
-        actions.append(window.createSavedButton({ type: 'exam', id: String(exam.id), title: title.textContent, detail: exam.summary || exam.subject || '', url: safeLink(exam.file_url) || safeLink(exam.answer_key_url) || '' }));
+        actions.append(window.createSavedButton({ type: 'exam', id: String(exam.id), iconOnly: true, title: title.textContent, detail: exam.summary || exam.subject || '', url: safeLink(exam.file_url) || safeLink(exam.answer_key_url) || '' }));
       }
       const detail = document.createElement('button'); detail.type = 'button'; detail.className = 'exam-record-link exam-record-detail'; detail.textContent = uiText('ดูรายละเอียดข้อสอบ');
       detail.addEventListener('click', () => openDetail(exam.id, detail)); actions.append(detail);
       const file = resourceLink(exam.file_url, uiText('เปิดแหล่งข้อสอบ ↗'));
-      if (file) { file.className = 'exam-record-link'; actions.append(file); }
+      if (file) { file.className = 'exam-record-link exam-record-source'; actions.append(file); }
       const answer = resourceLink(exam.answer_key_url, uiText('เปิดเฉลย ↗'));
-      if (answer) { answer.className = 'exam-record-link'; actions.append(answer); }
+      if (answer) { answer.className = 'exam-record-link exam-record-answer'; actions.append(answer); }
+      actions.append(detail);
       row.append(copy, actions); recordsNode.append(row);
     });
   }
@@ -203,7 +231,7 @@
     state.loading = true; recordsNode.replaceChildren(); setStatus(uiText('กำลังโหลดข้อสอบจากระบบ…')); pager.hidden = true;
     try {
       const requestedCategory = state.category;
-      const result = await service.listExams({ category: state.category, q: state.query, page: state.page, limit: state.limit });
+      const result = await service.listExams({ category: state.category, subject: state.subject, q: state.query, page: state.page, limit: state.limit });
       if (requestId !== state.requestId) return;
       if (!state.categories.length) {
         state.categories = result.categories;
@@ -243,7 +271,7 @@
   tabList.addEventListener('click', (event) => {
     const button = event.target.closest('[data-exam-tab]');
     if (!button || button.dataset.examTab === state.category) return;
-    state.category = button.dataset.examTab; state.page = 1; state.detailId = ''; state.invalidDetailId = false; renderTabs(); writeRoute({ id: '' }); load();
+    state.category = button.dataset.examTab; state.subject = ''; renderFilters(); state.page = 1; state.detailId = ''; state.invalidDetailId = false; renderTabs(); writeRoute({ id: '' }); load();
   });
   tabList.addEventListener('keydown', (event) => {
     const buttons = [...tabList.querySelectorAll('[data-exam-tab]')];
@@ -266,8 +294,10 @@
   previous.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; state.invalidDetailId = false; writeRoute({ id: '' }); load(); } });
   next.addEventListener('click', () => { state.page += 1; state.invalidDetailId = false; writeRoute({ id: '' }); load(); });
   detailClose.addEventListener('click', closeDetail);
+  dialog.addEventListener('cancel', (event) => event.preventDefault());
+  dialog.addEventListener('close', () => document.documentElement.classList.remove('exam-detail-open'));
   window.addEventListener('popstate', () => {
-    readRoute(); state.detailRequestId += 1;
+    readRoute(); renderFilters(); state.detailRequestId += 1;
     if (dialog.open) dialog.close();
     load();
     if (state.invalidDetailId) {
@@ -275,6 +305,7 @@
     } else if (state.detailId) openDetail(state.detailId, null, false);
   });
   readRoute();
+  renderFilters();
   load();
   if (state.invalidDetailId) {
     showInvalidDetailId();

@@ -7,7 +7,10 @@ const root = path.join(__dirname, '..', 'frontend');
 
 // DOM จำเป็นสำหรับทดสอบย้ายโพสต์เข้า/ออกตัวดูรูป โดยไม่เปิดเบราว์เซอร์
 class Element {
-  constructor(tag = 'div') { this.tag = tag; this.children = []; this.dataset = {}; this.listeners = {}; this.className = ''; }
+  constructor(tag = 'div') { this.tag = tag; this.children = []; this.dataset = {}; this.listeners = {}; this.className = ''; this.style = {}; }
+  get documentElement() { return this; }
+  get isConnected() { return Boolean(this.parent); }
+  getBoundingClientRect() { return { height: 420 }; }
   get classList() {
     return { contains: name => this.className.split(' ').includes(name),
       add: name => { this.className += ' ' + name; },
@@ -76,13 +79,20 @@ test('เปิดรูปจากแท็บสื่อ ใช้ราย�
   previous.dispatchEvent({ type: 'click' });
   assert.equal(displayedPost.querySelector('.post-detail-image').querySelector('img').src, 'first.png');
   assert.equal(previous.hidden, true);
+  assert.equal(document.classList.contains('post-detail-open'), true);
+  assert.equal(column.querySelector('.post-detail-placeholder').style.height, '420px');
   overlay.dispatchEvent({ type: 'click', bubbles: true });
+  assert.equal(overlay.hidden, false, 'คลิกพื้นหลังต้องไม่ปิด');
+  displayedPost.querySelector('.post-detail-close').dispatchEvent({ type: 'click', bubbles: true });
   assert.equal(overlay.hidden, true);
   assert.equal(displayedPost.parent, hiddenPostsPanel);
   assert.equal(displayedComments.hidden, true);
   assert.equal(thumbnail.focused, true);
   await context.openMediaViewer({ sourcePostId: 'one', index: 0 }, thumbnail);
-  document.dispatchEvent({ type: 'keydown', key: 'Escape' });
+  document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
+  assert.equal(overlay.hidden, false, 'Escape ต้องไม่ปิด');
+  displayedPost.querySelector('.post-detail-close').dispatchEvent({ type: 'click', bubbles: true });
+  assert.equal(document.classList.contains('post-detail-open'), false);
   assert.equal(overlay.hidden, true);
 });
 

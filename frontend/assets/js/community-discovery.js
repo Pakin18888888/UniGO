@@ -25,9 +25,6 @@ var uiText = window.UniGoPreferences?.t || (text => text);
         button.dataset.hashtag = item.name;
         button.textContent = '#' + item.name;
         button.setAttribute('aria-label', uiText('กรองโพสต์ตามหัวข้อ ') + item.name);
-        const count = document.createElement('small');
-        count.textContent = uiText('โพสต์ ') + new Intl.NumberFormat(window.UniGoPreferences?.locale || 'th-TH').format(item.postCount);
-        button.append(' ', count);
         tags.append(button);
       });
     }).catch(() => {

@@ -4,6 +4,7 @@
   var uiText = window.UniGoPreferences?.t || (text => text);
   const states = new Map();
   const pending = new Map();
+  const busyButtons = new WeakSet();
   const ownId = () => window.UniGoProfileStore.getVerifiedCurrentUserId?.() || '';
   let accountGeneration = 0;
 
@@ -58,18 +59,17 @@
       if (button.disabled) return;
       const next = !has(button.dataset.followUser);
       button.disabled = true;
+      busyButtons.add(button);
       try {
         await set(button.dataset.followUser, next);
         button.textContent = next ? uiText('กำลังติดตาม') : uiText('ติดตาม');
         button.setAttribute('aria-pressed', String(next));
       } catch (error) {
         button.title = error.message || uiText('เปลี่ยนสถานะติดตามไม่ได้');
-      } finally { button.disabled = false; }
+      } finally { busyButtons.delete(button); updateButton(button); }
     });
     loadState(button.dataset.followUser).then((following) => {
-      button.disabled = !ownId() || button.dataset.followUser === ownId();
-      button.textContent = following ? uiText('กำลังติดตาม') : uiText('ติดตาม');
-      button.setAttribute('aria-pressed', String(following));
+      updateButton(button);
     }).catch((error) => {
       button.title = error.message || uiText('โหลดสถานะติดตามไม่ได้');
       button.textContent = uiText('ติดตาม');
@@ -78,13 +78,22 @@
     return button;
   }
 
+  // ยืนยันบัญชีแล้วต้องอัปเดตทั้งข้อความและสถานะกดได้ ไม่ให้ปุ่มค้าง disabled
+  function updateButton(button) {
+    const id = String(button.dataset.followUser || '');
+    const accountId = String(ownId());
+    button.disabled = !accountId || id === accountId || !states.has(id) || busyButtons.has(button);
+    if (!states.has(id)) return;
+    const following = states.get(id);
+    button.textContent = following ? uiText('กำลังติดตาม') : uiText('ติดตาม');
+    button.setAttribute('aria-pressed', String(following));
+  }
+
   function updateButtons() {
     document.querySelectorAll('[data-follow-user]').forEach((button) => {
       const id = String(button.dataset.followUser || '');
+      updateButton(button);
       if (!states.has(id)) { loadState(id).catch(() => {}); return; }
-      const following = states.get(id);
-      button.textContent = following ? uiText('กำลังติดตาม') : uiText('ติดตาม');
-      button.setAttribute('aria-pressed', String(following));
     });
   }
 

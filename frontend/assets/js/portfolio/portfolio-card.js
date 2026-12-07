@@ -30,23 +30,37 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
     const authorName = document.createElement('b');
     authorName.textContent = author.displayName || author.username || uiText('ผู้ใช้ UniGO');
     authorLine.append(authorName);
+    const educationLabels = { school: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' };
+    const roleName = educationLabels[author.educationType] || author.role || 'บุคคลทั่วไป';
+    const role = document.createElement('span');
+    role.className = 'portfolio-author-role';
+    role.dataset.role = roleName;
+    role.textContent = ` · ${uiText(roleName)}`;
+    authorLine.append(role);
+    const username = document.createElement('span');
+    username.className = 'portfolio-card-username';
+    username.textContent = author.username ? `@${author.username.replace(/^@/, '')}` : '';
     const title = document.createElement('strong');
     title.className = 'portfolio-card-faculty';
     title.textContent = portfolio.title || 'Portfolio';
     const catalog = window.UniGoPortfolio.options || { universities: [], faculties: [] };
     const university = catalog.universities.find((item) => item.id === String(portfolio.universityId || ''));
     const faculty = catalog.faculties.find((item) => item.id === String(portfolio.facultyId || ''));
-    const educationLabels = { school: uiText('นักเรียน'), university: uiText('นักศึกษา'), general: uiText('บุคคลทั่วไป') };
-    const academicInfo = [educationLabels[author.educationType], faculty?.name, university?.name].filter(Boolean);
-    const academic = document.createElement('span');
-    academic.className = 'portfolio-card-academic';
-    academic.textContent = academicInfo.join(' · ');
-    const visibility = document.createElement('span');
-    visibility.className = 'portfolio-card-university';
-    visibility.textContent = portfolio.deletedAt ? uiText('ลบชั่วคราว') : (portfolio.visibility === 'public' ? uiText('สาธารณะ') : uiText('ส่วนตัว'));
-    details.append(authorLine, title);
-    if (academicInfo.length) details.append(academic);
-    details.append(visibility);
+    details.append(authorLine);
+    if (username.textContent) details.append(username);
+    details.append(title);
+    [faculty?.name, university?.name].filter(Boolean).forEach((name) => {
+      const academic = document.createElement('span');
+      academic.className = 'portfolio-card-academic';
+      academic.textContent = name;
+      details.append(academic);
+    });
+    if (portfolio.deletedAt) {
+      const deleted = document.createElement('span');
+      deleted.className = 'portfolio-card-university';
+      deleted.textContent = uiText('ลบชั่วคราว');
+      details.append(deleted);
+    }
     const openDetails = document.createElement('button');
     openDetails.type = 'button';
     openDetails.className = 'portfolio-open-details';

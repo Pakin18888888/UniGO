@@ -187,7 +187,7 @@ window.UniGoEnglish = Object.freeze({
   "ตรวจสอบข้อมูลก่อนเข้าสู่ชุมชน UniGO": "Review your details before entering the UniGO community",
   "ยืนยันข้อมูล": "Confirm details",
   "ศูนย์รวมพอร์ตโฟลิโอ | UniGO!": "Portfolio Hub | UniGO!",
-  "จัดการพอร์ตของคุณและสำรวจผลงานสาธารณะจากสมาชิก UniGO!": "Manage your portfolio and explore public work by UniGO members.",
+  "แชร์พอร์ตของคุณและสำรวจพอร์ตจากสมาชิก UniGO!": "Share your portfolio and explore portfolios from UniGO members.",
   "มุมมองพอร์ต": "Portfolio view",
   "พอร์ตของฉัน": "My portfolio",
   "สำรวจพอร์ตสาธารณะ": "Explore public portfolios",

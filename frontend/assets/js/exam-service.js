@@ -8,7 +8,7 @@
 
   function queryPath(options = {}) {
     const query = new URLSearchParams();
-    for (const key of ['category', 'q', 'page', 'limit']) {
+    for (const key of ['category', 'subject', 'q', 'page', 'limit']) {
       const value = options[key];
       if (value !== undefined && value !== null && String(value).trim() !== '') query.set(key, String(value));
     }

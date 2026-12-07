@@ -1,0 +1,61 @@
+<dialog class="settings-dialog" id="settings-dialog" aria-modal="true" aria-labelledby="settings-title" aria-describedby="settings-description">
+    <header class="settings-header">
+      <div><h2 id="settings-title">ตั้งค่าบัญชี</h2><p id="settings-description">จัดการข้อมูลบัญชีและความปลอดภัย</p></div>
+    </header>
+    <div class="settings-layout">
+      <nav class="settings-navigation" role="tablist" aria-label="หมวดการตั้งค่า" aria-orientation="vertical">
+        <button class="settings-nav-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="settings-panel-account" tabindex="0" data-settings-tab="account">ข้อมูลบัญชี</button>
+        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-security" tabindex="-1" data-settings-tab="security">ความปลอดภัย</button>
+        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-manage" tabindex="-1" data-settings-tab="manage">จัดการบัญชี</button>
+      </nav>
+      <form class="settings-form" id="settings-form" novalidate>
+        <div class="settings-panels">
+          <section class="settings-panel" id="settings-panel-account" role="tabpanel" aria-labelledby="settings-account-heading" data-settings-panel="account">
+            <h3 id="settings-account-heading">ข้อมูลบัญชี</h3><p class="settings-panel-intro">จัดการชื่อผู้ใช้สำหรับเข้าสู่ระบบและอีเมลกู้คืน</p>
+            <div class="settings-field"><label for="settings-username">ชื่อผู้ใช้</label><input id="settings-username" type="text" autocomplete="username" maxlength="30" aria-describedby="settings-username-help settings-username-error"><span class="settings-help" id="settings-username-help">ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข หรือ _ จำนวน 3–30 ตัว · ต้องยืนยันรหัสผ่านปัจจุบัน</span><span class="settings-error" id="settings-username-error" hidden></span></div>
+            <div class="settings-field"><label for="settings-username-current-password">ใส่รหัสผ่านปัจจุบันเพื่อเปลี่ยนชื่อผู้ใช้</label><input id="settings-username-current-password" type="password" autocomplete="current-password" aria-describedby="settings-username-password-error"><span class="settings-error" id="settings-username-password-error" hidden></span></div>
+            <button class="settings-save-button settings-action-button" id="save-settings-username" type="button">บันทึกชื่อผู้ใช้</button>
+            <div class="settings-field"><label for="settings-email">อีเมลปัจจุบัน</label><input id="settings-email" type="email" readonly aria-readonly="true"></div>
+            <div class="settings-field"><label for="new-account-email">อีเมลใหม่</label><input id="new-account-email" type="email" autocomplete="email" maxlength="254" aria-describedby="new-account-email-error"><span id="new-account-email-error" class="settings-error" hidden></span></div>
+            <div class="settings-field"><label for="email-password">ใส่รหัสผ่านปัจจุบันเพื่อเปลี่ยนอีเมล</label><input id="email-password" type="password" autocomplete="current-password" aria-describedby="email-password-error"><span id="email-password-error" class="settings-error" hidden></span></div>
+            <button class="settings-save-button" type="button" id="request-email">ส่งลิงก์ยืนยัน</button>
+            <p role="status" id="pending-email"></p>
+          </section>
+
+          <section class="settings-panel" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-security-heading" data-settings-panel="security" hidden>
+            <h3 id="settings-security-heading">ความปลอดภัย</h3><p class="settings-panel-intro">เปลี่ยนรหัสผ่านสำหรับบัญชีของคุณ</p>
+            <fieldset class="settings-password-group"><legend>เปลี่ยนรหัสผ่าน</legend><p class="settings-help">รหัสผ่านใหม่ต้องมี 8–22 ตัวอักษร เมื่อเปลี่ยนสำเร็จ ระบบจะออกจากระบบทุก session</p>
+              <div class="settings-field"><label for="settings-current-password">รหัสผ่านปัจจุบัน</label><div class="settings-password-input"><input id="settings-current-password" type="password" autocomplete="current-password" aria-describedby="settings-current-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-current-password" aria-controls="settings-current-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-current-password-error" hidden></span></div>
+              <div class="settings-field"><label for="settings-new-password">รหัสผ่านใหม่</label><div class="settings-password-input"><input id="settings-new-password" type="password" autocomplete="new-password" aria-describedby="settings-new-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-new-password" aria-controls="settings-new-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-new-password-error" hidden></span></div>
+              <div class="settings-field"><label for="settings-confirm-password">ยืนยันรหัสผ่านใหม่</label><div class="settings-password-input"><input id="settings-confirm-password" type="password" autocomplete="new-password" aria-describedby="settings-confirm-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-confirm-password" aria-controls="settings-confirm-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-confirm-password-error" hidden></span></div>
+              <button class="settings-save-button settings-action-button" id="save-settings-password" type="button">เปลี่ยนรหัสผ่าน</button>
+            </fieldset>
+          </section>
+
+
+
+          <section class="settings-panel" id="settings-panel-manage" role="tabpanel" aria-labelledby="settings-manage-heading" data-settings-panel="manage" hidden>
+            <h3 id="settings-manage-heading">จัดการบัญชี</h3><p>การปิดบัญชีจะออกจากระบบทุกอุปกรณ์ ข้อมูลของคุณจะถูกเก็บไว้ ติดต่อผู้ดูแลระบบเพื่อเปิดบัญชีอีกครั้ง</p>
+            <button class="account-delete-button" type="button" id="open-deactivate">ปิดใช้งานบัญชี</button>
+            <button class="settings-cancel-button" id="settings-logout" type="button">ออกจากระบบ</button>
+          </section>
+        </div>
+        <p class="settings-form-status" id="settings-form-status" role="alert" aria-live="assertive"></p>
+        <footer class="settings-footer"><button class="settings-cancel-button" id="cancel-settings" type="button">ยกเลิก</button><button class="settings-save-button" id="save-settings" type="button">บันทึก</button></footer>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="account-dialog" id="logout-dialog" aria-modal="true" aria-labelledby="logout-title" aria-describedby="logout-description">
+    <h2 id="logout-title">ต้องการออกจากระบบหรือไม่?</h2><p id="logout-description">ระบบจะยกเลิก session บนเซิร์ฟเวอร์หลังยืนยันการออกจากระบบ</p><p class="account-draft-note" id="logout-draft-note" hidden>มีข้อมูลร่างที่ยังไม่บันทึก ข้อมูลร่างเหล่านั้นจะไม่ถูกบันทึก</p>
+    <div class="account-dialog-actions"><button class="settings-cancel-button" id="cancel-logout" type="button">ยกเลิก</button><button class="account-logout-button" id="confirm-logout" type="button">ออกจากระบบ</button></div>
+  </dialog>
+
+  <dialog class="account-dialog" id="deactivate-dialog" aria-labelledby="deactivate-title">
+    <form id="deactivate-form">
+      <h2 id="deactivate-title">ยืนยันการปิดบัญชี</h2>
+      <label class="settings-field">รหัสผ่านปัจจุบัน<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+      <label><input type="checkbox" name="confirm" required>ฉันเข้าใจว่าข้อมูลจะถูกเก็บไว้ และผู้ดูแลระบบเท่านั้นที่เปิดบัญชีกลับได้</label>
+      <p role="alert"></p><div class="account-dialog-actions"><button type="button" id="cancel-deactivate">ยกเลิก</button><button class="account-delete-button" type="submit">ปิดใช้งานบัญชี</button></div>
+    </form>
+  </dialog>

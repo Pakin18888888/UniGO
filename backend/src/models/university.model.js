@@ -19,7 +19,11 @@ async function findUniversities({ q = '', type = '', province = '', page = 1, li
     params.push(keyword, keyword, keyword);
   }
 
-  if (type) {
+  // ตัวกรองรัฐรวมมหาวิทยาลัยในกำกับ ราชภัฏ และราชมงคลด้วย
+  if (type === 'government') {
+    conditions.push('u.type IN (?, ?, ?, ?)');
+    params.push('public', 'autonomous', 'rajabhat', 'rajamangala');
+  } else if (type) {
     conditions.push('u.type = ?');
     params.push(type);
   }

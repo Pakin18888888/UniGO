@@ -16,12 +16,10 @@
   const currentPassword = document.querySelector('#settings-current-password');
   const newPassword = document.querySelector('#settings-new-password');
   const confirmPassword = document.querySelector('#settings-confirm-password');
-  const contactVisibility = document.querySelector('#settings-contact-visibility');
   const passwordFields = [currentPassword, newPassword, confirmPassword];
   const formStatus = document.querySelector('#settings-form-status');
   const usernameButton = document.querySelector('#save-settings-username');
   const passwordButton = document.querySelector('#save-settings-password');
-  const privacyButton = document.querySelector('#save-settings-privacy');
   let committedState = store.getState();
   let draft = null;
   let returnFocus = null;
@@ -43,8 +41,6 @@
   function fillFormFromState() {
     username.value = draft.profile.username || '';
     email.value = draft.profile.email || '';
-    contactVisibility.value = ['private', 'followers', 'public'].includes(draft.profile.contactVisibility)
-      ? draft.profile.contactVisibility : 'private';
     clearSecretFields();
     clearErrors();
     formStatus.textContent = '';
@@ -84,7 +80,7 @@
   }
 
   function apiErrorMessage(error, fallback) {
-    if (error?.status === 409) return uiText('Username นี้ถูกใช้งานแล้ว');
+    if (error?.status === 409) return uiText('ชื่อผู้ใช้นี้ถูกใช้งานแล้ว');
     if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') return uiText('รหัสผ่านปัจจุบันไม่ถูกต้อง');
     if (error?.status === 403) return uiText('คำขอถูกปฏิเสธ กรุณาตรวจสอบความปลอดภัยของการเชื่อมต่อแล้วลองอีกครั้ง');
     if (error?.status === 422 && typeof error.message === 'string') return error.message;
@@ -102,7 +98,6 @@
   function syncDraft() {
     if (!draft) return;
     draft.profile.username = username.value;
-    draft.profile.contactVisibility = contactVisibility.value;
   }
 
   function usernameDirty() {
@@ -111,13 +106,14 @@
 
   async function saveUsername() {
     clearErrors();
+    formStatus.textContent = '';
     const value = username.value.trim();
     if (!/^[a-zA-Z0-9_]{3,30}$/.test(value)) {
-      setFieldError('settings-username', 'settings-username-error', uiText('Username ต้องมี 3–30 ตัว และใช้ภาษาอังกฤษ ตัวเลข หรือ _'));
+      setFieldError('settings-username', 'settings-username-error', uiText('ชื่อผู้ใช้ต้องมี 3–30 ตัว และใช้ภาษาอังกฤษ ตัวเลข หรือ _'));
       return;
     }
     if (!usernameDirty()) {
-      formStatus.textContent = uiText('Username นี้เป็นค่าปัจจุบันอยู่แล้ว');
+      setFieldError('settings-username', 'settings-username-error', uiText('ชื่อผู้ใช้นี้เป็นค่าปัจจุบันอยู่แล้ว'));
       return;
     }
     if (!usernamePassword.value) {
@@ -132,9 +128,10 @@
       draft = createDraft(committedState);
       username.value = committedState.profile.username;
       usernamePassword.value = '';
-      formStatus.textContent = uiText('เปลี่ยน Username สำเร็จ');
+      formStatus.textContent = uiText('เปลี่ยนชื่อผู้ใช้สำเร็จ');
+      return true;
     } catch (error) {
-      const message = apiErrorMessage(error, uiText('เปลี่ยน Username ไม่สำเร็จ กรุณาลองใหม่'));
+      const message = apiErrorMessage(error, uiText('เปลี่ยนชื่อผู้ใช้ไม่สำเร็จ กรุณาลองใหม่'));
       if (error?.status === 409 || error?.status === 422) {
         setFieldError('settings-username', 'settings-username-error', message);
       } else if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') {
@@ -149,12 +146,13 @@
 
   async function savePassword() {
     clearErrors();
+    formStatus.textContent = '';
     if (!currentPassword.value) {
       setFieldError('settings-current-password', 'settings-current-password-error', uiText('กรุณากรอกรหัสผ่านปัจจุบัน'));
       return;
     }
-    if (newPassword.value.length < 8 || new TextEncoder().encode(newPassword.value).length > 72) {
-      setFieldError('settings-new-password', 'settings-new-password-error', uiText('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์'));
+    if (Array.from(newPassword.value).length < 8 || Array.from(newPassword.value).length > 22) {
+      setFieldError('settings-new-password', 'settings-new-password-error', uiText('รหัสผ่านใหม่ต้องมี 8–22 ตัวอักษร'));
       return;
     }
     if (newPassword.value !== confirmPassword.value) {
@@ -182,25 +180,6 @@
       else formStatus.textContent = message;
     } finally {
       setBusy(passwordButton, false);
-    }
-  }
-
-  async function savePrivacy() {
-    if (!['private', 'followers', 'public'].includes(contactVisibility.value)) {
-      formStatus.textContent = uiText('เลือกค่าความเป็นส่วนตัวที่ถูกต้อง');
-      return;
-    }
-    setBusy(privacyButton, true, uiText('กำลังบันทึก…'));
-    formStatus.textContent = '';
-    try {
-      await window.UniGoAuth.updateMyProfile({ contactVisibility: contactVisibility.value });
-      committedState = store.getState();
-      draft = createDraft(committedState);
-      formStatus.textContent = uiText('บันทึกความเป็นส่วนตัวแล้ว');
-    } catch (error) {
-      formStatus.textContent = apiErrorMessage(error, uiText('บันทึกความเป็นส่วนตัวไม่สำเร็จ กรุณาลองใหม่'));
-    } finally {
-      setBusy(privacyButton, false);
     }
   }
 
@@ -256,19 +235,34 @@
   }
 
   function hasUnsavedChanges() {
-    return usernameDirty() || contactVisibility.value !== (committedState.profile.contactVisibility || 'private')
+    return usernameDirty()
       || Boolean(usernamePassword.value) || passwordFields.some((input) => Boolean(input.value));
   }
 
+  document.querySelector('#save-settings').addEventListener('click', async () => {
+    const button = document.querySelector('#save-settings');
+    const active = tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.dataset.settingsTab;
+    button.disabled = true;
+    try {
+      if (active === 'security' && passwordFields.some(input => input.value)) {
+        await savePassword();
+        return;
+      }
+      if (active === 'account') {
+        if ((usernameDirty() || usernamePassword.value) && !await saveUsername()) return;
+        const newEmail = document.querySelector('#new-account-email');
+        const emailPassword = document.querySelector('#email-password');
+        if ((newEmail.value || emailPassword.value) && !await window.UniGoSecurityPanel.requestEmail()) return;
+      }
+      cancelSettings();
+    } finally { button.disabled = false; }
+  });
   usernameButton.addEventListener('click', saveUsername);
   passwordButton.addEventListener('click', savePassword);
-  privacyButton.addEventListener('click', savePrivacy);
-  contactVisibility.addEventListener('change', syncDraft);
   username.addEventListener('input', syncDraft);
   form.addEventListener('submit', event => event.preventDefault());
-  document.querySelector('#close-settings').addEventListener('click', cancelSettings);
   document.querySelector('#cancel-settings').addEventListener('click', cancelSettings);
-  dialog.addEventListener('cancel', event => { event.preventDefault(); cancelSettings(); });
+  dialog.addEventListener('cancel', event => event.preventDefault());
   dialog.addEventListener('close', closeHandler);
   tabs.forEach((button) => button.addEventListener('click', () => activateTab(button.dataset.settingsTab)));
   tabs.forEach((button) => button.addEventListener('keydown', handleTabKeydown));

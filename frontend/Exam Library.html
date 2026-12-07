@@ -19,6 +19,7 @@
   <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
+  <script src="assets/js/settings-shell.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/exam/exam-data.js" defer></script>
   <script src="assets/js/exam/exam-countdown.js" defer></script>
@@ -67,7 +68,6 @@
       </header>
 
       <section class="exam-countdowns" aria-label="กำหนดการสอบครั้งถัดไป">
-        <p class="exam-countdown-note">กำหนดการนับถอยหลังเป็นข้อมูลที่ตั้งค่าไว้ในหน้าเว็บ และยังไม่ได้ยืนยันจาก API</p>
         <article class="exam-countdown-card" data-exam-countdown="TGAT">
           <h2>การสอบถัดไป <span>·</span> TGAT</h2>
           <p class="exam-countdown-subject" data-countdown-subject></p>
@@ -103,6 +103,10 @@
       <form id="exam-search-form" class="exam-search-form" role="search">
         <label class="visually-hidden" for="exam-search">ค้นหาข้อสอบ</label>
         <input id="exam-search" type="search" maxlength="100" placeholder="ค้นหาชื่อ วิชา หรือรายละเอียดข้อสอบ" autocomplete="off">
+        <details id="exam-filter" class="exam-filter">
+          <summary aria-label="กรองวิชาข้อสอบ" title="กรองวิชาข้อสอบ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></summary>
+          <div id="exam-filter-options" class="exam-filter-options"></div>
+        </details>
       </form>
 
       <section class="exam-panel" id="exam-panel" role="tabpanel" aria-labelledby="exam-tab-tgat" tabindex="0">
@@ -124,11 +128,11 @@
           <button type="button" id="exam-next" disabled>ถัดไป</button>
         </nav>
       </section>
-      <p class="exam-source-note">กำหนดการสอบอ้างอิงจากแหล่งทางการ ตรวจวัน เวลา และสนามสอบของตนเองอีกครั้งก่อนวันสอบ · รายการบันทึกเก็บในอุปกรณ์นี้และยังไม่ซิงก์ข้ามบัญชี</p>
+      <p class="exam-source-note">กำหนดการสอบอ้างอิงจากแหล่งทางการ ตรวจวัน เวลา และสนามสอบของตนเองอีกครั้งก่อนวันสอบ</p>
     </section>
   </main>
   <dialog id="exam-detail-dialog" class="exam-detail-dialog" aria-labelledby="exam-detail-title">
-    <button type="button" id="exam-detail-close" aria-label="ปิดรายละเอียด">ปิด</button>
+    <button type="button" id="exam-detail-close" aria-label="ปิดรายละเอียด">×</button>
     <h2 id="exam-detail-title"></h2>
     <div id="exam-detail-content"></div>
   </dialog>

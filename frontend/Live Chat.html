@@ -17,6 +17,7 @@
   <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
+  <script src="assets/js/settings-shell.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/following.js" defer></script>
   <script src="assets/js/social-api.js" defer></script>
@@ -64,7 +65,6 @@
       <aside id="chat-list-pane" class="chat-list-pane" aria-label="รายการแชท">
         <header class="chat-list-heading">
           <h1>แชท</h1>
-          <button id="chat-list-refresh" class="chat-list-refresh" type="button" aria-label="รีเฟรชรายการแชท">รีเฟรช</button>
           <button id="chat-add-open" class="chat-add-open" type="button" aria-haspopup="dialog" aria-controls="chat-add-overlay">+ เพิ่ม</button>
         </header>
         <label class="visually-hidden" for="chat-search">ค้นหาชื่อแชท</label>
@@ -121,13 +121,14 @@
         <div id="chat-group-create-fields" hidden>
           <label class="visually-hidden" for="chat-group-name-input">ชื่อกลุ่ม</label>
           <input id="chat-group-name-input" class="chat-search" type="text" maxlength="150" placeholder="ชื่อกลุ่ม">
-          <p id="chat-group-selection-status" role="status">เลือกสมาชิกอย่างน้อยหนึ่งคน</p>
-          <button id="chat-group-create-button" class="primary-button" type="button" disabled>สร้างกลุ่ม</button>
         </div>
         <label class="visually-hidden" for="chat-friend-search">ค้นหาผู้ใช้</label>
-        <input id="chat-friend-search" class="chat-search" type="search" maxlength="100" placeholder="ค้นหาผู้ใช้" autocomplete="off">
+        <input id="chat-friend-search" class="chat-search" type="search" maxlength="100" placeholder="พิมพ์ชื่อเล่นหรือชื่อผู้ใช้เพื่อค้นหา" autocomplete="off">
+        <div id="chat-group-selected-users" class="chat-selected-users" aria-label="สมาชิกที่เลือก" hidden></div>
+        <p id="chat-group-selection-status" class="chat-group-selection-hint" role="status" hidden>เลือกสมาชิกอย่างน้อยหนึ่งคน</p>
         <p id="chat-friend-status" class="chat-friend-status" role="status">ค้นหาผู้ใช้ที่ใช้งานอยู่จากระบบ…</p>
         <div id="chat-friend-results" class="chat-friend-results" aria-live="polite"></div>
+        <div id="chat-group-create-footer" class="chat-group-create-footer" hidden><button id="chat-group-create-button" class="primary-button" type="button" disabled>สร้างกลุ่ม</button></div>
       </div>
     </section>
   </div>

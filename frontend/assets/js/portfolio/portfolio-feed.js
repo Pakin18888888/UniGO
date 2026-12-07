@@ -6,7 +6,6 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   const loadError = document.querySelector('#portfolio-load-error');
   const pagination = document.querySelector('#portfolio-pagination');
   const loadMore = document.querySelector('#portfolio-load-more');
-  const tabs = [...document.querySelectorAll('[data-portfolio-view]')];
   const popular = document.querySelector('#popular-universities');
   const rankingBasis = document.querySelector('#portfolio-ranking-basis');
   const filters = document.querySelector('.portfolio-filters');
@@ -50,12 +49,26 @@ var uiText = window.UniGoPreferences?.t || (text => text);
       const makeCard = (item, index) => {
         const card = document.createElement('article');
         card.className = 'popular-card ' + (index === 0 ? 'popular-card-first' : 'popular-card-small') + ' popular-rank-' + (index + 1);
-        const mark = document.createElement(item.logoUrl ? 'img' : 'span');
-        mark.className = 'university-mark-large';
-        if (item.logoUrl) {
-          mark.src = item.logoUrl;
-          mark.alt = '';
-          mark.loading = 'lazy';
+        // ใช้ตราจาก API และมีไฟล์ตราในโปรเจกต์สำรองเมื่อ API ยังไม่ได้ระบุรูป
+        const localLogos = [
+          ['จุฬาลงกรณ์', 'chulalongkorn.webp'], ['มหิดล', 'mahidol.svg'],
+          ['เชียงใหม่', 'chiang-mai.png'], ['ธรรมศาสตร์', 'thammasat.svg'],
+          ['เกษตรศาสตร์', 'kasetsart.svg'], ['สงขลานครินทร์', 'prince-of-songkla.svg'],
+          ['ขอนแก่น', 'khon-kaen.jpg'], ['พระจอมเกล้าธนบุรี', 'kmutt.svg'],
+          ['เจ้าคุณทหารลาดกระบัง', 'kmitl.svg'], ['พระจอมเกล้าพระนครเหนือ', 'kmutnb.png'],
+        ];
+        const local = localLogos.find(([name]) => String(item.name).replace(/\s/g, '').includes(name));
+        const logoUrl = item.logoUrl || (local ? 'assets/images/universities/' + local[1] : '');
+        const mark = document.createElement('span');
+        mark.className = 'university-mark university-mark-large';
+        if (logoUrl) {
+          const image = document.createElement('img');
+          image.src = logoUrl;
+          image.alt = 'ตรา' + item.name;
+          image.loading = 'lazy';
+          if (logoUrl.includes('prince-of-songkla.svg')) mark.dataset.university = 'prince-of-songkla';
+          if (logoUrl.includes('chulalongkorn.webp')) mark.dataset.university = 'chulalongkorn';
+          mark.append(image);
         } else {
           mark.classList.add('university-mark-fallback');
           mark.textContent = String(item.name || 'U').trim().slice(0, 2);
@@ -89,11 +102,6 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   }
 
   function updateTabs() {
-    tabs.forEach((tab) => {
-      const selected = tab.dataset.portfolioView === mode;
-      tab.setAttribute('aria-pressed', String(selected));
-      tab.classList.toggle('is-selected', selected);
-    });
     const createButton = document.querySelector('#open-portfolio-form');
     if (createButton) createButton.hidden = !hasVerifiedAccount();
     if (filters) filters.hidden = mode !== 'public';
@@ -104,21 +112,19 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     cardUrls.forEach((url) => URL.revokeObjectURL(url));
     cardUrls = [];
     cards.replaceChildren();
-    const publicItems = mode === 'public' ? portfolios.filter((portfolio) => {
+    const publicItems = portfolios.filter((portfolio) => {
       const universityMatch = !filterUniversity?.value || String(portfolio.universityId || '') === filterUniversity.value;
       const facultyMatch = !filterFaculty?.value || String(portfolio.facultyId || '') === filterFaculty.value;
       return universityMatch && facultyMatch;
-    }) : portfolios;
-    const visible = mode === 'mine' ? window.UniGoPortfolio.pagination.getPageItems(portfolios) : publicItems;
+    });
+    const visible = publicItems;
     visible.forEach((portfolio) => {
       const card = window.UniGoPortfolio.createCard(portfolio, cardUrls);
       if (card) cards.append(card);
     });
-    pagination.hidden = mode !== 'mine' || portfolios.length === 0;
+    pagination.hidden = true;
     const hasPublicFilter = Boolean(filterUniversity?.value || filterFaculty?.value);
-    empty.textContent = mode === 'mine'
-      ? hasVerifiedAccount() ? uiText('คุณยังไม่มีพอร์ต ลองสร้างพอร์ตแรกของคุณ') : uiText('เข้าสู่ระบบเพื่อดูพอร์ตของคุณ')
-      : hasPublicFilter ? uiText('ไม่พบพอร์ตสาธารณะที่ตรงกับตัวกรอง') : uiText('ยังไม่มีพอร์ตสาธารณะที่พร้อมให้เข้าชม');
+    empty.textContent = hasPublicFilter ? uiText('ไม่พบพอร์ตสาธารณะที่ตรงกับตัวกรอง') : uiText('ยังไม่มีพอร์ตสาธารณะที่พร้อมให้เข้าชม');
     empty.hidden = cards.childElementCount > 0;
     loadMore.hidden = mode !== 'public' || !publicHasMore;
   }
@@ -130,17 +136,8 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   }
 
   async function reload(nextMode = mode, append = false) {
-    mode = nextMode === 'mine' ? 'mine' : 'public';
-    if (mode === 'mine' && !hasVerifiedAccount()) {
-      ++loadGeneration;
-      portfolios = [];
-      publicCursor = null;
-      publicHasMore = false;
-      window.UniGoPortfolio.pagination.reset();
-      loadError.hidden = true;
-      render();
-      return portfolios;
-    }
+    // ศูนย์รวมพอร์ตแสดงเฉพาะรายการสาธารณะ พอร์ตส่วนตัวดูในหน้าโปรไฟล์
+    mode = 'public';
     const generation = ++loadGeneration;
     const useCursor = append && mode === 'public' ? publicCursor : null;
     if (!append) {
@@ -153,17 +150,11 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     loadError.hidden = true;
     updateTabs();
     try {
-      if (mode === 'mine') {
-        portfolios = await window.UniGoPortfolio.storage.getAll();
-        if (generation !== loadGeneration) return portfolios;
-        portfolios.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
-      } else {
-        const result = await window.UniGoPortfolio.storage.listPublic({ limit: 12, cursor: useCursor });
-        if (generation !== loadGeneration) return portfolios;
-        portfolios = append ? portfolios.concat(result.portfolios) : result.portfolios;
-        publicCursor = result.nextCursor || null;
-        publicHasMore = Boolean(result.hasMore && publicCursor);
-      }
+      const result = await window.UniGoPortfolio.storage.listPublic({ limit: 12, cursor: useCursor });
+      if (generation !== loadGeneration) return portfolios;
+      portfolios = append ? portfolios.concat(result.portfolios) : result.portfolios;
+      publicCursor = result.nextCursor || null;
+      publicHasMore = Boolean(result.hasMore && publicCursor);
       render();
       return portfolios;
     } catch {
@@ -196,9 +187,6 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     wrapper?.querySelector('.portfolio-open-cover')?.click();
   }
 
-  tabs.forEach((tab) => tab.addEventListener('click', () => {
-    reload(tab.dataset.portfolioView).then(openSearchResult);
-  }));
   loadMore.addEventListener('click', async () => {
     if (loadingMore || !publicHasMore) return;
     loadingMore = true;
@@ -218,11 +206,10 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     publicCursor = null;
     publicHasMore = false;
     window.UniGoPortfolio.pagination.reset();
-    if (!hasVerifiedAccount() && mode === 'mine') mode = 'public';
     reload(mode);
   });
 
-  window.UniGoPortfolio.feed = { reload: () => reload('mine') };
+  window.UniGoPortfolio.feed = { reload: () => reload('public') };
   if (filterUniversity && filterFaculty) {
     filterUniversity.addEventListener('change', () => {
       filterFaculty.value = '';
@@ -258,7 +245,7 @@ var uiText = window.UniGoPreferences?.t || (text => text);
         window.UniGoPortfolio.updateFacultySelect(filterFaculty, '', false);
       }
     } catch { /* Portfolio reads remain available if catalog lookup fails. */ }
-    mode = hasVerifiedAccount() ? 'mine' : 'public';
+    mode = 'public';
     await reload(mode);
     openSearchResult();
   })();

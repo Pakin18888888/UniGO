@@ -31,6 +31,7 @@
   <script src="assets/js/portfolio/portfolio-engagement.js" defer></script>
   <script src="assets/js/portfolio/portfolio-likes.js" defer></script>
   <script src="assets/js/portfolio/portfolio-manage.js" defer></script>
+  <script src="assets/js/settings-shell.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/portfolio/portfolio-card.js" defer></script>
   <script src="assets/js/post-text.js" defer></script>
@@ -41,9 +42,6 @@
   <script src="assets/js/feed/post-report.js" defer></script>
   <script src="assets/js/feed/post-manage.js" defer></script>
   <script src="assets/js/edit-profile.js" defer></script>
-  <script src="assets/js/settings.js" defer></script>
-  <script src="assets/js/account-actions.js" defer></script>
-  <script src="assets/js/account-security.js" defer></script>
   <script src="assets/js/exam-service.js" defer></script>
   <script src="assets/js/global-search-data.js" defer></script>
   <script src="assets/js/global-search.js" defer></script>
@@ -84,7 +82,7 @@
             <span class="profile-avatar" id="profile-avatar" data-profile-avatar aria-hidden="false" role="img" aria-label="รูปโปรไฟล์"></span>
             <div class="profile-actions">
               <button class="profile-edit-button" id="open-edit-profile" type="button">แก้ไขโปรไฟล์</button>
-              <button class="profile-edit-button" id="profile-follow-button" type="button" hidden>ติดตาม</button>
+              <button class="follow-button" id="profile-follow-button" type="button" hidden>ติดตาม</button>
             </div>
           </div>
           <h1 class="profile-name-line"><span id="profile-display-name">ผู้ใช้ UniGO</span><span class="profile-role-separator" aria-hidden="true">-</span><span class="profile-role" id="profile-role"></span></h1>
@@ -118,13 +116,13 @@
         </div>
       </article>
       <section class="profile-panel saved-panel card" id="profile-panel-saved" role="tabpanel" aria-labelledby="profile-tab-saved" tabindex="0" hidden>
-        <p class="saved-device-note">รายการที่บันทึกเก็บไว้เฉพาะอุปกรณ์นี้ และไม่ซิงค์ข้ามเครื่อง</p>
         <div class="saved-filters" role="group" aria-label="กรองรายการที่บันทึก">
           <button class="saved-filter is-active" type="button" aria-pressed="true" data-saved-filter="all">ทั้งหมด</button>
           <button class="saved-filter" type="button" aria-pressed="false" data-saved-filter="post">โพสต์</button>
           <button class="saved-filter" type="button" aria-pressed="false" data-saved-filter="portfolio">พอร์ตโฟลิโอ</button>
           <button class="saved-filter" type="button" aria-pressed="false" data-saved-filter="exam">ข้อสอบ</button>
         </div>
+        <p class="saved-device-note">รายการที่บันทึกเก็บไว้เฉพาะอุปกรณ์นี้ และไม่ซิงค์ข้ามเครื่อง</p>
         <p class="saved-count" id="saved-count" role="status" aria-live="polite"></p>
         <p class="saved-error" id="saved-error" role="alert" hidden></p>
         <div class="saved-list" id="saved-items-list"></div>
@@ -214,83 +212,6 @@
     </form>
   </dialog>
 
-  <dialog class="settings-dialog" id="settings-dialog" aria-modal="true" aria-labelledby="settings-title" aria-describedby="settings-description">
-    <header class="settings-header">
-      <div><h2 id="settings-title">ตั้งค่าบัญชี</h2><p id="settings-description">จัดการข้อมูลบัญชี ความปลอดภัย และความเป็นส่วนตัว</p></div>
-      <button class="settings-close" id="close-settings" type="button" aria-label="ปิดการตั้งค่า">×</button>
-    </header>
-    <div class="settings-layout">
-      <nav class="settings-navigation" role="tablist" aria-label="หมวดการตั้งค่า" aria-orientation="vertical">
-        <button class="settings-nav-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="settings-panel-account" tabindex="0" data-settings-tab="account">ข้อมูลบัญชี</button>
-        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-security" tabindex="-1" data-settings-tab="security">ความปลอดภัย</button>
-        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-privacy" tabindex="-1" data-settings-tab="privacy">ความเป็นส่วนตัว</button>
-        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-appearance" tabindex="-1" data-settings-tab="appearance">ธีมและภาษา</button>
-        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-manage" tabindex="-1" data-settings-tab="manage">จัดการบัญชี</button>
-      </nav>
-      <form class="settings-form" id="settings-form" novalidate>
-        <div class="settings-panels">
-          <section class="settings-panel" id="settings-panel-account" role="tabpanel" aria-labelledby="settings-account-heading" data-settings-panel="account">
-            <h3 id="settings-account-heading">ข้อมูลบัญชี</h3><p class="settings-panel-intro">จัดการ Username สำหรับเข้าสู่ระบบและอีเมลกู้คืน</p>
-            <div class="settings-field"><label for="settings-username">ชื่อผู้ใช้</label><input id="settings-username" type="text" autocomplete="username" maxlength="30" aria-describedby="settings-username-help settings-username-error"><span class="settings-help" id="settings-username-help">ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข หรือ _ จำนวน 3–30 ตัว · ต้องยืนยันรหัสผ่านปัจจุบัน</span><span class="settings-error" id="settings-username-error" hidden></span></div>
-            <div class="settings-field"><label for="settings-username-current-password">รหัสผ่านปัจจุบันเพื่อยืนยัน</label><input id="settings-username-current-password" type="password" autocomplete="current-password" aria-describedby="settings-username-password-error"><span class="settings-error" id="settings-username-password-error" hidden></span></div>
-            <button class="settings-save-button settings-action-button" id="save-settings-username" type="button">บันทึก Username</button>
-            <div class="settings-field"><label for="settings-email">อีเมลปัจจุบัน</label><input id="settings-email" type="email" readonly></div>
-            <div class="settings-field"><label for="new-account-email">อีเมลใหม่</label><input id="new-account-email" type="email" autocomplete="email" maxlength="254"></div>
-            <div class="settings-field"><label for="email-password">รหัสผ่านปัจจุบัน</label><input id="email-password" type="password" autocomplete="current-password"></div>
-            <button class="settings-save-button" type="button" id="request-email">ส่งลิงก์ยืนยัน</button>
-            <p role="status" id="pending-email"></p>
-          </section>
-
-          <section class="settings-panel" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-security-heading" data-settings-panel="security" hidden>
-            <h3 id="settings-security-heading">ความปลอดภัย</h3><p class="settings-panel-intro">เปลี่ยนรหัสผ่านสำหรับบัญชีของคุณ</p>
-            <fieldset class="settings-password-group"><legend>เปลี่ยนรหัสผ่าน</legend><p class="settings-help">ต้องยืนยันรหัสผ่านปัจจุบัน รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์ เมื่อเปลี่ยนสำเร็จ ระบบจะออกจากทุก session</p>
-              <div class="settings-field"><label for="settings-current-password">รหัสผ่านปัจจุบัน</label><div class="settings-password-input"><input id="settings-current-password" type="password" autocomplete="current-password" aria-describedby="settings-current-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-current-password" aria-controls="settings-current-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-current-password-error" hidden></span></div>
-              <div class="settings-field"><label for="settings-new-password">รหัสผ่านใหม่</label><div class="settings-password-input"><input id="settings-new-password" type="password" autocomplete="new-password" aria-describedby="settings-new-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-new-password" aria-controls="settings-new-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-new-password-error" hidden></span></div>
-              <div class="settings-field"><label for="settings-confirm-password">ยืนยันรหัสผ่านใหม่</label><div class="settings-password-input"><input id="settings-confirm-password" type="password" autocomplete="new-password" aria-describedby="settings-confirm-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-confirm-password" aria-controls="settings-confirm-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-confirm-password-error" hidden></span></div>
-              <button class="settings-save-button settings-action-button" id="save-settings-password" type="button">เปลี่ยนรหัสผ่าน</button>
-            </fieldset>
-          </section>
-
-          <section class="settings-panel" id="settings-panel-privacy" role="tabpanel" aria-labelledby="settings-privacy-heading" data-settings-panel="privacy" hidden>
-            <h3 id="settings-privacy-heading">ความเป็นส่วนตัว</h3><p class="settings-panel-intro">การตั้งค่านี้บันทึกในโปรไฟล์ด้วยค่า private, followers หรือ public</p>
-            <div class="settings-field"><label for="settings-contact-visibility">การแสดงข้อมูลติดต่อบนโปรไฟล์</label><select id="settings-contact-visibility" aria-describedby="settings-contact-status"><option value="private">ส่วนตัว</option><option value="followers">ผู้ติดตาม</option><option value="public">สาธารณะ</option></select><p class="settings-contact-status" id="settings-contact-status">ระบบยังไม่เผยแพร่อีเมลหรือข้อมูลติดต่อในโปรไฟล์สาธารณะ การตั้งค่านี้จึงไม่ทำให้ข้อมูลส่วนตัวถูกเปิดเผย</p></div>
-            <button class="settings-save-button settings-action-button" id="save-settings-privacy" type="button">บันทึกความเป็นส่วนตัว</button>
-          </section>
-
-          <section class="settings-panel" id="settings-panel-appearance" role="tabpanel" aria-labelledby="settings-appearance-heading" data-settings-panel="appearance" hidden>
-            <h3 id="settings-appearance-heading">ธีมและภาษา</h3><p class="settings-panel-intro">การตั้งค่าธีมและภาษาเป็น preference เฉพาะอุปกรณ์ ไม่ได้ส่งไปยังบัญชีหรือฐานข้อมูล</p>
-            <div class="settings-field"><label for="user-theme">ธีม</label><select id="user-theme"><option value="light">สว่าง</option><option value="dark">มืด</option></select></div>
-            <div class="settings-field"><label for="user-language">ภาษา</label><select id="user-language"><option value="th">ไทย</option><option value="en">English</option></select></div>
-          </section>
-
-          <section class="settings-panel" id="settings-panel-manage" role="tabpanel" aria-labelledby="settings-manage-heading" data-settings-panel="manage" hidden>
-            <h3 id="settings-manage-heading">จัดการบัญชี</h3><p>การปิดบัญชีจะออกจากระบบทุกอุปกรณ์ ข้อมูลของคุณจะถูกเก็บไว้ ติดต่อผู้ดูแลระบบเพื่อเปิดบัญชีอีกครั้ง</p>
-            <button class="account-delete-button" type="button" id="open-deactivate">ปิดใช้งานบัญชี</button>
-            <button class="settings-cancel-button" id="settings-logout" type="button">ออกจากระบบ</button>
-          </section>
-        </div>
-        <p class="settings-form-status" id="settings-form-status" role="alert" aria-live="assertive"></p>
-        <footer class="settings-footer"><button class="settings-cancel-button" id="cancel-settings" type="button">ปิดการตั้งค่า</button></footer>
-      </form>
-    </div>
-  </dialog>
-
-  <dialog class="account-dialog" id="logout-dialog" aria-modal="true" aria-labelledby="logout-title" aria-describedby="logout-description">
-    <h2 id="logout-title">ต้องการออกจากระบบหรือไม่?</h2><p id="logout-description">ระบบจะยกเลิก session บนเซิร์ฟเวอร์หลังยืนยันการออกจากระบบ</p><p class="account-draft-note" id="logout-draft-note" hidden>มีข้อมูลร่างที่ยังไม่บันทึก ข้อมูลร่างเหล่านั้นจะไม่ถูกบันทึก</p>
-    <div class="account-dialog-actions"><button class="settings-cancel-button" id="cancel-logout" type="button">ยกเลิก</button><button class="account-logout-button" id="confirm-logout" type="button">ออกจากระบบ</button></div>
-  </dialog>
-
-  <dialog class="account-dialog" id="deactivate-dialog" aria-labelledby="deactivate-title">
-    <form id="deactivate-form">
-      <h2 id="deactivate-title">ยืนยันการปิดบัญชี</h2>
-      <label class="settings-field">รหัสผ่านปัจจุบัน<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-      <label><input type="checkbox" name="confirm" required>ฉันเข้าใจว่าข้อมูลจะถูกเก็บไว้ และผู้ดูแลระบบเท่านั้นที่เปิดบัญชีกลับได้</label>
-      <p role="alert"></p><div class="account-dialog-actions"><button type="button" id="cancel-deactivate">ยกเลิก</button><button class="account-delete-button" type="submit">ปิดใช้งานบัญชี</button></div>
-    </form>
-  </dialog>
-
-
-
   <div id="portfolio-viewer-overlay" class="portfolio-overlay portfolio-viewer-overlay" hidden>
     <section id="portfolio-viewer" class="portfolio-modal portfolio-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-viewer-title" tabindex="-1">
       <button id="close-portfolio-viewer" class="portfolio-close" type="button" aria-label="ปิดรายละเอียดพอร์ต">×</button>
@@ -304,7 +225,6 @@
           <button id="portfolio-share" type="button" aria-label="แชร์พอร์ต"><img src="assets/icons/share.svg" alt=""><span>0</span></button>
         </div>
         <div id="portfolio-comment-list" class="comments"></div>
-        <p>ถูกใจและความคิดเห็นพอร์ตยังไม่มี API รองรับ</p>
         <form id="portfolio-comment-form" class="comment-form" hidden><input aria-label="ความคิดเห็นพอร์ต" placeholder="เขียนความคิดเห็น..." required><button class="primary-button" type="submit">ส่ง</button></form>
         <p id="portfolio-social-status" class="portfolio-social-status" role="status"></p>
       </div>

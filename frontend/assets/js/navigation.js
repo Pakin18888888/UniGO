@@ -128,13 +128,14 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   menuIcon.alt = '';
   menuToggle.replaceChildren(menuIcon);
 
-  // เปิดเมนูบัญชีจากหน้า Jan แล้วส่งต่อ Settings ไปยัง modal ของ Profile
-  function openAccountSettings(opener) {
-    if (profileModalAvailable && window.UniGoProfileSettings) {
+  // เปิดป๊อปอัปบนหน้าปัจจุบัน โดยไม่เปลี่ยนเส้นทางไปหน้าโปรไฟล์
+  async function openAccountSettings(opener) {
+    try {
+      await window.UniGoSettingsShell.load();
       window.UniGoProfileSettings.open(opener);
-      return;
+    } catch (error) {
+      window.alert(error.message || uiText('เปิดการตั้งค่าไม่สำเร็จ กรุณาลองอีกครั้ง'));
     }
-    window.location.assign(getAccountMenuRoute('settings'));
   }
 
   // ออกจากระบบและกลับไปยังหน้าเข้าสู่ระบบ (index.html)
@@ -207,4 +208,22 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     if (!event.target.closest('.menu-area') && !settingsMenu.hidden) setMenuOpen(false);
   });
   document.addEventListener('keydown', handleMenuKeydown);
+}());
+
+// ให้ไอคอนตอบสนองเบา ๆ เมื่อกด ใช้ร่วมกับปุ่มที่สร้างเพิ่มภายหลังได้
+(function () {
+  const animations = new WeakMap();
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('.save-button, .post-actions button, .portfolio-card-like, .post-more, .menu-toggle');
+    if (!button || button.disabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const icon = button.querySelector('img, svg');
+    if (!icon || typeof icon.animate !== 'function') return;
+    animations.get(icon)?.cancel();
+    animations.set(icon, icon.animate([
+      { transform: 'scale(1)' },
+      { transform: 'scale(.82)', offset: .2 },
+      { transform: 'scale(1.18)', offset: .6 },
+      { transform: 'scale(1)' }
+    ], { duration: 260, easing: 'ease-out' }));
+  }, true);
 }());

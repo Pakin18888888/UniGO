@@ -19,7 +19,7 @@ async function findAllCategories() {
 /**
  * ดึงรายการข้อสอบพร้อมกรองหมวดหมู่ ค้นหา และแบ่งหน้า
  */
-async function findExams({ category = '', q = '', page = 1, limit = 10 }) {
+async function findExams({ category = '', subject = '', q = '', page = 1, limit = 10 }) {
   const conditions = [];
   const params = [];
 
@@ -32,6 +32,11 @@ async function findExams({ category = '', q = '', page = 1, limit = 10 }) {
       conditions.push('c.slug = ?');
       params.push(String(category).toLowerCase());
     }
+  }
+
+  if (subject) {
+    conditions.push('e.subject LIKE ?');
+    params.push(`${subject}%`);
   }
 
   if (q) {

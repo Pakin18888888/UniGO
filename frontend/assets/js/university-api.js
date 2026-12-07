@@ -57,6 +57,7 @@
     const path = queryPath(`/api/v1/universities/${encodeURIComponent(key)}/programs`, {
       faculty_id: options.facultyId,
       q: options.q,
+      includePrograms: options.includePrograms === false ? 'false' : undefined,
     });
     const data = payloadData(await request(path), uiText('คณะและหลักสูตร'));
     if (!Array.isArray(data.faculties)) throw new Error(uiText('รูปแบบคณะและหลักสูตรไม่ถูกต้อง'));
@@ -108,7 +109,7 @@
       const workers = Array.from({ length: Math.min(4, universities.length) }, async () => {
         while (cursor < universities.length) {
           const university = universities[cursor++];
-          const result = await programs(university.id);
+          const result = await programs(university.id, { includePrograms: false });
           result.faculties.forEach((faculty) => faculties.push({ ...faculty, university }));
         }
       });

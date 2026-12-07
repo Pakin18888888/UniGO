@@ -26,7 +26,7 @@
   let sequence = 0;
   let timer = 0;
   const storageKey = 'unigo-recent-searches';
-  const icons = { people: 'portfolio.svg', post: 'comment.svg', hashtag: 'comment.svg' };
+  const icons = { people: 'portfolio.svg', post: 'comment.svg', hashtag: 'comment.svg', portfolio: 'portfolio.svg', exam: 'exam.svg', university: 'university.svg' };
 
   function recentSearches() {
     try {
@@ -95,10 +95,6 @@
     const query = input.value.trim();
     const current = ++sequence;
     if (!query) { render([], ''); return; }
-    if (window.UniGoSearch.unsupported.has(category)) {
-      render([], uiText('หมวดนี้ยังไม่มี API ค้นหาสาธารณะ ผลลัพธ์จึงไม่แสดงข้อมูลจำลอง'));
-      return;
-    }
     render([], uiText('กำลังค้นหา…'));
     try {
       const result = await window.UniGoSearch.search(query, category);
@@ -127,10 +123,7 @@
     button.textContent = label;
     button.dataset.category = key;
     button.setAttribute('aria-pressed', String(key === category));
-    if (window.UniGoSearch.unsupported.has(key)) {
-      button.disabled = true;
-      button.title = uiText('ยังไม่มี API สำหรับค้นหาหมวดนี้');
-    } else button.addEventListener('click', () => {
+    button.addEventListener('click', () => {
       category = key;
       categories.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
       searchNow();

@@ -238,6 +238,7 @@ async function deleteAvatar(userId) {
 
 module.exports = {
     AVATAR_DIR,
+    processImage,
     saveAvatar,
     removeLocalAvatar,
     deleteAvatar

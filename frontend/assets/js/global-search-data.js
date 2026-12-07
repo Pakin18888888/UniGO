@@ -1,21 +1,23 @@
-// Only search endpoints that exist in the API are surfaced as shared results.
+// Shared search adapter over the existing public and catalog APIs.
 (function () {
   'use strict';
+  var uiText = window.UniGoPreferences?.t || (text => text);
   const types = {
-    people: 'ผู้ใช้งาน',
-    post: 'โพสต์',
-    hashtag: 'แฮชแท็ก',
-    portfolio: 'พอร์ต (ยังไม่มี API ค้นหาสาธารณะ)',
-    exam: 'ข้อสอบ (ยังไม่มี API ค้นหาทั่วไป)',
-    university: 'มหาวิทยาลัย (ยังไม่มี API ค้นหาทั่วไป)'
+    people: uiText('ผู้ใช้งาน'),
+    post: uiText('โพสต์'),
+    hashtag: uiText('แฮชแท็ก'),
+    portfolio: uiText('พอร์ต'),
+    exam: uiText('ข้อสอบ'),
+    university: uiText('มหาวิทยาลัย')
   };
-  const unsupported = new Set(['portfolio', 'exam', 'university']);
+  const unsupported = new Set();
 
   async function search(query, category = 'all', cursors = {}) {
     const term = String(query || '').trim();
     if (!term) return { items: [], pagination: {}, unsupported: false };
+    if (Array.from(term).length > 100) throw new Error('คำค้นหาต้องไม่เกิน 100 ตัวอักษร');
     if (unsupported.has(category)) return { items: [], pagination: {}, unsupported: true };
-    const selected = category === 'all' ? ['people', 'post', 'hashtag'] : [category];
+    const selected = category === 'all' ? ['people', 'post', 'hashtag', 'portfolio', 'exam', 'university'] : [category];
     const jobs = selected.map(async (type) => {
       if (type === 'people') {
         const result = await window.UniGoSocialApi.searchUsers(term, { limit: 5, cursor: cursors.people });
@@ -41,6 +43,35 @@
           title: '#' + hashtag.name, detail: String(hashtag.postCount) + ' โพสต์',
           href: 'Search.html?type=hashtag&name=' + encodeURIComponent(hashtag.name)
         })), page: { nextCursor: null, hasMore: false } };
+      }
+      if (type === 'portfolio') {
+        const result = await window.UniGoPortfolio.storage.listPublic({ limit: 5, cursor: cursors.portfolio, q: term });
+        return { items: result.portfolios.map((portfolio) => ({
+          type: 'portfolio', id: portfolio.id, portfolio,
+          title: portfolio.title,
+          detail: (portfolio.author?.displayName || portfolio.author?.username || 'สมาชิก UniGO') + (portfolio.summary ? ' · ' + portfolio.summary : ''),
+          href: 'profile.html?user=' + encodeURIComponent(portfolio.authorId)
+        })), page: { nextCursor: result.nextCursor, hasMore: Boolean(result.hasMore) } };
+      }
+      if (type === 'exam') {
+        const page = Math.max(1, Number(cursors.exam) || 1);
+        const result = await window.UniGoExamService.listExams({ q: term, page, limit: 5 });
+        return { items: result.items.map((exam) => ({
+          type: 'exam', id: exam.id, exam,
+          title: exam.title,
+          detail: [exam.category_name || exam.category_slug, exam.subject, exam.exam_year].filter(Boolean).join(' · '),
+          href: 'Exam%20Library.html?id=' + encodeURIComponent(exam.id)
+        })), page: { nextCursor: page < Number(result.pagination.totalPages) ? String(page + 1) : null, hasMore: page < Number(result.pagination.totalPages) } };
+      }
+      if (type === 'university') {
+        const page = Math.max(1, Number(cursors.university) || 1);
+        const result = await window.UniGoUniversityApi.list({ q: term, page, limit: 5 });
+        return { items: result.items.map((university) => ({
+          type: 'university', id: university.id, university,
+          title: university.name,
+          detail: [university.shortName, university.province].filter(Boolean).join(' · '),
+          href: 'university.html?id=' + encodeURIComponent(university.id)
+        })), page: { nextCursor: page < Number(result.pagination.totalPages) ? String(page + 1) : null, hasMore: page < Number(result.pagination.totalPages) } };
       }
       return { items: [], page: { nextCursor: null, hasMore: false } };
     });

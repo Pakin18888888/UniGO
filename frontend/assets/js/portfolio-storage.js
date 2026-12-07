@@ -27,10 +27,13 @@
       caption: portfolio.title,
       summary: portfolio.summary || '',
       visibility: portfolio.visibility,
+      universityId: portfolio.universityId == null ? null : String(portfolio.universityId),
+      facultyId: portfolio.facultyId == null ? null : String(portfolio.facultyId),
       deletedAt: portfolio.deletedAt || null,
       items: ordered,
       deletedItems: normalized.filter((item) => Boolean(item.deletedAt)),
-      cover: ordered[0]?.imageUrl || null,
+      cover: portfolio.coverUrl || ordered[0]?.imageUrl || null,
+      coverUrl: portfolio.coverUrl || null,
       images: ordered.slice(1).map((item) => item.imageUrl).filter(Boolean),
       createdAt: portfolio.createdAt,
       updatedAt: portfolio.updatedAt,
@@ -78,6 +81,7 @@
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new TypeError('Portfolio directory limit must be from 1 to 50.');
     const query = new URLSearchParams({ limit: String(limit) });
     if (options.cursor !== undefined && options.cursor !== null && options.cursor !== '') query.set('cursor', String(options.cursor));
+    if (typeof options.q === 'string' && options.q.trim()) query.set('q', options.q.trim());
     const payload = await api.request('/api/v1/portfolios?' + query.toString());
     const result = unwrap(payload, 'portfolios');
     if (!Array.isArray(result)) throw new Error('รายการพอร์ตสาธารณะจากเซิร์ฟเวอร์ไม่ถูกต้อง');
@@ -105,8 +109,11 @@
         caption: portfolio.title,
         summary: portfolio.summary || '',
         visibility: 'public',
+        universityId: portfolio.universityId == null ? null : String(portfolio.universityId),
+        facultyId: portfolio.facultyId == null ? null : String(portfolio.facultyId),
         createdAt: portfolio.createdAt,
         cover: typeof portfolio.coverUrl === 'string' ? portfolio.coverUrl : null,
+        coverUrl: typeof portfolio.coverUrl === 'string' ? portfolio.coverUrl : null,
         images: [],
         items: [],
         source: 'api',
@@ -178,6 +185,8 @@
       summary: String(card.summary || '').trim() || null,
       visibility: ['public', 'private'].includes(card.visibility) ? card.visibility : 'private'
     };
+    if (Object.hasOwn(card, 'universityId')) body.universityId = card.universityId == null ? null : String(card.universityId);
+    if (Object.hasOwn(card, 'facultyId')) body.facultyId = card.facultyId == null ? null : String(card.facultyId);
     if (card.deletedAt) throw new Error('กู้คืนพอร์ตก่อนแก้ไข');
     const state = { succeeded: [], writeSucceeded: false };
     try {
@@ -186,13 +195,22 @@
       catch (error) { if (error.status !== 404) throw error; }
       if (!portfolio) {
         portfolio = unwrapStep(state, 'สร้างพอร์ต', await requestStep(state, 'สร้างพอร์ต', 'POST', '/api/v1/portfolios', { json: body }), 'portfolio', 'POST', '/api/v1/portfolios');
-      } else if (portfolio.title !== body.title || (portfolio.summary ?? null) !== body.summary || portfolio.visibility !== body.visibility) {
+      } else if (portfolio.title !== body.title || (portfolio.summary ?? null) !== body.summary || portfolio.visibility !== body.visibility ||
+          (Object.hasOwn(body, 'universityId') && String(portfolio.universityId || '') !== String(body.universityId || '')) ||
+          (Object.hasOwn(body, 'facultyId') && String(portfolio.facultyId || '') !== String(body.facultyId || ''))) {
         portfolio = unwrapStep(state, 'อัปเดตข้อมูลพอร์ต', await requestStep(state, 'อัปเดตข้อมูลพอร์ต', 'PATCH', '/api/v1/portfolios/me', { json: body }), 'portfolio', 'PATCH', '/api/v1/portfolios/me');
       }
 
       let oldItems = [];
       try { oldItems = unwrapStep(state, 'โหลดรายการผลงานเดิม', await requestStep(state, 'โหลดรายการผลงานเดิม', 'GET', '/api/v1/portfolios/me/items'), 'items', 'GET', '/api/v1/portfolios/me/items'); }
       catch (error) { if (error.status !== 404) throw error; }
+      if (isBlob(card.coverFile)) {
+        const coverBody = new FormData();
+        coverBody.append('image', card.coverFile, card.coverFile.name || 'portfolio-cover');
+        await requestStep(state, 'อัปโหลดหน้าปก', 'PUT', '/api/v1/portfolios/me/cover', { body: coverBody });
+      } else if (card.removeCover) {
+        await requestStep(state, 'นำหน้าปกออก', 'DELETE', '/api/v1/portfolios/me/cover');
+      }
       const desiredImages = (Array.isArray(card.cover) ? card.cover : card.cover ? [card.cover] : [])
         .concat(Array.isArray(card.images) ? card.images : []).filter(Boolean);
       const retainedItemIds = new Set((Array.isArray(card.pendingItemIds) ? card.pendingItemIds : [])

@@ -272,6 +272,8 @@ window.UniGoEnglish = Object.freeze({
   "รูปปก": "Cover image",
   "เปลี่ยนรูปปก": "Change cover",
   "ลบรูปปก": "Remove cover",
+  "รูปปกบันทึกในโปรไฟล์ของคุณแล้ว": "Your profile cover is saved.",
+  "การบันทึกรูปปกต้องใช้การอัปเกรดฐานข้อมูล 026; ยังเลือกไฟล์ไม่ได้": "Saving a profile cover requires database migration 026; file selection is unavailable until then.",
   "รูปโปรไฟล์รองรับ JPEG, PNG และ WebP ไม่เกิน 5 MB · รูปปกยังไม่มี API บันทึก": "JPEG, PNG and WebP up to 5 MB. Cover uploads are unavailable.",
   "ข้อมูลส่วนตัว": "Personal information",
   "ชื่อที่แสดง": "Display name",

@@ -1,6 +1,8 @@
 
 # UniGO! Database Design
 
+The application mysql2 pool uses `timezone: 'Z'` and initializes each MariaDB pooled session to `+00:00`. `DATETIME` values written with `UTC_TIMESTAMP()` remain UTC wall-clock values; `TIMESTAMP` conversions occur in the UTC session. No global server timezone or historical rows are changed. Runtime confirmation remains pending until an isolated DB check reads `@@session.time_zone` from multiple pooled connections.
+
 ## Integrated Schema Status
 
 The current integrated schema is defined by migrations `001`–`025` in the MySQL and MariaDB migration directories. The MariaDB source is compatible with MariaDB 10.11.16.
@@ -10,6 +12,12 @@ The current integrated schema is defined by migrations `001`–`025` in the MySQ
 - 28 foreign-key constraints, 11 unique constraints/indexes, and 30 ordinary secondary index declarations (41 secondary indexes total when unique indexes are included).
 - Kin owns migrations `001`–`015`; University Explorer, Exam Library, and Chat use additive migrations `016`–`024`.
 - The previous design notes below include planning-era status text; the checked-in migrations are authoritative for the integrated schema.
+
+### Migration 026 — source prepared, not applied
+
+`database/migrations-mariadb/026_add_portfolio_university_and_cover.sql` is executed by the controlled migration-026 runner handler only. It adds nullable `portfolios.university_id INT UNSIGNED`, `portfolios.faculty_id INT UNSIGNED`, `portfolios.cover_image_key VARCHAR(500)`, and `profiles.cover_url VARCHAR(500)`. It also adds the faculty composite unique key, portfolio target indexes and foreign keys, and a CHECK that prevents a faculty without a university. The foreign keys use RESTRICT; existing rows remain NULL and are not inferred from profile education text. The expected count after a verified upgrade is 26 tables, 26 primary keys and 30 foreign keys; this is an expected target, not a claim that any database has applied migration 026.
+
+The existing deployed baseline remains migrations 001–025: 26 total tables including `schema_migrations`, 26 primary keys and 28 foreign keys. Verify migration history and checksums before applying 026 to an isolated rehearsal schema. Do not apply it to `unigo_db` without explicit approval and a verified backup/recovery plan.
 
 ### Migration 025 and isolated testing
 

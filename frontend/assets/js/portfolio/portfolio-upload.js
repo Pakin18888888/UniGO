@@ -14,9 +14,42 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   const universitySelect = document.querySelector('#portfolio-university');
   const facultySelect = document.querySelector('#portfolio-faculty');
   const status = document.querySelector('#portfolio-form-status');
-  const options = window.UniGoPortfolio.options;
-  window.UniGoPortfolio.fillSelect(universitySelect, options.universities, uiText('เลือกมหาวิทยาลัย'));
-  window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
+  const categoryFieldset = document.querySelector('#portfolio-category-fieldset');
+  const categoryStatus = document.querySelector('#portfolio-category-status');
+  const coverStatus = document.querySelector('#portfolio-cover-capability');
+  const coverInput = document.querySelector('#portfolio-cover-input');
+  const coverPreview = document.querySelector('#portfolio-cover-preview');
+  const coverRemoveButton = document.querySelector('#portfolio-cover-remove');
+  let targetUniversityEnabled = false;
+  let separateCoverEnabled = false;
+  coverInput.disabled = true;
+  let coverFile = null;
+  let removeCover = false;
+  let coverPreviewUrl = '';
+  const capabilitiesReady = Promise.all([
+    window.UniGoPortfolio.catalogReady,
+    window.UniGoApi.request('/api/v1/portfolios/capabilities')
+  ]).then(([, payload]) => {
+    if (!payload?.success || typeof payload.data?.targetUniversity !== 'boolean') throw new Error('capability response unavailable');
+    window.UniGoPortfolio.fillSelect(universitySelect, window.UniGoPortfolio.options.universities, uiText('ไม่ระบุมหาวิทยาลัย'));
+    window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
+    targetUniversityEnabled = payload.data.targetUniversity;
+    separateCoverEnabled = payload.data.separateCover;
+    window.UniGoPortfolio.capabilities = payload.data;
+    categoryFieldset.disabled = !targetUniversityEnabled;
+    categoryStatus.textContent = targetUniversityEnabled
+      ? uiText('เลือกมหาวิทยาลัยและคณะจากข้อมูลจริงของระบบได้ (ไม่บังคับ)')
+      : uiText('ต้องอัปเกรดฐานข้อมูลก่อนบันทึกมหาวิทยาลัยและคณะของพอร์ต');
+    coverInput.disabled = !separateCoverEnabled;
+    coverInput.previousElementSibling?.setAttribute('aria-disabled', String(!separateCoverEnabled));
+    coverStatus.classList.toggle('is-disabled', !separateCoverEnabled);
+    coverStatus.querySelector('span').textContent = separateCoverEnabled
+      ? uiText('รูปหน้าปกถูกจัดเก็บแยกจากรายการผลงาน')
+      : uiText('ใช้รูปผลงานรายการแรกเป็นหน้าปกระหว่างรอการอัปเกรดฐานข้อมูล');
+  }).catch(() => {
+    categoryStatus.textContent = uiText('โหลดข้อมูลมหาวิทยาลัยหรือสถานะฐานข้อมูลไม่สำเร็จ');
+    coverInput.disabled = true;
+  });
   universitySelect.addEventListener('change', () => {
     window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
   });
@@ -145,6 +178,13 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     document.querySelector('#portfolio-form-title').textContent = uiText('แชร์พอร์ตโฟลิโอของคุณ');
     submitButton.textContent = uiText('แชร์พอร์ต');
     imageFiles = [];
+    coverFile = null;
+    removeCover = false;
+    coverInput.value = '';
+    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    coverPreviewUrl = '';
+    coverPreview.replaceChildren();
+    coverRemoveButton.hidden = true;
     showStatus('', false);
     renderPreviews();
   }
@@ -156,7 +196,8 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     document.querySelector('#portfolio-caption').focus();
   }
   // เปิดฟอร์มเดิมพร้อมข้อมูลและไฟล์รูป โดยรักษา id และวันสร้างเดิม
-  function editPortfolio(portfolio) {
+  async function editPortfolio(portfolio) {
+    await capabilitiesReady;
     if (saving || !window.UniGoPortfolio.isOwnPortfolio(portfolio)) return;
     resetForm();
     editingPortfolio = portfolio;
@@ -169,6 +210,20 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     document.querySelector('#portfolio-caption').value = portfolio.caption || '';
     document.querySelector('#portfolio-summary').value = portfolio.summary || '';
     document.querySelector('#portfolio-visibility').value = portfolio.visibility || 'private';
+    const existingCover = portfolio.coverUrl || (!separateCoverEnabled ? portfolio.cover : null);
+    if (existingCover) {
+      const image = document.createElement('img');
+      image.src = existingCover;
+      image.alt = uiText('หน้าปกพอร์ตปัจจุบัน');
+      coverPreview.replaceChildren(image);
+      coverRemoveButton.hidden = !separateCoverEnabled || !portfolio.coverUrl;
+    }
+    if (targetUniversityEnabled) {
+      universitySelect.value = portfolio.universityId ? String(portfolio.universityId) : '';
+      universitySelect.dispatchEvent(new Event('change'));
+      window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true, portfolio.facultyId);
+      facultySelect.dispatchEvent(new Event('change'));
+    }
     document.querySelector('#portfolio-form-title').textContent = uiText('แก้ไขพอร์ตโฟลิโอ');
     submitButton.textContent = uiText('บันทึกการแก้ไข');
     renderPreviews();
@@ -182,6 +237,30 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     addPortfolioImages(imagesInput.files);
     imagesInput.value = '';
   });
+  coverInput.addEventListener('change', () => {
+    const file = coverInput.files?.[0];
+    coverInput.value = '';
+    if (!file) return;
+    const issue = isValidImage(file);
+    if (issue) { showStatus(issue, true); return; }
+    coverFile = file;
+    removeCover = false;
+    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    coverPreviewUrl = URL.createObjectURL(file);
+    const image = document.createElement('img');
+    image.src = coverPreviewUrl;
+    image.alt = uiText('ตัวอย่างหน้าปกพอร์ต');
+    coverPreview.replaceChildren(image);
+    coverRemoveButton.hidden = false;
+  });
+  coverRemoveButton.addEventListener('click', () => {
+    coverFile = null;
+    removeCover = Boolean(editingPortfolio?.coverUrl);
+    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    coverPreviewUrl = '';
+    coverPreview.replaceChildren();
+    coverRemoveButton.hidden = true;
+  });
   ['dragenter', 'dragover'].forEach((type) => imagesDropzone.addEventListener(type, (event) => {
     event.preventDefault();
     imagesDropzone.classList.add('is-dragging');
@@ -191,6 +270,30 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     imagesDropzone.classList.remove('is-dragging');
   }));
   imagesDropzone.addEventListener('drop', (event) => addPortfolioImages(event.dataTransfer.files));
+  const coverDropzone = coverInput.previousElementSibling;
+  ['dragenter', 'dragover'].forEach((type) => coverDropzone?.addEventListener(type, (event) => {
+    event.preventDefault();
+    coverDropzone.classList.add('is-dragging');
+  }));
+  ['dragleave', 'drop'].forEach((type) => coverDropzone?.addEventListener(type, (event) => {
+    event.preventDefault();
+    coverDropzone.classList.remove('is-dragging');
+  }));
+  coverDropzone?.addEventListener('drop', (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (!file || saving) return;
+    const issue = isValidImage(file);
+    if (issue) { showStatus(issue, true); return; }
+    coverFile = file;
+    removeCover = false;
+    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    coverPreviewUrl = URL.createObjectURL(file);
+    const image = document.createElement('img');
+    image.src = coverPreviewUrl;
+    image.alt = uiText('ตัวอย่างหน้าปกพอร์ต');
+    coverPreview.replaceChildren(image);
+    coverRemoveButton.hidden = false;
+  });
   imagesDropzone.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); imagesInput.click(); }
   });
@@ -219,6 +322,10 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     form.querySelectorAll('input, select, textarea, button').forEach((element) => {
       if (!element.closest('.portfolio-category-fieldset')) element.disabled = value;
     });
+    if (!value) {
+      coverInput.disabled = !separateCoverEnabled;
+      facultySelect.disabled = !universitySelect.value;
+    }
     closeButton.disabled = value;
   }
 
@@ -240,6 +347,11 @@ var uiText = window.UniGoPreferences?.t || (text => text);
         caption: title,
         summary: document.querySelector('#portfolio-summary').value.trim(),
         visibility: document.querySelector('#portfolio-visibility').value,
+        ...(targetUniversityEnabled ? {
+          universityId: universitySelect.value || null,
+          facultyId: facultySelect.value || null
+        } : {}),
+        ...(separateCoverEnabled ? { coverFile, removeCover } : {}),
         cover: null,
         pendingItemIds: pendingItemIds.slice(),
         images: imageFiles.slice(),

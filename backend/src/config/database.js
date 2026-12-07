@@ -67,8 +67,20 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: limit,
   queueLimit: 0,
-
+  timezone: 'Z',
   charset: 'utf8mb4'
+});
+
+// mysql2's timezone controls JavaScript Date serialization/parsing. MariaDB's
+// session timezone is set separately on every newly created pooled connection
+// so TIMESTAMP values and UTC-labelled API timestamps share the same basis.
+pool.on('connection', connection => {
+  connection.query("SET SESSION time_zone = '+00:00'", error => {
+    if (error) {
+      console.error('Database UTC session initialization failed:', error.code || 'DB_ERROR');
+      connection.destroy();
+    }
+  });
 });
 
 module.exports = { pool };

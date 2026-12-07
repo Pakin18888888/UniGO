@@ -32,6 +32,7 @@
           username: account.profile.username || account.user.username || '',
           displayName: account.profile.displayName || '',
           avatarUrl: account.profile.avatarUrl || '',
+          coverUrl: account.profile.coverUrl || '',
           educationType: account.profile.educationType || '',
           contactVisibility: account.profile.contactVisibility || 'private',
           bio: account.profile.bio || '',
@@ -89,7 +90,7 @@
         displayName: serverProfile.displayName || user.profile?.displayName || '',
         nickname: '',
         avatarUrl: serverProfile.avatarUrl || '',
-        coverUrl: '',
+        coverUrl: serverProfile.coverUrl || '',
         bio: serverProfile.bio || '',
         statusText: serverProfile.statusText || '',
         educationType: serverProfile.educationType || '',
@@ -255,6 +256,26 @@
     if (payload?.data?.avatarUrl !== null) {
       throw new Error('The server did not confirm avatar removal.');
     }
+    await getMyProfile();
+    return null;
+  }
+
+  async function uploadProfileCover(file) {
+    if (!(file instanceof Blob)) throw new TypeError('Choose a valid cover image first.');
+    const form = new FormData();
+    form.append('cover', file);
+    const payload = await api.request('/api/v1/profiles/me/cover', { method: 'POST', body: form });
+    const coverUrl = payload?.data?.coverUrl;
+    if (typeof coverUrl !== 'string' || !coverUrl.startsWith('/uploads/profile-covers/')) {
+      throw new Error('The server did not return a valid profile cover URL.');
+    }
+    await getMyProfile();
+    return coverUrl;
+  }
+
+  async function deleteProfileCover() {
+    const payload = await api.request('/api/v1/profiles/me/cover', { method: 'DELETE' });
+    if (payload?.data?.coverUrl !== null) throw new Error('The server did not confirm profile cover removal.');
     await getMyProfile();
     return null;
   }
@@ -457,6 +478,8 @@
     completeOnboarding,
     uploadAvatar,
     deleteAvatar,
+    uploadProfileCover,
+    deleteProfileCover,
     getPublicProfile,
     requestPasswordReset,
     resetPassword,

@@ -47,6 +47,10 @@ const itemWrite = [requireAuth, requirePostCsrf, portfolioItemWriteLimiter];
 const imageWrite = [requireAuth, requirePostCsrf, portfolioImageWriteLimiter];
 
 router.get('/', controller.listPublic);
+router.get('/capabilities', controller.capabilities);
+router.get('/university-ranking', controller.universityRanking);
+router.put('/me/cover', ...imageWrite, uploadPortfolioImage, controller.replaceCover);
+router.delete('/me/cover', ...imageWrite, controller.removeCover);
 router.get('/me', requireAuth, controller.getMine);
 router.post('/', ...mainWrite, controller.create);
 router.patch('/me', ...mainWrite, controller.update);

@@ -17,6 +17,7 @@ const {
     saveAvatar,
     deleteAvatar
 } = require('../services/avatar.service');
+const { saveCover, deleteCover } = require('../services/profile-cover.service');
 
 async function getMe(req, res) {
     try {
@@ -264,11 +265,39 @@ async function deleteMyAvatar(req, res) {
     }
 }
 
+async function uploadMyCover(req, res) {
+    try {
+        const coverUrl = await saveCover(req.authUser.id, req.file.buffer);
+        return res.status(200).json({ success: true, message: 'Profile cover uploaded successfully.', data: { coverUrl } });
+    } catch (error) {
+        if ([404, 415, 422, 503].includes(error.status)) {
+            return res.status(error.status).json({ success: false, message: error.message });
+        }
+        console.error('Profile cover upload failed:', error.code || error.message);
+        return res.status(500).json({ success: false, message: 'Internal server error.' });
+    }
+}
+
+async function deleteMyCover(req, res) {
+    try {
+        const coverUrl = await deleteCover(req.authUser.id);
+        return res.status(200).json({ success: true, message: 'Profile cover removed successfully.', data: { coverUrl } });
+    } catch (error) {
+        if ([404, 503].includes(error.status)) {
+            return res.status(error.status).json({ success: false, message: error.message });
+        }
+        console.error('Profile cover removal failed:', error.code || error.message);
+        return res.status(500).json({ success: false, message: 'Internal server error.' });
+    }
+}
+
 module.exports = {
     getMe,
     updateMe,
     getPublic,
     onboarding,
     uploadMyAvatar,
-    deleteMyAvatar
+    deleteMyAvatar,
+    uploadMyCover,
+    deleteMyCover
 };

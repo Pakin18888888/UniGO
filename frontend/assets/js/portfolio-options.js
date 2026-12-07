@@ -1,113 +1,72 @@
-// เก็บตัวเลือกและเส้นทางตรากลาง เพื่อให้ตัวกรองกับฟอร์มใช้ข้อมูลชุดเดียวกัน
+// Shared portfolio identity helpers and live university/faculty catalog.
 (function () {
-  window.UniGoPortfolio = window.UniGoPortfolio || {};
-  // ใช้ชื่อกลางสำหรับงานที่สร้างในเครื่อง จนกว่าจะมีข้อมูลบัญชีจริงจาก Backend
-  Object.defineProperty(window.UniGoPortfolio, 'currentUser', {
+  'use strict';
+  const portfolio = window.UniGoPortfolio = window.UniGoPortfolio || {};
+  const empty = { universities: [], faculties: [] };
+  portfolio.options = empty;
+
+  Object.defineProperty(portfolio, 'currentUser', {
     get() {
       const store = window.UniGoProfileStore;
-      const profile = store.getVerifiedCurrentProfile?.();
+      const profile = store?.getVerifiedCurrentProfile?.();
       if (!profile) return { id: '', userId: '', displayName: '', username: '', role: '', avatarUrl: '' };
-      return { ...profile, id: profile.userId, displayName: store.getDisplayName(profile) };
+      return { ...profile, id: String(profile.userId), displayName: store.getDisplayName(profile) };
     }
   });
-  // รองรับเจ้าของข้อมูลเก่าที่สร้างในเครื่อง ก่อนเพิ่มรหัสบัญชี
-  window.UniGoPortfolio.isOwnPost = function (post) {
-    const currentUser = window.UniGoPortfolio.currentUser;
+  portfolio.isOwnPost = function (post) {
+    const currentUser = portfolio.currentUser;
     if (!post || post.demo || !currentUser.id) return false;
-    if (post.authorId) return post.authorId === currentUser.id;
+    if (post.authorId) return String(post.authorId) === currentUser.id;
     return post.name === currentUser.displayName;
   };
-  window.UniGoPortfolio.isOwnPortfolio = function (portfolio) {
-    const currentUser = window.UniGoPortfolio.currentUser;
-    if (!portfolio || portfolio.demo || !currentUser.id) return false;
-    const author = portfolio.author;
-    if (author?.id) return author.id === currentUser.id;
+  portfolio.isOwnPortfolio = function (item) {
+    const currentUser = portfolio.currentUser;
+    if (!item || item.demo || !currentUser.id) return false;
+    const author = item.author;
+    if (author?.id) return String(author.id) === currentUser.id;
     return author?.displayName === currentUser.displayName;
   };
-  // รองรับพอร์ตเก่าที่แชร์ในเครื่องตอนยังไม่มีข้อมูลบัญชีจำลอง
-  window.UniGoPortfolio.getAuthor = function (portfolio) {
-    const author = portfolio.author;
-    if (window.UniGoPortfolio.isOwnPortfolio(portfolio)) return { ...window.UniGoPortfolio.currentUser };
-    if (!author) return { id: portfolio.authorId, displayName: 'ผู้ใช้ UniGO', role: '' };
+  portfolio.getAuthor = function (item) {
+    const author = item?.author;
+    if (portfolio.isOwnPortfolio(item)) return { ...portfolio.currentUser };
+    if (!author) return { id: item?.authorId, displayName: 'ผู้ใช้ UniGO', role: '' };
     return { ...author, role: author.role || 'บุคคลทั่วไป' };
   };
-  // เติมตัวเลือกจากข้อมูลกลางให้ dropdown ของทั้งฟีดและฟอร์มแชร์
-  window.UniGoPortfolio.fillSelect = function (select, items, placeholder) {
+  portfolio.fillSelect = function (select, items, placeholder, notify = true) {
+    if (!select) return;
     select.replaceChildren(new Option(placeholder, ''));
-    items.forEach((item) => select.add(new Option(item.name, item.id)));
+    items.forEach(item => select.add(new Option(item.name, String(item.id))));
+    if (notify) select.dispatchEvent(new Event('portfolio:options-updated'));
   };
 
-  window.UniGoPortfolio.options = {
-    universities: [
-      { id: 'chulalongkorn', name: 'จุฬาลงกรณ์', logo: 'assets/images/universities/chulalongkorn.webp', initials: 'จฬ' },
-      { id: 'mahidol', name: 'มหิดล', logo: 'assets/images/universities/mahidol.svg', initials: 'ม' },
-      { id: 'chiang-mai', name: 'เชียงใหม่', logo: 'assets/images/universities/chiang-mai.png', initials: 'ชม' },
-      { id: 'thammasat', name: 'ธรรมศาสตร์', logo: 'assets/images/universities/thammasat.svg', initials: 'มธ' },
-      { id: 'kasetsart', name: 'เกษตรศาสตร์', logo: 'assets/images/universities/kasetsart.svg', initials: 'มก' },
-      { id: 'prince-of-songkla', name: 'สงขลานครินทร์', logo: 'assets/images/universities/prince-of-songkla.svg', initials: 'มอ' },
-      { id: 'khon-kaen', name: 'ขอนแก่น', logo: 'assets/images/universities/khon-kaen.jpg', initials: 'มข' },
-      { id: 'kmutt', name: 'เทคโนโลยีพระจอมเกล้าธนบุรี', logo: 'assets/images/universities/kmutt.svg', initials: 'มจธ' },
-      { id: 'kmitl', name: 'พระจอมเกล้าเจ้าคุณทหารลาดกระบัง', logo: 'assets/images/universities/kmitl.svg', initials: 'สจล' },
-      { id: 'kmutnb', name: 'เทคโนโลยีพระจอมเกล้าพระนครเหนือ', logo: 'assets/images/universities/kmutnb.png', initials: 'มจพ' }
-    ],
-    faculties: [
-      { id: 'engineering', name: 'วิศวกรรมศาสตร์' },
-      { id: 'architecture', name: 'สถาปัตยกรรมศาสตร์' },
-      { id: 'medicine', name: 'แพทยศาสตร์' },
-      { id: 'dentistry', name: 'ทันตแพทยศาสตร์' },
-      { id: 'pharmacy', name: 'เภสัชศาสตร์' },
-      { id: 'science', name: 'วิทยาศาสตร์' },
-      { id: 'business', name: 'บริหารธุรกิจ' },
-      { id: 'law', name: 'นิติศาสตร์' },
-      { id: 'communication-arts', name: 'นิเทศศาสตร์' },
-      { id: 'fine-arts', name: 'ศิลปกรรมศาสตร์' }
-    ]
-  };
-  // สร้างตัวเลือกจากรายชื่อจริง คณะชื่อเดียวกันใช้ id เดียวกันเพื่อกรองรวมได้
-  const facultyByName = new Map(window.UniGoPortfolio.options.faculties.map((faculty) => [faculty.name, faculty]));
-  const universityFaculties = {};
-  Object.entries(window.UniGoUniversityFaculties).forEach(([universityId, names]) => {
-    universityFaculties[universityId] = names.map((name) => {
-      if (!facultyByName.has(name)) {
-        // id เป็นข้อความได้ ใช้ชื่อคณะเพื่อให้เพิ่มข้อมูลได้โดยไม่ต้องกำหนดเลขใหม่
-        facultyByName.set(name, { id: `faculty-${name}`, name });
-      }
-      return facultyByName.get(name);
-    });
-  });
-  window.UniGoPortfolio.options.faculties = Array.from(facultyByName.values())
-    .sort((a, b) => a.name.localeCompare(b.name, 'th'));
-
-  // ไม่เลือกมหาวิทยาลัย = คณะทั้งหมด; เลือกแล้ว = รายชื่อจริงของมหาวิทยาลัยนั้น
-  window.UniGoPortfolio.getFaculties = function (universityId) {
-    return universityId ? (universityFaculties[universityId] || []) : window.UniGoPortfolio.options.faculties;
-  };
-
-  // รองรับพอร์ตเก่าที่ใช้ชื่อหมวดกว้าง ก่อนเปลี่ยนเป็นชื่อคณะจริง
-  const oldFacultyNames = {
-    'chulalongkorn': { business: 'พาณิชยศาสตร์และการบัญชี' },
-    'chiang-mai': { 'communication-arts': 'การสื่อสารมวลชน', 'fine-arts': 'วิจิตรศิลป์' },
-    'thammasat': { architecture: 'สถาปัตยกรรมศาสตร์และการผังเมือง', science: 'วิทยาศาสตร์และเทคโนโลยี', business: 'พาณิชยศาสตร์และการบัญชี', 'communication-arts': 'วารสารศาสตร์และสื่อสารมวลชน' },
-    'prince-of-songkla': { business: 'วิทยาการจัดการ', 'communication-arts': 'วิทยาการสื่อสาร' },
-    'khon-kaen': { business: 'บริหารธุรกิจและการบัญชี' },
-    'kmutt': { architecture: 'สถาปัตยกรรมศาสตร์และการออกแบบ' },
-    'kmitl': { architecture: 'สถาปัตยกรรม ศิลปะและการออกแบบ' },
-    'kmutnb': { architecture: 'สถาปัตยกรรมและการออกแบบ', science: 'วิทยาศาสตร์ประยุกต์' }
-  };
-  window.UniGoPortfolio.getFaculty = function (portfolio) {
-    const name = oldFacultyNames[portfolio.universityId]?.[portfolio.facultyId];
-    if (name) return facultyByName.get(name);
-    return window.UniGoPortfolio.options.faculties.find((faculty) => faculty.id === portfolio.facultyId);
-  };
-
-  // เปลี่ยนรายการคณะ และเก็บค่าเดิมไว้เฉพาะเมื่อมหาวิทยาลัยใหม่มีคณะนั้น
-  window.UniGoPortfolio.updateFacultySelect = function (select, universityId, isUpload = false) {
-    const previous = select.value;
-    const disabled = isUpload && !universityId;
-    const faculties = disabled ? [] : window.UniGoPortfolio.getFaculties(universityId);
-    window.UniGoPortfolio.fillSelect(select, faculties, disabled ? 'เลือกมหาวิทยาลัยก่อน' : (isUpload ? 'เลือกคณะ' : 'คณะ'));
-    select.disabled = disabled;
-    select.value = faculties.some((faculty) => faculty.id === previous) ? previous : '';
+  portfolio.getFaculties = universityId => universityId
+    ? portfolio.options.faculties.filter(faculty => String(faculty.universityId) === String(universityId))
+    : [];
+  portfolio.getFaculty = item => portfolio.options.faculties
+    .find(faculty => String(faculty.id) === String(item?.facultyId));
+  portfolio.updateFacultySelect = function (select, universityId, isUpload = false, selectedFacultyId = '') {
+    if (!select) return;
+    const faculties = portfolio.getFaculties(universityId);
+    portfolio.fillSelect(select, faculties, universityId ? 'เลือกคณะ (ไม่บังคับ)' : (isUpload ? 'เลือกมหาวิทยาลัยก่อน' : 'คณะ'), false);
+    select.disabled = Boolean(isUpload && !universityId);
+    const selected = String(selectedFacultyId || '');
+    select.value = faculties.some(faculty => String(faculty.id) === selected) ? selected : '';
     select.dispatchEvent(new Event('portfolio:options-updated'));
   };
+
+  const catalogRequired = Boolean(document.querySelector('#portfolio-university, #profile-portfolio-list'));
+  const catalogLoad = catalogRequired ? window.UniGoUniversityApi.loadCatalog() : Promise.resolve(empty);
+  portfolio.catalogReady = catalogLoad.then(catalog => {
+    portfolio.options = {
+      universities: catalog.universities.map(university => ({
+        id: String(university.id), name: university.name, logo: university.logoUrl || '', initials: university.name.slice(0, 2)
+      })),
+      faculties: catalog.faculties.map(faculty => ({
+        id: String(faculty.id), universityId: String(faculty.universityId), name: faculty.name
+      }))
+    };
+    document.dispatchEvent(new Event('portfolio:catalog-ready'));
+    return portfolio.options;
+  });
+  portfolio.catalogReady.catch(() => { /* The feed remains usable; forms show a catalog error. */ });
 }());

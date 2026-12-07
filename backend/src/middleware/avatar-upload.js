@@ -13,8 +13,9 @@ const upload = multer({
     }
 });
 
-function uploadAvatar(req, res, next) {
-    upload.single('avatar')(req, res, (error) => {
+function createImageUpload(field, label) {
+    return function imageUpload(req, res, next) {
+      upload.single(field)(req, res, (error) => {
         if (error) {
             const status =
                 error.code === 'LIMIT_FILE_SIZE'
@@ -24,22 +25,27 @@ function uploadAvatar(req, res, next) {
             return res.status(status).json({
                 success: false,
                 message: status === 413
-                    ? 'Avatar exceeds 5 MB.'
-                    : 'Invalid avatar upload.'
+                    ? `${label} exceeds 5 MB.`
+                    : `Invalid ${label} upload.`
             });
         }
 
         if (!req.file) {
             return res.status(400).json({
                 success: false,
-                message: 'Avatar file is required.'
+                message: `${label} file is required.`
             });
         }
 
         next();
-    });
+      });
+    };
 }
 
+const uploadAvatar = createImageUpload('avatar', 'avatar');
+const uploadProfileCover = createImageUpload('cover', 'profile cover');
+
 module.exports = {
-    uploadAvatar
+    uploadAvatar,
+    uploadProfileCover
 };

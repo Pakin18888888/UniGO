@@ -12,6 +12,8 @@ const portfolioSource = fs.readFileSync(path.join(root, 'frontend/assets/js/port
 const searchSource = fs.readFileSync(path.join(root, 'frontend/assets/js/global-search-data.js'), 'utf8');
 const gifSource = fs.readFileSync(path.join(root, 'frontend/assets/js/feed/gif-search.js'), 'utf8');
 const recommendationsSource = fs.readFileSync(path.join(root, 'frontend/assets/js/community-recommendations.js'), 'utf8');
+const discoverySource = fs.readFileSync(path.join(root, 'frontend/assets/js/community-discovery.js'), 'utf8');
+const portfolioFeedSource = fs.readFileSync(path.join(root, 'frontend/assets/js/portfolio/portfolio-feed.js'), 'utf8');
 const socialHtml = fs.readFileSync(path.join(root, 'frontend/Social Community.html'), 'utf8');
 const profileSource = fs.readFileSync(path.join(root, 'frontend/assets/js/profile.js'), 'utf8');
 
@@ -252,7 +254,7 @@ test('Public Portfolio reads only the requested public owner and items', async (
   await assert.rejects(window.UniGoPortfolio.storage.getForUser('not-an-id'), /Invalid user ID/);
 });
 
-test('Public Portfolio directory uses bounded cursor API and safe string-ID cards', async () => {
+test('Public Portfolio directory uses bounded cursor/search API and safe string-ID cards', async () => {
   const calls = [];
   const window = { UniGoApi: { request: async url => {
     calls.push(url);
@@ -262,8 +264,8 @@ test('Public Portfolio directory uses bounded cursor API and safe string-ID card
     } };
   } }, UniGoProfileStore: {}, UniGoPortfolio: {} };
   vm.runInNewContext(portfolioSource, { window, URLSearchParams });
-  const result = await window.UniGoPortfolio.storage.listPublic({ limit: 12, cursor: 'opaque-next' });
-  assert.equal(calls[0], '/api/v1/portfolios?limit=12&cursor=opaque-next');
+  const result = await window.UniGoPortfolio.storage.listPublic({ limit: 12, cursor: 'opaque-next', q: 'ทุนเรียน' });
+  assert.equal(calls[0], '/api/v1/portfolios?limit=12&cursor=opaque-next&q=%E0%B8%97%E0%B8%B8%E0%B8%99%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99');
   assert.equal(result.portfolios[0].id, '9007199254740993');
   assert.equal(result.portfolios[0].authorId, '9007199254740995');
   assert.equal(result.portfolios[0].directory, true);
@@ -273,23 +275,43 @@ test('Public Portfolio directory uses bounded cursor API and safe string-ID card
   await assert.rejects(window.UniGoPortfolio.storage.listPublic({ limit: 51 }), /limit/);
 });
 
-test('Global Search carries independent user and post cursors and marks unsupported categories', async () => {
+test('Global Search queries all six categories with independent cursors and real API response shapes', async () => {
   const calls = [];
   const window = { UniGoSocialApi: {
     async searchUsers(q, options) { calls.push({ type: 'people', q, options }); return { users: [], nextCursor: 'u-next', hasMore: true }; },
     async listPosts(options) { calls.push({ type: 'post', options }); return { posts: [], nextCursor: 'p-next', hasMore: true }; },
     async searchHashtags() { calls.push({ type: 'hashtag' }); return []; }
-  } };
+  },
+  UniGoPortfolio: { storage: { async listPublic(options) { calls.push({ type: 'portfolio', options }); return { portfolios: [{ id: '90', authorId: '91', title: 'Portfolio scholarship', summary: 'public work', author: { displayName: 'Owner' } }], nextCursor: 'opaque-next', hasMore: true }; } } },
+  UniGoExamService: { async listExams(options) { calls.push({ type: 'exam', options }); return { items: [{ id: '92', title: 'Exam guide', category_name: 'TGAT', exam_year: 2569 }], pagination: { page: 2, totalPages: 3 } }; } },
+  UniGoUniversityApi: { async list(options) { calls.push({ type: 'university', options }); return { items: [{ id: '93', name: 'Example University', shortName: 'EU', province: 'Bangkok' }], pagination: { page: 3, totalPages: 4 } }; } } };
   vm.runInNewContext(searchSource, { window, encodeURIComponent });
-  const result = await window.UniGoSearch.search('ไทย', 'all', { people: 'u-start', post: 'p-start' });
+  const result = await window.UniGoSearch.search('ไทย', 'all', { people: 'u-start', post: 'p-start', portfolio: 'opaque-start', exam: '2', university: '3' });
   assert.equal(calls[0].options.cursor, 'u-start');
   assert.equal(calls[1].options.cursor, 'p-start');
   assert.equal(calls[2].type, 'hashtag');
+  assert.equal(calls[3].options.cursor, 'opaque-start');
+  assert.equal(calls[3].options.q, 'ไทย');
+  assert.equal(calls[4].options.page, 2);
+  assert.equal(calls[5].options.page, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.items.map(item => item.type))), ['portfolio', 'exam', 'university']);
+  assert.equal(result.items[0].href, 'profile.html?user=91');
+  assert.equal(result.items[1].href, 'Exam%20Library.html?id=92');
+  assert.equal(result.items[2].href, 'university.html?id=93');
   assert.equal(result.pagination.people.nextCursor, 'u-next');
   assert.equal(result.pagination.post.nextCursor, 'p-next');
-  const unsupported = await window.UniGoSearch.search('ไทย', 'portfolio');
-  assert.equal(unsupported.unsupported, true);
-  assert.equal(calls.length, 3);
+  assert.equal(result.pagination.portfolio.nextCursor, 'opaque-next');
+  assert.equal(result.pagination.exam.nextCursor, '3');
+  assert.equal(result.pagination.university.nextCursor, '4');
+  assert.deepEqual([...window.UniGoSearch.unsupported], []);
+});
+
+test('Portfolio Hub and Social Feed share the target-university ranking endpoint and display empty states', () => {
+  assert.match(portfolioFeedSource, /\/api\/v1\/portfolios\/university-ranking/);
+  assert.match(discoverySource, /\/api\/v1\/portfolios\/university-ranking/);
+  assert.match(portfolioFeedSource, /popular-rank-/);
+  assert.match(portfolioFeedSource, /ยังไม่มีพอร์ตสาธารณะสำหรับจัดอันดับ/);
+  assert.match(discoverySource, /ยังไม่มีพอร์ตสาธารณะสำหรับจัดอันดับ/);
 });
 
 test('Portfolio create maps the existing form to portfolio, item, image upload and order APIs', async () => {
@@ -493,13 +515,15 @@ test('Portfolio item create, update, delete, restore, reorder, and image removal
   await assert.rejects(window.UniGoPortfolio.storage.updateItem('9007199254740993.5', { title: 'bad' }), /Invalid item ID/);
 });
 
-test('Portfolio cover is derived from the first work image because API has no cover field', () => {
+test('Portfolio cover uses the schema-gated API while retaining first-image fallback', () => {
   const portfolioHtml = fs.readFileSync(path.join(root, 'frontend/Portfolio.html'), 'utf8');
   const uploadSource = fs.readFileSync(path.join(root, 'frontend/assets/js/portfolio/portfolio-upload.js'), 'utf8');
-  assert.match(portfolioHtml, /portfolio-cover-unavailable/);
-  assert.doesNotMatch(portfolioHtml, /id="portfolio-cover-input"/);
+  const storageSource = fs.readFileSync(path.join(root, 'frontend/assets/js/portfolio-storage.js'), 'utf8');
+  assert.match(portfolioHtml, /id="portfolio-cover-input"/);
+  assert.match(uploadSource, /separateCover/);
+  assert.match(storageSource, /\/api\/v1\/portfolios\/me\/cover/);
   assert.match(uploadSource, /images: imageFiles\.slice\(\)/);
-  assert.match(uploadSource, /cover: null/);
+  assert.match(uploadSource, /coverFile/);
 });
 
 test('Unsupported GIF search and user recommendations do not call fake APIs or show demo results', () => {
@@ -507,6 +531,8 @@ test('Unsupported GIF search and user recommendations do not call fake APIs or s
   assert.match(gifSource, /ยังไม่มี API รองรับในขณะนี้/);
   assert.match(socialHtml, /id="gif-query"[^>]*disabled/);
   assert.match(socialHtml, /id="search-gif"[^>]*disabled/);
-  assert.match(recommendationsSource, /ยังไม่มี API สำหรับแนะนำสมาชิก/);
+  assert.match(recommendationsSource, /\/api\/v1\/users\/recommendations\?limit=5/);
+  assert.match(recommendationsSource, /ยังไม่มีสมาชิกแนะนำในขณะนี้/);
   assert.doesNotMatch(recommendationsSource, /getSuggestions\(/);
+  assert.doesNotMatch(socialHtml, /ยังไม่มี API สำหรับแนะนำสมาชิก/);
 });

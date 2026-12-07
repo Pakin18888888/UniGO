@@ -19,6 +19,7 @@
   <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/university-api.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
   <script src="assets/js/saved-storage.js" defer></script>
@@ -71,9 +72,9 @@
       <p id="no-results" class="empty-state" hidden>ไม่พบโพสต์ที่ค้นหา</p>
     </section>
     <aside class="discover" aria-label="สำรวจชุมชน">
-      <section class="card panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list"></div><p id="tags-empty" class="panel-subtitle">ยังไม่มี API สำหรับหัวข้อยอดนิยม</p></section>
-      <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p class="panel-subtitle">ยังไม่มี API สำหรับจัดอันดับ</p><ol id="social-university-list" class="university-list"></ol><p id="universities-empty" class="panel-subtitle">ยังไม่มี API สำหรับจัดอันดับมหาวิทยาลัยตามพอร์ต</p></section>
-      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">สมาชิกที่คุณอาจสนใจ</p><div id="social-recommended-users"></div></section>
+      <section class="card panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list" aria-live="polite"></div><p id="tags-empty" class="panel-subtitle" hidden></p></section>
+      <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p id="university-ranking-basis" class="panel-subtitle" aria-live="polite"></p><ol id="social-university-list" class="university-list" aria-live="polite"></ol><p id="universities-empty" class="panel-subtitle" hidden></p></section>
+      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">สมาชิกที่คุณอาจสนใจ</p><div id="social-recommended-users" class="suggested-users"></div></section>
     </aside>
   </main>
   <div id="composer-overlay" class="overlay" hidden>

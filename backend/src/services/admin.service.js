@@ -97,7 +97,7 @@ async function withAdminTransaction(actorId, sessionVersion, work) {
         const result = await work(c, actor);
         await c.commit();
         return result;
-    } catch (e) { await c.rollback().catch(() => {}); throw e; }
+    } catch (e) { await c.rollback().catch(() => { }); throw e; }
     finally { c.release(); }
 }
 async function audit(c, actorId, action, type, targetId, metadata, requestId) {

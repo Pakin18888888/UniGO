@@ -155,7 +155,12 @@ async function getUniversityPrograms(req, res) {
     }
 
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
-    const faculties = await universityModel.findUniversityPrograms(id, { facultyId, q });
+    const includeProgramsValue = req.query.includePrograms;
+    if (includeProgramsValue !== undefined && !['true', 'false'].includes(includeProgramsValue)) {
+      return res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'พารามิเตอร์ includePrograms ต้องเป็น true หรือ false' } });
+    }
+    const includePrograms = includeProgramsValue !== 'false';
+    const faculties = await universityModel.findUniversityPrograms(id, { facultyId, q, includePrograms });
 
     return res.json({
       success: true,

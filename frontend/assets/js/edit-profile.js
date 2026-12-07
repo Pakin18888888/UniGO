@@ -71,6 +71,13 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     bio.value = state.profile.bio || '';
     age.value = profile.age ? String(profile.age) : '';
     editingProfile = profile;
+    const coverControlsEnabled = profile.coverSupported === true || profile.coverSupported === 1;
+    imageInputs.cover.disabled = !coverControlsEnabled;
+    document.querySelector('#choose-cover').disabled = !coverControlsEnabled;
+    document.querySelector('#remove-cover').disabled = !coverControlsEnabled;
+    document.querySelector('#edit-cover-support').textContent = coverControlsEnabled
+      ? uiText('รูปปกบันทึกในโปรไฟล์ของคุณแล้ว')
+      : uiText('การบันทึกรูปปกต้องใช้การอัปเกรดฐานข้อมูล 026; ยังเลือกไฟล์ไม่ได้');
     educationError.textContent = '';
     educationError.hidden = true;
     Object.values(educationPanels).forEach(panel => { panel.hidden = true; });
@@ -270,6 +277,11 @@ var uiText = window.UniGoPreferences?.t || (text => text);
       if (changedImages.has('avatar')) {
         if (draftAssets.avatar instanceof Blob) await window.UniGoAuth.uploadAvatar(draftAssets.avatar);
         else await window.UniGoAuth.deleteAvatar();
+      }
+      if (changedImages.has('cover')) {
+        if (editingProfile?.coverSupported !== true && editingProfile?.coverSupported !== 1) throw new Error(uiText('การบันทึกรูปปกต้องใช้การอัปเกรดฐานข้อมูล 026'));
+        if (draftAssets.cover instanceof Blob) await window.UniGoAuth.uploadProfileCover(draftAssets.cover);
+        else await window.UniGoAuth.deleteProfileCover();
       }
       await window.UniGoAuth.getMyProfile();
       profileApi.showStatus(uiText('บันทึกโปรไฟล์แล้ว'));

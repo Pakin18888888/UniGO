@@ -582,12 +582,12 @@ textarea::placeholder {
 
 .university-list li:nth-child(2) b {
   background: var(--yellow);
-  color: #fff;
+  color: #624900;
 }
 
 .university-list li:nth-child(3) b {
-  background: #ff9500;
-  color: #fff;
+  background: #7bb8f2;
+  color: #173e66;
 }
 
 .university-list small {
@@ -599,6 +599,47 @@ textarea::placeholder {
 .suggested-users {
   display: grid;
   gap: 15px
+}
+
+.recommended-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0
+}
+
+.recommended-member-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none
+}
+
+.recommended-member-link img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 50%;
+  flex: none
+}
+
+.recommended-member-link span {
+  display: grid;
+  min-width: 0
+}
+
+.recommended-member-link strong,
+.recommended-member-link small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.recommended-member .follow-button {
+  margin-left: auto;
+  flex: none
 }
 
 .suggestion {
@@ -896,10 +937,11 @@ html.post-composer-open body {
 
 .exam-countdown-card {
   min-width: 0;
-  min-height: 172px;
-  padding: 18px 18px 15px;
-  border-radius: 14px;
-  background: var(--blue);
+  min-height: 150px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
   box-shadow: 0 4px 16px #2e4a7a0f;
   text-align: center;
 }
@@ -933,10 +975,10 @@ html.post-composer-open body {
 
 .exam-countdown-units>div {
   min-width: 0;
-  min-height: 67px;
+  min-height: 58px;
   padding: 5px 2px 4px;
   border-radius: 6px;
-  background: #fff;
+  background: #eaf3ff;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -962,6 +1004,11 @@ html.post-composer-open body {
   font-size: var(--font-caption);
   line-height: 1.5;
 }
+
+.exam-countdown-card h2 { color: var(--ink); }
+.exam-countdown-card h2 span,
+.exam-countdown-subject,
+.exam-countdown-status { color: var(--muted); }
 
 .exam-tabs {
   display: flex;
@@ -1542,6 +1589,10 @@ textarea:focus-visible {
   min-height: 173px;
 }
 
+.popular-layout[data-rank-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .popular-empty {
   align-self: center;
   justify-self: center;
@@ -1562,12 +1613,11 @@ textarea:focus-visible {
 
 .popular-card-first {
   position: relative;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: 118px minmax(0, 1fr);
   grid-template-rows: auto;
-  column-gap: 20px;
-  padding: 12px 16px 12px 19px;
-  background: var(--blue);
-  color: #fff;
+  column-gap: 16px;
+  padding: 16px 46px 16px 18px;
+  border-left: 5px solid var(--blue);
 }
 
 .popular-card-first::before {
@@ -1576,31 +1626,38 @@ textarea:focus-visible {
 
 .popular-card-first .university-mark-large {
   grid-row: 1;
-  width: 150px;
-  height: 150px;
 }
 
 .popular-card-first strong {
-  align-self: end;
-  font-size: 32px;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
+  font-size: var(--font-card-title);
 }
 
 .popular-card-first .popular-count {
-  grid-column: 2;
-  align-self: start;
-  color: #fff;
-  font-size: var(--font-card-title);
-  font-weight: 600;
+  color: var(--muted);
+  font-size: var(--font-ui);
 }
 
 .popular-card-first>b {
   position: absolute;
-  right: 16px;
-  bottom: 12px;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--blue);
   color: #fff;
-  font-size: 40px;
+  font-size: var(--font-caption);
+}
+
+.popular-card-small>b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #eaf3ff;
 }
 
 .popular-rest {
@@ -1610,12 +1667,12 @@ textarea:focus-visible {
 
 .popular-card-small {
   position: relative;
-  grid-template-columns: 70px minmax(0, 1fr) auto;
-  column-gap: 13px;
-  row-gap: 0;
+  grid-template-columns: 56px minmax(0, 1fr) 38px;
+  column-gap: 12px;
   grid-template-rows: auto;
-  color: #fff;
-  padding: 8px 13px 8px 37px;
+  color: var(--ink);
+  padding: 11px 12px;
+  border-left: 4px solid transparent;
 }
 
 .popular-card-small::before {
@@ -1639,6 +1696,22 @@ textarea:focus-visible {
   height: 100%;
   object-fit: contain;
   background: #fff;
+}
+
+.university-mark-large {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.university-mark-fallback {
+  color: var(--muted);
+  background: #e4e9ef;
+  font-size: var(--font-card-title);
 }
 
 /* รูปจุฬามีพื้นที่ขาวรอบตรา จึงขยายเฉพาะรูปภายในวงกลม */
@@ -1667,10 +1740,11 @@ textarea:focus-visible {
 }
 
 .popular-card-small strong {
-  overflow-wrap: anywhere;
-  font-size: 23px;
-  line-height: 1.2;
-  align-self: end;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  font-size: var(--font-ui);
+  line-height: 1.35;
 }
 
 .popular-count {
@@ -1680,21 +1754,30 @@ textarea:focus-visible {
 
 .popular-card-small .popular-count {
   display: block;
-  grid-column: 2;
-  color: #fff;
-  align-self: start;
+  margin-top: 3px;
+  color: var(--muted);
 }
 
 .popular-card-small>b {
-  font-size: 22px;
-  grid-column: 3;
-  grid-row: 1;
-  align-self: end;
+  justify-self: end;
+  color: var(--blue);
+  font-size: var(--font-ui);
 }
 
 .popular-card-small .university-mark {
   grid-row: 1;
 }
+
+.popular-card-small .university-mark-large {
+  width: 52px;
+  height: 52px;
+}
+
+.popular-rank-1 .university-mark-large { border: 3px solid var(--blue); }
+.popular-rank-2 { border-left-color: var(--yellow); }
+.popular-rank-2>b { background: #fff3b0; color: #806000; }
+.popular-rank-3 { border-left-color: #7bb8f2; }
+.popular-rank-3>b { background: #eaf3ff; color: #397bc7; }
 
 .popular-copy {
   min-width: 0;
@@ -1711,7 +1794,7 @@ textarea:focus-visible {
 }
 
 .popular-card-first .popular-copy {
-  padding: 8px 0 32px;
+  padding: 0;
 }
 
 .popular-card-first.has-long-name strong {
@@ -1722,12 +1805,8 @@ textarea:focus-visible {
   font-size: var(--font-card-title);
 }
 
-.popular-rest .popular-card:first-child {
-  background: #ffd100;
-}
-
-.popular-rest .popular-card:nth-child(2) {
-  background: #ff9500;
+.popular-rest .popular-card {
+  min-height: 0;
 }
 
 .portfolio-filters {
@@ -1770,9 +1849,9 @@ textarea:focus-visible {
 }
 
 .portfolio-feed-panel {
-  padding: 40px;
+  padding: 24px;
   min-height: 0;
-  background: linear-gradient(90deg, #8ec1ff 0%, #397bc7 100%);
+  background: var(--soft);
 }
 
 .portfolio-feed-panel .portfolio-card {
@@ -2212,6 +2291,53 @@ textarea:focus-visible {
   color: var(--muted);
 }
 
+.portfolio-cover-upload {
+  display: grid;
+  gap: 8px;
+}
+
+.portfolio-cover-format {
+  display: block;
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: var(--font-caption);
+  line-height: 1.4;
+}
+
+.portfolio-cover-dropzone {
+  min-height: 104px;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.portfolio-cover-dropzone[aria-disabled="true"] {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+#portfolio-cover-preview {
+  margin-top: 8px;
+}
+
+#portfolio-cover-preview img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+#portfolio-cover-remove {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #fff;
+  color: var(--danger, #b42318);
+  cursor: pointer;
+}
+
 .upload-symbol {
   color: var(--blue);
   font-size: 22px;
@@ -2560,6 +2686,14 @@ textarea:focus-visible {
   }
 }
 
+@media (max-width: 420px) {
+  .portfolio-grid { grid-template-columns: minmax(0, 1fr); }
+  .popular-layout { grid-template-columns: minmax(0, 1fr); }
+  .popular-card-first { grid-template-columns: 58px minmax(0, 1fr); padding: 10px 42px 10px 10px; }
+  .popular-card-first .university-mark-large { width: 48px; height: 48px; }
+  .popular-card-small .university-mark-large { width: 40px; height: 40px; }
+}
+
 /* Live Chat: สไตล์เฉพาะหน้าเพื่อคงส่วน Social Community และ Portfolio */
 .chat-body {
   min-height: 100vh;
@@ -2736,7 +2870,8 @@ button.chat-room-avatar:disabled {
   line-height: 1.35;
 }
 
-.chat-add-open {
+.chat-add-open,
+.chat-list-refresh {
   min-width: 72px;
   height: 26px;
   display: inline-flex;
@@ -2749,6 +2884,14 @@ button.chat-room-avatar:disabled {
   font-size: var(--font-caption);
   font-weight: 600;
   line-height: 1;
+}
+
+.chat-list-refresh {
+  min-width: 60px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--blue);
+  cursor: pointer;
 }
 
 .chat-search {
@@ -4230,7 +4373,13 @@ a.search-page-result:hover {
 .exam-countdown-card h2 span,
 .exam-countdown-subject,
 .exam-countdown-status {
-  color: #fff;
+  color: var(--ink);
+}
+
+.exam-countdown-card h2 span,
+.exam-countdown-subject,
+.exam-countdown-status {
+  color: var(--muted);
 }
 
 .exam-record-copy .demo-badge {

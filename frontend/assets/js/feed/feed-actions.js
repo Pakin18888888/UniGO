@@ -36,7 +36,7 @@
   document.addEventListener('click', (event) => {
     const tag = event.target.closest('.tag, #trending-tags button');
     if (!tag) return;
-    const value = tag.textContent.replace(/^#/, '').trim();
+    const value = tag.dataset.hashtag || tag.textContent.replace(/^#/, '').trim();
     if (!value || !window.UniGoSetFeedFilter) return;
     const url = new URL(location.href);
     url.searchParams.set('tag', value);

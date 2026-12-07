@@ -47,6 +47,7 @@ var uiText = window.UniGoPreferences?.t || (text => text);
       displayName: profile.displayName || '',
       nickname: '',
       avatarUrl: profile.avatarUrl || '',
+      coverUrl: profile.coverUrl || '',
       bio: profile.bio || '',
       statusText: profile.statusText || '',
       educationType: profile.educationType || '',
@@ -150,22 +151,6 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     renderCurrentAvatarSlots();
   }
 
-  // สร้างรายการแนะนำที่มีลิงก์และปุ่มติดตามแยกคำสั่งกัน
-  function renderSuggestions(container, limit = 4) {
-    if (!container) return;
-    const note = document.createElement('p');
-    note.className = 'panel-subtitle';
-    note.textContent = uiText('การแนะนำสมาชิกยังไม่มี API รองรับ — ใช้ช่องค้นหาเพื่อค้นหาสมาชิกจริง');
-    container.replaceChildren(note);
-  }
-
-  // เปลี่ยนสถานะติดตามโดยไม่เปิดโปรไฟล์
-  function handleSuggestionClick(event) {
-    const button = event.target.closest('.follow-button');
-    if (!button) return;
-    window.UniGoFollowing?.set(button.dataset.followUser, button.getAttribute('aria-pressed') !== 'true')
-      .catch((error) => { button.title = error.message || uiText('เปลี่ยนสถานะติดตามไม่ได้'); });
-  }
 
   document.querySelectorAll('[data-current-user-avatar]').forEach((element) => {
     element.setAttribute('aria-hidden', 'true');
@@ -173,14 +158,9 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   document.querySelectorAll('[data-current-user-name]').forEach((element) => {
       element.textContent = getDisplayName(getById(currentUserId()));
   });
-  document.querySelectorAll('#suggested-users, #profile-suggested-users').forEach((container) => {
-    renderSuggestions(container, container.id === 'profile-suggested-users' ? 3 : 4);
-    container.addEventListener('click', handleSuggestionClick);
-  });
   renderCurrentAvatarSlots();
   document.addEventListener('DOMContentLoaded', () => {
     renderCurrentAvatarSlots();
-    document.querySelectorAll('#suggested-users, #profile-suggested-users').forEach((container) => renderSuggestions(container, 5));
   });
   window.addEventListener('unigo-profile-state-change', handleCurrentProfileChange);
   window.addEventListener('unigo-identity-status-change', renderCurrentAvatarSlots);
@@ -197,6 +177,5 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     getProfileUrl,
     renderAvatar,
     createComment,
-    renderSuggestions,
   };
 }());

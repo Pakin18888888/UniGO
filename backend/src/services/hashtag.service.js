@@ -35,6 +35,25 @@ async function searchHashtags(term, limit) {
     }));
 }
 
+async function getTrendingHashtags(limit) {
+    const [rows] = await pool.execute(
+        `SELECT CAST(h.id AS CHAR) AS id, h.name,
+                COUNT(DISTINCT p.id) AS postCount
+         FROM hashtags AS h
+         INNER JOIN post_hashtags AS ph ON ph.hashtag_id = h.id
+         INNER JOIN posts AS p ON p.id = ph.post_id
+           AND p.moderation_status = 'visible' AND p.deleted_at IS NULL
+         INNER JOIN users AS u ON u.id = p.user_id AND u.is_active = 1
+         INNER JOIN profiles AS profile ON profile.user_id = u.id
+         GROUP BY h.id, h.name
+         HAVING COUNT(DISTINCT p.id) > 0
+         ORDER BY postCount DESC, h.name ASC, h.id ASC
+         LIMIT ?`,
+        [limit]
+    );
+    return rows.map(row => ({ id: String(row.id), name: row.name, postCount: Number(row.postCount) }));
+}
+
 async function getHashtagDetails(name) {
     const [rows] = await pool.execute(
         `SELECT CAST(h.id AS CHAR) AS id,
@@ -68,4 +87,4 @@ async function getHashtagDetails(name) {
     };
 }
 
-module.exports = { searchHashtags, getHashtagDetails };
+module.exports = { searchHashtags, getHashtagDetails, getTrendingHashtags };

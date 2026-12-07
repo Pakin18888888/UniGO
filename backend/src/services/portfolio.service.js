@@ -18,6 +18,91 @@ function createError(status, message) {
     return error;
 }
 
+async function getPortfolioExtensions(executor = pool) {
+    const [rows] = await executor.execute(
+        `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'portfolios'
+           AND COLUMN_NAME IN ('university_id', 'faculty_id', 'cover_image_key')`
+    );
+    return new Set(rows.map(row => row.name));
+}
+
+async function assertPortfolioTarget(connection, universityId, facultyId) {
+    if (facultyId !== null && universityId === null) throw createError(422, 'A faculty requires a university.');
+    if (universityId !== null) {
+        const [universities] = await connection.execute('SELECT id FROM universities WHERE id = ? LIMIT 1', [universityId]);
+        if (!universities.length) throw createError(422, 'Selected university is unavailable.');
+    }
+    if (facultyId !== null) {
+        const [faculties] = await connection.execute('SELECT id FROM faculties WHERE id = ? AND university_id = ? LIMIT 1', [facultyId, universityId]);
+        if (!faculties.length) throw createError(422, 'Selected faculty does not belong to the selected university.');
+    }
+}
+
+async function getPortfolioCapabilities() {
+    const columns = await getPortfolioExtensions();
+    const targetFields = ['university_id', 'faculty_id'].every(name => columns.has(name));
+    return {
+        targetUniversity: targetFields,
+        separateCover: columns.has('cover_image_key')
+    };
+}
+
+async function getUniversityPortfolioRanking() {
+    const [columns] = await pool.execute(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'portfolios'
+           AND COLUMN_NAME IN ('university_id', 'faculty_id')`
+    );
+    const hasTargetUniversity = columns.some(row => row.COLUMN_NAME === 'university_id');
+    let rows;
+    let basis;
+    if (hasTargetUniversity) {
+        [rows] = await pool.execute(
+            `SELECT CAST(u.id AS CHAR) AS id, u.name_th AS name, u.logo_url AS logoUrl,
+                    COUNT(DISTINCT p.id) AS portfolioCount
+             FROM portfolios AS p
+             INNER JOIN users AS owner ON owner.id = p.user_id AND owner.is_active = 1
+             INNER JOIN universities AS u ON u.id = p.university_id
+             WHERE p.visibility = 'public' AND p.deleted_at IS NULL
+             GROUP BY u.id, u.name_th, u.logo_url
+             ORDER BY portfolioCount DESC, u.id ASC
+             LIMIT 3`
+        );
+        basis = 'portfolio_target_university';
+    } else {
+        [rows] = await pool.execute(
+            `SELECT CAST(u.id AS CHAR) AS id, u.name_th AS name, u.logo_url AS logoUrl,
+                    COUNT(DISTINCT p.id) AS portfolioCount
+             FROM portfolios AS p
+             INNER JOIN users AS owner ON owner.id = p.user_id AND owner.is_active = 1
+             INNER JOIN profiles AS profile ON profile.user_id = owner.id
+             INNER JOIN (
+               SELECT normalized_name, MIN(id) AS university_id
+               FROM (
+                 SELECT BINARY LOWER(TRIM(name_th)) AS normalized_name, id FROM universities
+                 UNION ALL
+                 SELECT BINARY LOWER(TRIM(name_en)) AS normalized_name, id FROM universities
+                  WHERE name_en IS NOT NULL AND TRIM(name_en) <> ''
+               ) AS canonical_names
+               GROUP BY BINARY normalized_name
+               HAVING COUNT(DISTINCT id) = 1
+             ) AS matched_name
+               ON BINARY LOWER(TRIM(profile.university_name)) = matched_name.normalized_name
+             INNER JOIN universities AS u ON u.id = matched_name.university_id
+             WHERE p.visibility = 'public' AND p.deleted_at IS NULL
+             GROUP BY u.id, u.name_th, u.logo_url
+             ORDER BY portfolioCount DESC, u.id ASC
+             LIMIT 3`
+        );
+        basis = 'author_profile_university_fallback';
+    }
+    return {
+        basis,
+        items: rows.map(row => ({ id: String(row.id), name: row.name, logoUrl: row.logoUrl, portfolioCount: Number(row.portfolioCount) }))
+    };
+}
+
 async function begin(connection) {
     await connection.query("SET time_zone = '+00:00'");
     await connection.beginTransaction();
@@ -51,9 +136,14 @@ async function lockUser(connection, userId, sessionVersion) {
 }
 
 async function lockOwnedPortfolio(connection, userId) {
+    const extensions = await getPortfolioExtensions(connection);
+    const university = extensions.has('university_id') ? 'CAST(university_id AS CHAR)' : 'NULL';
+    const faculty = extensions.has('faculty_id') ? 'CAST(faculty_id AS CHAR)' : 'NULL';
+    const cover = extensions.has('cover_image_key') ? 'cover_image_key' : 'NULL';
     const [rows] = await connection.execute(
         `SELECT CAST(id AS CHAR) AS id, CAST(user_id AS CHAR) AS userId,
-                title, summary, visibility,
+                title, summary, visibility, ${university} AS universityId,
+                ${faculty} AS facultyId, ${cover} AS coverImageKey,
                 DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt,
                 DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updatedAt,
                 DATE_FORMAT(deleted_at, '%Y-%m-%dT%H:%i:%sZ') AS deletedAt
@@ -118,22 +208,35 @@ async function lockActiveItems(connection, portfolioId) {
 }
 
 async function getMyPortfolio(userId) {
+    const extensions = await getPortfolioExtensions();
+    const university = extensions.has('university_id') ? 'CAST(university_id AS CHAR)' : 'NULL';
+    const faculty = extensions.has('faculty_id') ? 'CAST(faculty_id AS CHAR)' : 'NULL';
+    const cover = extensions.has('cover_image_key') ? 'cover_image_key' : 'NULL';
     const [rows] = await pool.execute(
         `SELECT CAST(id AS CHAR) AS id, CAST(user_id AS CHAR) AS userId,
-                title, summary, visibility,
+                title, summary, visibility, ${university} AS universityId,
+                ${faculty} AS facultyId, ${cover} AS coverImageKey,
                 DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt,
                 DATE_FORMAT(updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updatedAt,
                 DATE_FORMAT(deleted_at, '%Y-%m-%dT%H:%i:%sZ') AS deletedAt
          FROM portfolios WHERE user_id = ? LIMIT 1`,
         [String(userId)]
     );
-    return rows[0] || null;
+    const row = rows[0];
+    if (!row) return null;
+    const { coverImageKey, ...portfolio } = row;
+    return { ...portfolio, coverUrl: coverImageKey ? portfolioImageUrl(coverImageKey) : null };
 }
 
 async function getPublicPortfolio(userId) {
+    const extensions = await getPortfolioExtensions();
+    const university = extensions.has('university_id') ? 'CAST(p.university_id AS CHAR)' : 'NULL';
+    const faculty = extensions.has('faculty_id') ? 'CAST(p.faculty_id AS CHAR)' : 'NULL';
+    const cover = extensions.has('cover_image_key') ? 'p.cover_image_key' : 'NULL';
     const [rows] = await pool.execute(
         `SELECT CAST(p.id AS CHAR) AS id, CAST(p.user_id AS CHAR) AS userId,
-                p.title, p.summary, p.visibility,
+                p.title, p.summary, p.visibility, ${university} AS universityId,
+                ${faculty} AS facultyId, ${cover} AS coverImageKey,
                 DATE_FORMAT(p.created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt,
                 DATE_FORMAT(p.updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updatedAt
          FROM portfolios AS p
@@ -143,16 +246,28 @@ async function getPublicPortfolio(userId) {
          LIMIT 1`,
         [String(userId)]
     );
-    return rows[0] || null;
+    const row = rows[0];
+    if (!row) return null;
+    const { coverImageKey, ...portfolio } = row;
+    return { ...portfolio, coverUrl: coverImageKey ? portfolioImageUrl(coverImageKey) : null };
 }
 
-async function getPublicPortfolios({ limit, cursor }) {
+async function getPublicPortfolios({ limit, cursor, q = '' }) {
+    const extensions = await getPortfolioExtensions();
+    const university = extensions.has('university_id') ? 'CAST(p.university_id AS CHAR)' : 'NULL';
+    const faculty = extensions.has('faculty_id') ? 'CAST(p.faculty_id AS CHAR)' : 'NULL';
+    const cover = extensions.has('cover_image_key') ? 'p.cover_image_key' : 'NULL';
     const conditions = [
         "p.visibility = 'public'",
         'p.deleted_at IS NULL',
         'u.is_active = 1'
     ];
     const values = [];
+    if (q) {
+        conditions.push("(p.title LIKE ? ESCAPE '!' OR p.summary LIKE ? ESCAPE '!')");
+        const term = `%${q.replace(/[!%_]/g, '!$&')}%`;
+        values.push(term, term);
+    }
     if (cursor !== null) {
         const cursorDate = cursor.createdAt.replace('T', ' ').replace('Z', '');
         conditions.push('(p.created_at < ? OR (p.created_at = ? AND p.id < ?))');
@@ -163,7 +278,8 @@ async function getPublicPortfolios({ limit, cursor }) {
     const [rows] = await pool.execute(
         `SELECT CAST(p.id AS CHAR) AS id,
                 CAST(p.user_id AS CHAR) AS userId,
-                p.title, p.summary, p.visibility,
+                p.title, p.summary, p.visibility, ${university} AS universityId,
+                ${faculty} AS facultyId, ${cover} AS portfolioCoverImageKey,
                 DATE_FORMAT(p.created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt,
                 u.username,
                 pr.display_name AS displayName,
@@ -203,7 +319,11 @@ async function getPublicPortfolios({ limit, cursor }) {
                 displayName: row.displayName,
                 avatarUrl: row.avatarUrl
             },
-            coverUrl: row.coverImageKey ? portfolioImageUrl(row.coverImageKey) : null
+            universityId: row.universityId,
+            facultyId: row.facultyId,
+            coverUrl: row.portfolioCoverImageKey
+                ? portfolioImageUrl(row.portfolioCoverImageKey)
+                : row.coverImageKey ? portfolioImageUrl(row.coverImageKey) : null
         })),
         nextCursor: hasMore && pageRows.length
             ? encodePublicPortfolioCursor(pageRows[pageRows.length - 1].createdAt, pageRows[pageRows.length - 1].id)
@@ -218,11 +338,28 @@ async function createPortfolio(userId, sessionVersion, data) {
             await lockUser(connection, userId, sessionVersion);
             const existing = await lockOwnedPortfolio(connection, userId);
             if (existing) throw createError(409, 'Portfolio already exists.');
-            await connection.execute(
-                'INSERT INTO portfolios (user_id, title, summary, visibility) VALUES (?, ?, ?, ?)',
-                [String(userId), data.title, data.summary ?? null, data.visibility]
-            );
-            return lockOwnedPortfolio(connection, userId);
+            const extensions = await getPortfolioExtensions(connection);
+            const targetRequested = Object.hasOwn(data, 'universityId') || Object.hasOwn(data, 'facultyId');
+            if (targetRequested && !['university_id', 'faculty_id', 'cover_image_key'].every(name => extensions.has(name))) {
+                throw createError(503, 'Portfolio university fields are unavailable until the database schema is upgraded.');
+            }
+            if (extensions.has('university_id') && extensions.has('faculty_id') && extensions.has('cover_image_key')) {
+                const universityId = data.universityId ?? null;
+                const facultyId = data.facultyId ?? null;
+                await assertPortfolioTarget(connection, universityId, facultyId);
+                await connection.execute(
+                    'INSERT INTO portfolios (user_id, title, summary, visibility, university_id, faculty_id) VALUES (?, ?, ?, ?, ?, ?)',
+                    [String(userId), data.title, data.summary ?? null, data.visibility, universityId, facultyId]
+                );
+            } else {
+                await connection.execute(
+                    'INSERT INTO portfolios (user_id, title, summary, visibility) VALUES (?, ?, ?, ?)',
+                    [String(userId), data.title, data.summary ?? null, data.visibility]
+                );
+            }
+            const created = await lockOwnedPortfolio(connection, userId);
+            const { coverImageKey, ...portfolio } = created;
+            return { ...portfolio, coverUrl: coverImageKey ? portfolioImageUrl(coverImageKey) : null };
         });
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') throw createError(409, 'Portfolio already exists.');
@@ -236,14 +373,25 @@ async function updatePortfolio(userId, sessionVersion, data) {
         const portfolio = await lockOwnedPortfolio(connection, userId);
         if (!portfolio) throw createError(404, 'Portfolio not found.');
         if (portfolio.deletedAt !== null) throw createError(409, 'Portfolio is soft-deleted.');
+        const extensions = await getPortfolioExtensions(connection);
+        const targetRequested = Object.hasOwn(data, 'universityId') || Object.hasOwn(data, 'facultyId');
+        const hasAllExtensions = ['university_id', 'faculty_id', 'cover_image_key'].every(name => extensions.has(name));
+        if (targetRequested && !hasAllExtensions) throw createError(503, 'Portfolio university fields are unavailable until the database schema is upgraded.');
         const columns = { title: 'title', summary: 'summary', visibility: 'visibility' };
+        if (hasAllExtensions) {
+            const universityId = Object.hasOwn(data, 'universityId') ? data.universityId : portfolio.universityId;
+            const facultyId = Object.hasOwn(data, 'facultyId') ? data.facultyId : portfolio.facultyId;
+            await assertPortfolioTarget(connection, universityId ?? null, facultyId ?? null);
+            if (Object.hasOwn(data, 'universityId')) columns.universityId = 'university_id';
+            if (Object.hasOwn(data, 'facultyId')) columns.facultyId = 'faculty_id';
+        }
         const changes = Object.entries(data);
         await connection.execute(
             `UPDATE portfolios SET ${changes.map(([key]) => `${columns[key]} = ?`).join(', ')} WHERE id = ?`,
             [...changes.map(([, value]) => value), portfolio.id]
         );
         const updated = await lockOwnedPortfolio(connection, userId);
-        return { id: updated.id, userId: updated.userId, title: updated.title, summary: updated.summary, visibility: updated.visibility, updatedAt: updated.updatedAt };
+        return { id: updated.id, userId: updated.userId, title: updated.title, summary: updated.summary, visibility: updated.visibility, universityId: updated.universityId, facultyId: updated.facultyId, coverUrl: updated.coverImageKey ? portfolioImageUrl(updated.coverImageKey) : null, updatedAt: updated.updatedAt };
     });
 }
 
@@ -414,8 +562,59 @@ async function reorderPortfolioItems(userId, sessionVersion, itemIds) {
 }
 
 async function countImageReferences(imageKey) {
-    const [rows] = await pool.execute('SELECT COUNT(*) AS total FROM portfolio_items WHERE image_key = ?', [imageKey]);
+    const extensions = await getPortfolioExtensions();
+    const coverCount = extensions.has('cover_image_key')
+        ? '(SELECT COUNT(*) FROM portfolios WHERE cover_image_key = ?)'
+        : '0';
+    const values = extensions.has('cover_image_key') ? [imageKey, imageKey] : [imageKey];
+    const [rows] = await pool.execute(`SELECT (SELECT COUNT(*) FROM portfolio_items WHERE image_key = ?) + ${coverCount} AS total`, values);
     return Number(rows[0].total);
+}
+
+async function replacePortfolioCover(userId, sessionVersion, file) {
+    const extensions = await getPortfolioExtensions();
+    if (!extensions.has('cover_image_key')) throw createError(503, 'Separate portfolio covers are unavailable until the database schema is upgraded.');
+    let newKey = null;
+    try {
+        const buffer = await preparePostImage(file);
+        newKey = generatePortfolioImageKey();
+        let oldKey = null;
+        await withTransaction(async connection => {
+            await lockUser(connection, userId, sessionVersion);
+            const portfolio = await lockOwnedPortfolio(connection, userId);
+            if (!portfolio || portfolio.deletedAt !== null) throw createError(404, 'Portfolio unavailable.');
+            oldKey = portfolio.coverImageKey;
+            await savePreparedPortfolioImage(newKey, buffer);
+            await connection.execute('UPDATE portfolios SET cover_image_key = ? WHERE id = ?', [newKey, portfolio.id]);
+        });
+        if (oldKey && oldKey !== newKey && await countImageReferences(oldKey) === 0) {
+            await removePortfolioImage(oldKey).catch(error => console.error('Portfolio cover cleanup failed:', error.code || error.message));
+        }
+        return { coverUrl: portfolioImageUrl(newKey) };
+    } catch (error) {
+        if (newKey) {
+            try { if (await countImageReferences(newKey) === 0) await removePortfolioImage(newKey); }
+            catch (cleanupError) { console.error('Unreferenced portfolio cover cleanup failed:', cleanupError.code || cleanupError.message); }
+        }
+        throw error;
+    }
+}
+
+async function deletePortfolioCover(userId, sessionVersion) {
+    const extensions = await getPortfolioExtensions();
+    if (!extensions.has('cover_image_key')) throw createError(503, 'Separate portfolio covers are unavailable until the database schema is upgraded.');
+    let oldKey = null;
+    await withTransaction(async connection => {
+        await lockUser(connection, userId, sessionVersion);
+        const portfolio = await lockOwnedPortfolio(connection, userId);
+        if (!portfolio || portfolio.deletedAt !== null) throw createError(404, 'Portfolio unavailable.');
+        oldKey = portfolio.coverImageKey;
+        if (oldKey) await connection.execute('UPDATE portfolios SET cover_image_key = NULL WHERE id = ?', [portfolio.id]);
+    });
+    if (oldKey && await countImageReferences(oldKey) === 0) {
+        await removePortfolioImage(oldKey).catch(error => console.error('Portfolio cover cleanup failed:', error.code || error.message));
+    }
+    return { coverUrl: null };
 }
 
 async function replacePortfolioItemImage(userId, sessionVersion, itemId, file) {
@@ -473,6 +672,18 @@ async function deletePortfolioItemImage(userId, sessionVersion, itemId) {
 async function getPortfolioImagePath(filename, viewerId = null) {
     if (typeof filename !== 'string' || !IMAGE_KEY_PATTERN.test(`portfolio/${filename}`)) return null;
     const key = `portfolio/${filename}`;
+    const extensions = await getPortfolioExtensions();
+    if (extensions.has('cover_image_key')) {
+        const [coverRows] = await pool.execute(
+            `SELECT p.cover_image_key AS imageKey FROM portfolios AS p
+             INNER JOIN users AS u ON u.id = p.user_id
+             WHERE p.cover_image_key = ? AND u.is_active = 1
+               AND (p.user_id = ? OR (p.visibility = 'public' AND p.deleted_at IS NULL))
+             LIMIT 1`,
+            [key, viewerId === null ? null : String(viewerId)]
+        );
+        if (coverRows.length) return resolvePortfolioImagePath(coverRows[0].imageKey);
+    }
     const [rows] = await pool.execute(
         `SELECT i.image_key AS imageKey
          FROM portfolio_items AS i
@@ -488,9 +699,10 @@ async function getPortfolioImagePath(filename, viewerId = null) {
 }
 
 module.exports = {
-    createError, getMyPortfolio, getPublicPortfolio, getPublicPortfolios, createPortfolio,
+    createError, getPortfolioCapabilities, getMyPortfolio, getPublicPortfolio, getPublicPortfolios, createPortfolio,
     updatePortfolio, deletePortfolio, restorePortfolio, getMyPortfolioItems,
     getPublicPortfolioItems, createPortfolioItem, updatePortfolioItem,
     deletePortfolioItem, restorePortfolioItem, reorderPortfolioItems,
-    replacePortfolioItemImage, deletePortfolioItemImage, getPortfolioImagePath
+    replacePortfolioItemImage, deletePortfolioItemImage, getPortfolioImagePath,
+    getUniversityPortfolioRanking, replacePortfolioCover, deletePortfolioCover
 };

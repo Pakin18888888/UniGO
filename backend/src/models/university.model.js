@@ -105,7 +105,7 @@ async function findUniversityById(id) {
 /**
  * ดึงคณะ สาขา และข้อมูลรับสมัคร TCAS ทั้งหมดของมหาวิทยาลัยที่ระบุ
  */
-async function findUniversityPrograms(universityId, { facultyId = null, q = '' } = {}) {
+async function findUniversityPrograms(universityId, { facultyId = null, q = '', includePrograms = true } = {}) {
   // 1. ดึงคณะของมหาวิทยาลัย
   const facultyConditions = ['university_id = ?'];
   const facultyParams = [String(universityId)];
@@ -126,6 +126,7 @@ async function findUniversityPrograms(universityId, { facultyId = null, q = '' }
   if (faculties.length === 0) {
     return [];
   }
+  if (!includePrograms) return faculties.map((faculty) => ({ ...faculty, programs: [] }));
 
   // 2. ดึงสาขาในคณะเหล่านั้น (กรองด้วยคำค้นหา q ถ้ามี)
   const facultyIds = faculties.map((f) => f.id);

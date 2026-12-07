@@ -6761,7 +6761,7 @@ All endpoints are public read-only endpoints. Responses use `{ success: true, da
 
 - `GET /api/v1/universities?q=&type=&province=&page=1&limit=10` — optional text filters, `type` in `public|autonomous|private|rajabhat|rajamangala`, page >= 1, limit 1–50. Returns `data.items` and `data.pagination` (`page`, `limit`, `total`, `totalPages`).
 - `GET /api/v1/universities/:id` — positive unsigned INT ID; returns university details and faculty/program counts. Invalid ID: 400; absent record: 404.
-- `GET /api/v1/universities/:id/programs?faculty_id=&q=` — optional positive faculty ID and text query; returns university summary and grouped faculties/programs/admissions. Faculty must belong to selected university. Invalid ID/query: 400; missing university: 404.
+- `GET /api/v1/universities/:id/programs?faculty_id=&q=&includePrograms=true` — optional positive faculty ID and text query; returns university summary and grouped faculties/programs/admissions. Set `includePrograms=false` to return faculty records without loading programs/admissions (used by Portfolio selectors). Faculty must belong to selected university. Invalid ID/query: 400; missing university: 404.
 
 ## Exam Library API (integrated from Ball commit `ca8bde9`)
 
@@ -6788,4 +6788,19 @@ Jan Live Chat should connect with same-origin credentials, join a room with `cha
 
 ## Integrated REST Endpoint Inventory
 
-Static inspection of the mounted route source finds 79 unique REST method/path combinations under `/api/v1`: 71 Kin-module endpoints and 8 Ball-module endpoints. Counting all registered Express HTTP method/path combinations adds the 12 legacy `/api/auth` routes, `GET /api/health`, `GET /`, and two protected image-serving routes, for 95 total. The legacy authentication routes are distinct path combinations; they are not included in the versioned 79. Socket.IO uses four application events (`chat:join`, `chat:send`, `chat:message`, `chat:error`), counted separately.
+Static inspection of the mounted route declarations finds 87 unique REST method/path combinations under `/api/v1`. The same auth router contributes 12 distinct legacy `/api/auth` paths; with `GET /api/health`, the API mount declarations contain 100 unique method/path combinations. Adding `GET /` and two image-serving handlers gives 103 explicitly declared HTTP handlers under this counting convention; implicit HEAD/OPTIONS behavior is excluded. Socket.IO uses four application events (`chat:join`, `chat:send`, `chat:message`, `chat:error`), counted separately. This is a current source count and differs from earlier estimates.
+
+## Portfolio target university and community discovery
+
+Migration 026 is a MariaDB-only additive migration and is not considered deployed until it is recorded and its schema is verified. Until then, portfolio university/faculty editing and separate cover uploads remain unavailable. Existing portfolio API behavior remains supported.
+
+- `GET /api/v1/portfolios/capabilities` returns `{ targetUniversity, separateCover }`, based on the active database schema.
+- `GET /api/v1/portfolios?limit=20&cursor=&q=` supports an optional trimmed search query up to 100 Unicode code points. It searches only public portfolios of active owners that are not deleted, matching title or summary, and keeps cursor pagination over that filtered set.
+- `GET /api/v1/portfolios/university-ranking` returns `{ basis, items }`. After migration 026, `basis` is `portfolio_target_university` and public, non-deleted portfolios are grouped by their selected university. Before migration, `basis` is `author_profile_university_fallback`; this compatibility result uses exact normalized canonical university-name matching and is temporary.
+- `POST /api/v1/portfolios` and `PATCH /api/v1/portfolios/me` accept optional `universityId` and `facultyId` as unsigned INT decimal strings or `null`. A faculty must belong to the selected university. A faculty cannot be supplied without a university. Unknown/protected fields are rejected. If the required migration schema is unavailable, a request attempting these fields returns 503.
+- `PUT /api/v1/portfolios/me/cover` uploads an `image` multipart field (JPEG/PNG/WebP, maximum 5 MB); `DELETE /api/v1/portfolios/me/cover` removes it. Both require an authenticated owner, CSRF proof and approved Origin. Until migration 026 is available they return 503. Public cover retrieval follows portfolio visibility and active-owner checks; owners can view their own cover.
+- `POST /api/v1/profiles/me/cover` uploads a profile cover from multipart field `cover`; `DELETE /api/v1/profiles/me/cover` removes it. Both require the authenticated profile owner, CSRF and approved Origin. The routes return 503 until migration 026 adds `profiles.cover_url`; public profile responses include `coverUrl` when the column exists. Files use the existing image decoder and 5 MB limit.
+- `GET /api/v1/hashtags/trending?limit=5` returns hashtags ranked by visible, non-deleted posts from active users. `limit` is 1–20.
+- `GET /api/v1/users/recommendations?limit=5` requires authentication and returns active users not already followed, ordered by followed-network connections then stable user ID. `limit` is 1–20. The server excludes the requester.
+
+This working integration adds seven versioned method/path combinations (portfolio capabilities and cover PUT/DELETE, profile cover POST/DELETE, trending hashtags, and user recommendations). The ranking route was already present in the inspected baseline. The count above is re-enumerated from current route declarations rather than derived from that prior estimate.

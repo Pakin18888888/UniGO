@@ -556,7 +556,11 @@ test('Live Chat initializes from its actual HTML, searches, creates a room, join
   const { apiCalls, sockets } = bootActualLiveChatPage(page);
   await pause(); await pause();
   assert.ok(page.window.UniGoChat.list, 'the real chat-list initialization completes');
-  assert.equal(page.elements.get('#menu-toggle').listeners.get('click').length, 1);
+  assert.equal(page.elements.get('#menu-toggle').listeners.get('click')?.length || 0, 0,
+    'chat-list leaves the account menu listener to shared navigation');
+  const chatScripts = [...page.html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
+  assert.ok(chatScripts.indexOf('assets/js/navigation.js') < chatScripts.indexOf('assets/js/chat/chat-list.js'),
+    'shared navigation initializes before chat page behavior');
 
   page.elements.get('#chat-add-open').click();
   const search = page.elements.get('#chat-friend-search');

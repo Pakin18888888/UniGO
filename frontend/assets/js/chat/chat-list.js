@@ -294,19 +294,6 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     }
   });
 
-  const menuButton = document.querySelector('#menu-toggle');
-  const settingsMenu = document.querySelector('#settings-menu');
-  menuButton.addEventListener('click', () => {
-    settingsMenu.hidden = !settingsMenu.hidden;
-    menuButton.setAttribute('aria-expanded', String(!settingsMenu.hidden));
-  });
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('.menu-area')) {
-      settingsMenu.hidden = true;
-      menuButton.setAttribute('aria-expanded', 'false');
-    }
-  });
-
   namespace.list = {
     load: loadChats,
     openChat,

@@ -5,7 +5,7 @@ const { rateLimit } = require('express-rate-limit');
 const { requireAuth } = require('../middleware/require-auth');
 const { optionalAuth } = require('../middleware/optional-auth');
 const { requirePostCsrf } = require('../middleware/post-csrf');
-const { search } = require('../controllers/user-search.controller');
+const { search, recommendations } = require('../controllers/user-search.controller');
 const { getPublic: getPublicPortfolio, getPublicItems: getPublicPortfolioItems } = require('../controllers/portfolio.controller');
 const {
     follow,
@@ -35,6 +35,7 @@ const followWriteLimiter = rateLimit({
 });
 
 router.get('/search', userSearchLimiter, search);
+router.get('/recommendations', requireAuth, userSearchLimiter, recommendations);
 router.get('/:userId/portfolio/items', getPublicPortfolioItems);
 router.get('/:userId/portfolio', getPublicPortfolio);
 router.get('/:userId/followers', getFollowers);

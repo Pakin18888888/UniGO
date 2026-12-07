@@ -2,7 +2,7 @@
 
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
-const { search, getDetails } = require('../controllers/hashtag.controller');
+const { search, getDetails, trending } = require('../controllers/hashtag.controller');
 
 const router = express.Router();
 const hashtagSearchLimiter = rateLimit({
@@ -16,6 +16,7 @@ const hashtagSearchLimiter = rateLimit({
     }
 });
 
+router.get('/trending', hashtagSearchLimiter, trending);
 router.get('/', hashtagSearchLimiter, search);
 router.get('/:name', hashtagSearchLimiter, getDetails);
 

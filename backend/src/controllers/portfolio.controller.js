@@ -30,7 +30,7 @@ const messages = {
 };
 
 function sendError(res, error, label) {
-    if ([401, 403, 404, 409, 413, 415, 422].includes(error.status)) {
+    if ([401, 403, 404, 409, 413, 415, 422, 503].includes(error.status)) {
         return res.status(error.status).json({ success: false, message: error.message });
     }
     console.error(label, error.code || error.message);
@@ -69,6 +69,22 @@ function listPublic(req, res) {
         label: 'List public portfolios failed:',
         message: messages.publicPortfolios,
         operation: () => service.getPublicPortfolios(validation.data)
+    });
+}
+
+function universityRanking(req, res) {
+    return call(req, res, {
+        label: 'Get university portfolio ranking failed:',
+        message: 'University portfolio ranking retrieved successfully.',
+        operation: () => service.getUniversityPortfolioRanking()
+    });
+}
+
+function capabilities(req, res) {
+    return call(req, res, {
+        label: 'Get portfolio capabilities failed:',
+        message: 'Portfolio capabilities retrieved successfully.',
+        operation: () => service.getPortfolioCapabilities()
     });
 }
 
@@ -147,6 +163,22 @@ function removeImage(req, res) {
     return call(req, res, { label: 'Delete portfolio item image failed:', message: messages.deletedImage, operation: () => service.deletePortfolioItemImage(req.authUser.id, req.session.sessionVersion, req.params.itemId) });
 }
 
+function replaceCover(req, res) {
+    return call(req, res, {
+        label: 'Save portfolio cover failed:',
+        message: 'Portfolio cover saved successfully.',
+        operation: () => service.replacePortfolioCover(req.authUser.id, req.session.sessionVersion, req.file)
+    });
+}
+
+function removeCover(req, res) {
+    return call(req, res, {
+        label: 'Remove portfolio cover failed:',
+        message: 'Portfolio cover removed successfully.',
+        operation: () => service.deletePortfolioCover(req.authUser.id, req.session.sessionVersion)
+    });
+}
+
 async function serveImage(req, res) {
     try {
         const filePath = await service.getPortfolioImagePath(req.params.filename, req.authUser?.id ?? null);
@@ -161,4 +193,4 @@ async function serveImage(req, res) {
     }
 }
 
-module.exports = { validateItemId, getMine, listPublic, getPublic, create, update, remove, restore, getMyItems, getPublicItems, createItem, updateItem, removeItem, restoreItem, reorderItems, replaceImage, removeImage, serveImage };
+module.exports = { validateItemId, getMine, listPublic, universityRanking, capabilities, getPublic, create, update, remove, restore, getMyItems, getPublicItems, createItem, updateItem, removeItem, restoreItem, reorderItems, replaceImage, removeImage, replaceCover, removeCover, serveImage };

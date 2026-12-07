@@ -8,7 +8,9 @@ const {
     getPublic,
     onboarding,
     uploadMyAvatar,
-    deleteMyAvatar
+    deleteMyAvatar,
+    uploadMyCover,
+    deleteMyCover
 } = require('../controllers/profile.controller');
 
 const {
@@ -17,7 +19,8 @@ const {
 const { requirePostCsrf } = require('../middleware/post-csrf');
 
 const {
-    uploadAvatar
+    uploadAvatar,
+    uploadProfileCover
 } = require('../middleware/avatar-upload');
 
 const router = express.Router();
@@ -51,6 +54,9 @@ router.delete(
     requirePostCsrf,
     deleteMyAvatar
 );
+
+router.post('/me/cover', requireAuth, requirePostCsrf, uploadProfileCover, uploadMyCover);
+router.delete('/me/cover', requireAuth, requirePostCsrf, deleteMyCover);
 
 // Public Profile
 router.get('/:userId', getPublic);

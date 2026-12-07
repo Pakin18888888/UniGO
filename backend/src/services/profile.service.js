@@ -2,7 +2,16 @@
 
 const { pool } = require('../config/database');
 
+async function hasProfileCoverColumn() {
+    const [rows] = await pool.execute(
+        `SELECT 1 AS present FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'profiles' AND COLUMN_NAME = 'cover_url' LIMIT 1`
+    );
+    return rows.length > 0;
+}
+
 async function getMyProfile(userId) {
+    const coverSupported = await hasProfileCoverColumn();
     const [rows] = await pool.execute(
         `SELECT
         CAST(u.id AS CHAR) AS userId,
@@ -11,6 +20,8 @@ async function getMyProfile(userId) {
         p.last_name AS lastName,
         p.display_name AS displayName,
         p.avatar_url AS avatarUrl,
+        ${coverSupported ? 'p.cover_url' : 'NULL'} AS coverUrl,
+        ${coverSupported ? '1' : '0'} AS coverSupported,
         p.bio,
         p.status_text AS statusText,
         p.education_type AS educationType,
@@ -80,12 +91,14 @@ async function updateMyProfile(userId, data) {
 }
 
 async function getPublicProfile(userId) {
+    const coverSupported = await hasProfileCoverColumn();
     const [rows] = await pool.execute(
         `SELECT
         CAST(u.id AS CHAR) AS userId,
         u.username,
         p.display_name AS displayName,
         p.avatar_url AS avatarUrl,
+        ${coverSupported ? 'p.cover_url' : 'NULL'} AS coverUrl,
         p.bio,
         p.status_text AS statusText,
         p.education_type AS educationType

@@ -2,7 +2,8 @@
 
 const {
     searchHashtags,
-    getHashtagDetails
+    getHashtagDetails,
+    getTrendingHashtags
 } = require('../services/hashtag.service');
 const {
     validateHashtagSearchQuery,
@@ -66,4 +67,24 @@ async function getDetails(req, res) {
     }
 }
 
-module.exports = { search, getDetails };
+async function trending(req, res) {
+    if (Object.keys(req.query).some(key => key !== 'limit')) {
+        return res.status(400).json({ success: false, message: 'Invalid query parameters.' });
+    }
+    let limit = 5;
+    if (req.query.limit !== undefined) {
+        if (typeof req.query.limit !== 'string' || !/^[1-9][0-9]?$/.test(req.query.limit) || Number(req.query.limit) > 20) {
+            return res.status(400).json({ success: false, message: 'Invalid limit.' });
+        }
+        limit = Number(req.query.limit);
+    }
+    try {
+        const hashtags = await getTrendingHashtags(limit);
+        return res.status(200).json({ success: true, message: 'Trending hashtags retrieved successfully.', data: { hashtags } });
+    } catch (error) {
+        console.error('Get trending hashtags failed:', error.code || error.message);
+        return res.status(500).json({ success: false, message: 'Internal server error.' });
+    }
+}
+
+module.exports = { search, getDetails, trending };

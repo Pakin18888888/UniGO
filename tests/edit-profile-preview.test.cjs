@@ -32,7 +32,7 @@ test('ตัวอย่างรูปโปรไฟล์คงรูปไ�
   assert.equal(avatar.label, 'แ');
 });
 
-test('เปิดตัวอย่างรูปที่มีอยู่โดยไม่สลับปกกับ Avatar และไม่คืนรูปปกที่ Backend ไม่มี', () => {
+test('เปิดตัวอย่างรูปโปรไฟล์และรูปปกที่ Backend รองรับโดยไม่สลับกัน', () => {
   function preview() {
     return { children: [], isConnected: true,
       set textContent(value) { this.label = value; this.children = []; },
@@ -43,10 +43,12 @@ test('เปิดตัวอย่างรูปที่มีอยู่�
   const cover = preview();
   const assets = { avatar: { name: 'local-avatar' }, cover: { name: 'local-cover' } };
   const state = { profile: { userId: 'me', nickname: 'แจน', avatarUrl: 'https://example.com/avatar.png', coverUrl: 'https://example.com/cover.png' } };
-  const profile = { userId: 'me', age: 20, educationType: 'general', avatarUrl: state.profile.avatarUrl, coverUrl: state.profile.coverUrl };
-  const noAvatarProfile = { userId: 'me', age: 20, educationType: 'general' };
+  const profile = { userId: 'me', age: 20, educationType: 'general', avatarUrl: state.profile.avatarUrl, coverUrl: state.profile.coverUrl, coverSupported: 1 };
+  const noAvatarProfile = { userId: 'me', age: 20, educationType: 'general', coverSupported: true };
   const stateWithoutRemoteImages = { profile: { userId: 'me', nickname: 'แจน' } };
+  const coverSupport = { textContent: '' };
   const context = vm.createContext({
+    uiText: text => text,
     previews: { avatar, cover }, nickname: {}, bio: {}, status: {},
     age: { value: '' }, educationError: {}, educationPanels: { school: {}, university: {}, general: {} },
     imageInputs: { avatar: {}, cover: {} }, changedImages: new Set(),
@@ -56,7 +58,7 @@ test('เปิดตัวอย่างรูปที่มีอยู่�
       getProfileAssets: async () => assets },
     URL: { createObjectURL: file => 'blob:' + file.name, revokeObjectURL() {} },
     window: { UniGoPublicProfiles: { getDisplayName: profile => profile.nickname } },
-    document: { querySelector: () => cover,
+    document: { querySelector: selector => selector === '#edit-cover-support' ? coverSupport : cover,
       createElement: () => ({ setAttribute() {}, remove() { this.parent.children = []; } }) },
     profileCoverUrl: '', profileCoverLoad: 0,
   });

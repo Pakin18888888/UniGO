@@ -27,6 +27,7 @@ const userRoutes = require('./routes/user.routes');
 const {
     AVATAR_DIR
 } = require('./services/avatar.service');
+const { PROFILE_COVER_DIR } = require('./services/profile-cover.service');
 
 // Import Post Routes
 const postRoutes = require('./routes/post.routes');
@@ -119,6 +120,12 @@ app.use(
         }
     })
 );
+
+app.use('/uploads/profile-covers', express.static(PROFILE_COVER_DIR, {
+    index: false,
+    dotfiles: 'deny',
+    setHeaders(res) { res.setHeader('X-Content-Type-Options', 'nosniff'); }
+}));
 
 // Serve Post Files
 app.use('/api/v1/posts', postRoutes);

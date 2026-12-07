@@ -35,9 +35,14 @@ function decodePublicPortfolioCursor(value) {
 
 function validatePublicPortfolioQuery(query = {}) {
     const fail = message => ({ valid: false, status: 400, message });
-    if (Object.keys(query).some(key => !['limit', 'cursor'].includes(key))) return fail('Invalid query parameters.');
+    if (Object.keys(query).some(key => !['limit', 'cursor', 'q'].includes(key))) return fail('Invalid query parameters.');
     let limit = 20;
     let cursor = null;
+    let q = '';
+    if (query.q !== undefined) {
+        if (typeof query.q !== 'string' || [...query.q.trim()].length > 100) return fail('Invalid search query.');
+        q = query.q.trim();
+    }
     if (query.limit !== undefined) {
         if (typeof query.limit !== 'string' || !/^[1-9][0-9]?$/.test(query.limit)) return fail('Invalid limit.');
         limit = Number(query.limit);
@@ -47,13 +52,13 @@ function validatePublicPortfolioQuery(query = {}) {
         cursor = decodePublicPortfolioCursor(query.cursor);
         if (!cursor) return fail('Invalid cursor.');
     }
-    return { valid: true, data: { limit, cursor } };
+    return { valid: true, data: { limit, cursor, q } };
 }
 
 function validateMainPortfolio(body, mode) {
     const fail = (status, message) => ({ valid: false, status, message });
     if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'Invalid request body.');
-    const allowed = mode === 'create' ? ['title', 'summary', 'visibility'] : ['title', 'summary', 'visibility'];
+    const allowed = ['title', 'summary', 'visibility', 'universityId', 'facultyId'];
     if (Object.keys(body).some(key => !allowed.includes(key))) return fail(400, 'Unknown or protected field.');
     if (mode === 'create' && !Object.hasOwn(body, 'title')) return fail(422, 'Title is required.');
     if (mode === 'update' && Object.keys(body).length === 0) return fail(400, 'At least one editable field is required.');
@@ -74,6 +79,17 @@ function validateMainPortfolio(body, mode) {
         data.visibility = body.visibility;
     } else if (mode === 'create') {
         data.visibility = 'private';
+    }
+    for (const key of ['universityId', 'facultyId']) {
+        if (!Object.hasOwn(body, key)) continue;
+        const value = body[key];
+        if (value !== null && (typeof value !== 'string' || !/^[1-9][0-9]{0,9}$/.test(value) || BigInt(value) > 4294967295n)) {
+            return fail(422, `${key} must be a positive INT string or null.`);
+        }
+        data[key] = value;
+    }
+    if (data.facultyId != null && (data.universityId === null || (mode === 'create' && data.universityId === undefined))) {
+        return fail(422, 'A faculty requires a university.');
     }
     return { valid: true, data };
 }

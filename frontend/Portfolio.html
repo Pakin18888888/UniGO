@@ -19,6 +19,7 @@
   <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/university-api.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
   <script src="assets/js/saved-storage.js" defer></script>
@@ -75,7 +76,7 @@
       </nav>
 
       <section class="portfolio-panel portfolio-popular" aria-labelledby="popular-title">
-        <div class="portfolio-section-heading"><h2 id="popular-title">มหาวิทยาลัยยอดนิยม</h2><span>ยังไม่มีข้อมูลจัดอันดับจาก API</span></div>
+        <div class="portfolio-section-heading"><h2 id="popular-title">มหาวิทยาลัยยอดนิยม</h2><span id="portfolio-ranking-basis" aria-live="polite"></span></div>
         <div id="popular-universities" class="popular-layout" aria-live="polite"></div>
       </section>
 
@@ -123,13 +124,16 @@
 
           <fieldset class="portfolio-fieldset">
             <legend>อัปโหลดพอร์ตโฟลิโอ</legend>
-            <p class="portfolio-help">อัปโหลดรูปผลงานเป็นรายการพอร์ต รูปแรกจะแสดงเป็นหน้าปก</p>
+            <p class="portfolio-help">หน้าปกแยกจากรายการผลงาน หากไม่มีหน้าปกแยก ระบบจะแสดงรูปผลงานรายการแรกแทน</p>
             <div class="portfolio-upload-grid">
               <div class="portfolio-upload-column">
-                <div class="portfolio-cover-unavailable" aria-disabled="true">
-                  <strong>อัปโหลดหน้าปกแยกไม่ได้</strong>
-                  <span>API ยังไม่มีช่องหน้าปกเฉพาะ ระบบจะใช้รูปผลงานรายการแรกแทน</span>
+                <div class="portfolio-cover-upload" id="portfolio-cover-capability">
+                  <label class="portfolio-dropzone portfolio-cover-dropzone" for="portfolio-cover-input"><span class="upload-symbol" aria-hidden="true">↑</span><strong>เลือกรูปหน้าปก</strong><span>หรือลากไฟล์มาวางที่นี่</span></label>
+                  <input id="portfolio-cover-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                  <div id="portfolio-cover-preview" aria-live="polite"></div>
+                  <button id="portfolio-cover-remove" type="button" hidden>นำหน้าปกออก</button>
                 </div>
+                <p class="portfolio-cover-format">JPEG, PNG หรือ WebP · ไม่เกิน 5 MB</p>
               </div>
               <div class="portfolio-upload-column">
                 <label id="portfolio-images-dropzone" class="portfolio-dropzone" for="portfolio-images-input" tabindex="0">
@@ -142,13 +146,13 @@
             </div>
           </fieldset>
 
-          <fieldset class="portfolio-fieldset portfolio-category-fieldset" disabled>
+          <fieldset id="portfolio-category-fieldset" class="portfolio-fieldset portfolio-category-fieldset" disabled>
             <legend>หมวดหมู่พอร์ตโฟลิโอ</legend>
-            <p class="portfolio-help">API ปัจจุบันยังไม่รองรับการบันทึกมหาวิทยาลัยและคณะ จึงปิดตัวเลือกนี้ไว้</p>
+            <p id="portfolio-category-status" class="portfolio-help" role="status">กำลังตรวจสอบข้อมูลมหาวิทยาลัยและความพร้อมของฐานข้อมูล…</p>
             <div class="portfolio-category-grid">
               <div class="portfolio-field">
                 <span id="portfolio-university-label">มหาวิทยาลัย</span>
-                <select id="portfolio-university" hidden required aria-label="มหาวิทยาลัย"><option value="">เลือกมหาวิทยาลัย</option></select>
+                <select id="portfolio-university" hidden aria-label="มหาวิทยาลัย"><option value="">ไม่ระบุมหาวิทยาลัย</option></select>
                 <details class="portfolio-dropdown portfolio-form-dropdown" data-select="portfolio-university">
                   <summary aria-labelledby="portfolio-university-label portfolio-university-value"><span id="portfolio-university-value">เลือกมหาวิทยาลัย</span><span aria-hidden="true">▾</span></summary>
                   <div class="portfolio-dropdown-options" aria-label="มหาวิทยาลัย"></div>
@@ -156,7 +160,7 @@
               </div>
               <div class="portfolio-field">
                 <span id="portfolio-faculty-label">คณะ</span>
-                <select id="portfolio-faculty" hidden required aria-label="คณะ"><option value="">เลือกคณะ</option></select>
+                <select id="portfolio-faculty" hidden aria-label="คณะ"><option value="">เลือกคณะ (ไม่บังคับ)</option></select>
                 <details class="portfolio-dropdown portfolio-form-dropdown" data-select="portfolio-faculty">
                   <summary aria-labelledby="portfolio-faculty-label portfolio-faculty-value"><span id="portfolio-faculty-value">เลือกคณะ</span><span aria-hidden="true">▾</span></summary>
                   <div class="portfolio-dropdown-options" aria-label="คณะ"></div>

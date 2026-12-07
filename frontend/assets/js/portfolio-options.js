@@ -59,7 +59,8 @@
   portfolio.catalogReady = catalogLoad.then(catalog => {
     portfolio.options = {
       universities: catalog.universities.map(university => ({
-        id: String(university.id), name: university.name, logo: university.logoUrl || '', initials: university.name.slice(0, 2)
+        id: String(university.id), name: university.name, shortName: university.shortName || '',
+        logo: university.logoUrl || '', initials: university.name.slice(0, 2)
       })),
       faculties: catalog.faculties.map(faculty => ({
         id: String(faculty.id), universityId: String(faculty.universityId), name: faculty.name

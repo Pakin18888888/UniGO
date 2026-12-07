@@ -6,6 +6,8 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   const loadError = document.querySelector('#portfolio-load-error');
   const pagination = document.querySelector('#portfolio-pagination');
   const loadMore = document.querySelector('#portfolio-load-more');
+  const loadSentinel = document.querySelector('#portfolio-load-sentinel');
+  const backToTop = document.querySelector('#portfolio-back-to-top');
   const popular = document.querySelector('#popular-universities');
   const rankingBasis = document.querySelector('#portfolio-ranking-basis');
   const filters = document.querySelector('.portfolio-filters');
@@ -124,7 +126,7 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     });
     pagination.hidden = true;
     const hasPublicFilter = Boolean(filterUniversity?.value || filterFaculty?.value);
-    empty.textContent = hasPublicFilter ? uiText('ไม่พบพอร์ตสาธารณะที่ตรงกับตัวกรอง') : uiText('ยังไม่มีพอร์ตสาธารณะที่พร้อมให้เข้าชม');
+    empty.textContent = hasPublicFilter ? uiText('ไม่พบพอร์ตที่ตรงกับตัวกรอง') : uiText('ยังไม่มีพอร์ตที่พร้อมให้เข้าชม');
     empty.hidden = cards.childElementCount > 0;
     loadMore.hidden = mode !== 'public' || !publicHasMore;
   }
@@ -197,6 +199,25 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     loadMore.disabled = false;
     loadMore.textContent = uiText('โหลดพอร์ตเพิ่มเติม');
   });
+  if (loadSentinel && typeof IntersectionObserver !== 'undefined') {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting && window.matchMedia?.('(max-width: 760px)')?.matches
+        && publicHasMore && !loadingMore && !loadMore.disabled && loadError.hidden) loadMore.click();
+    }, { rootMargin: '300px 0px' });
+    observer.observe(loadSentinel);
+  }
+  if (backToTop) {
+    const updateBackToTop = () => {
+      backToTop.hidden = !window.matchMedia?.('(max-width: 760px)')?.matches || window.scrollY < 650;
+    };
+    window.addEventListener('scroll', updateBackToTop, { passive: true });
+    window.addEventListener('resize', updateBackToTop);
+    backToTop.addEventListener('click', () => {
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' });
+    });
+    updateBackToTop();
+  }
   document.addEventListener('portfolio:page-changed', renderCards);
   document.addEventListener('portfolio:removed', () => reload(mode));
   document.addEventListener('portfolio:changed', () => reload(mode));

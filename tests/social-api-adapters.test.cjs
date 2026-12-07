@@ -527,11 +527,10 @@ test('Portfolio cover uses the schema-gated API while retaining first-image fall
   assert.match(uploadSource, /coverFile/);
 });
 
-test('Unsupported GIF search and user recommendations do not call fake APIs or show demo results', () => {
+test('Removed GIF controls stay absent and user recommendations use the real API', () => {
   assert.doesNotMatch(gifSource, /\/api\/gifs/);
-  assert.match(gifSource, /ยังไม่มี API รองรับในขณะนี้/);
-  assert.match(socialHtml, /id="gif-query"[^>]*disabled/);
-  assert.match(socialHtml, /id="search-gif"[^>]*disabled/);
+  assert.doesNotMatch(socialHtml, /id="(?:open-gif|gif-query|search-gif|gif-panel)"/);
+  assert.doesNotMatch(socialHtml, /assets\/js\/feed\/gif-search\.js/);
   assert.match(recommendationsSource, /\/api\/v1\/users\/recommendations\?limit=5/);
   assert.match(recommendationsSource, /ยังไม่มีสมาชิกแนะนำในขณะนี้/);
   assert.doesNotMatch(recommendationsSource, /getSuggestions\(/);

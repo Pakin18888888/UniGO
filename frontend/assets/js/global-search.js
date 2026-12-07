@@ -5,6 +5,13 @@
   const input = document.querySelector('#global-search-input');
   if (!input) return;
   const host = input.closest('.topbar-actions');
+  const searchToggle = document.createElement('button');
+  searchToggle.type = 'button';
+  searchToggle.className = 'mobile-search-toggle';
+  searchToggle.setAttribute('aria-label', uiText('ค้นหา'));
+  searchToggle.setAttribute('aria-expanded', 'false');
+  searchToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>';
+  host.prepend(searchToggle);
   const panel = document.createElement('section');
   panel.id = 'global-search-panel';
   panel.className = 'global-search-panel';
@@ -18,8 +25,32 @@
   status.setAttribute('role', 'status');
   const list = document.createElement('div');
   list.className = 'global-search-results';
-  panel.append(categories, status, list);
+  const topicsSection = document.createElement('section');
+  topicsSection.className = 'global-search-topics';
+  topicsSection.hidden = true;
+  const topicsHeading = document.createElement('h2');
+  topicsHeading.textContent = uiText('สำรวจหัวข้อ');
+  const topicsList = document.createElement('div');
+  topicsList.className = 'global-search-topics-list';
+  topicsSection.append(topicsHeading, topicsList);
+  panel.append(topicsSection, categories, status, list);
   host.append(panel);
+  window.UniGoApi.request('/api/v1/hashtags/trending?limit=8').then(payload => {
+    const items = payload?.data?.hashtags;
+    if (payload?.success !== true || !Array.isArray(items)) return;
+    items.forEach(item => {
+      const link = document.createElement('a');
+      link.href = 'Search.html?q=' + encodeURIComponent('#' + item.name) + '&type=hashtag';
+      link.textContent = '#' + item.name;
+      topicsList.append(link);
+    });
+    topicsSection.hidden = !items.length;
+  }).catch(() => { topicsSection.hidden = true; });
+  const backdrop = document.createElement('div');
+  backdrop.className = 'global-search-backdrop';
+  backdrop.hidden = true;
+  document.body.append(backdrop);
+  backdrop.addEventListener('click', close);
   input.setAttribute('aria-controls', panel.id);
   input.setAttribute('aria-expanded', 'false');
   let category = 'all';
@@ -39,16 +70,42 @@
     if (!value) return;
     try { localStorage.setItem(storageKey, JSON.stringify([value, ...recentSearches().filter((item) => item !== value)].slice(0, 5))); } catch { /* Search remains available without local history. */ }
   }
-  function close() { panel.hidden = true; input.setAttribute('aria-expanded', 'false'); sequence += 1; }
+  function close() {
+    panel.hidden = true;
+    backdrop.hidden = true;
+    document.documentElement.classList.remove('global-search-open');
+    input.setAttribute('aria-expanded', 'false');
+    searchToggle.setAttribute('aria-expanded', 'false');
+    host.classList.remove('mobile-search-open');
+    sequence += 1;
+  }
+  searchToggle.addEventListener('click', () => {
+    if (host.classList.contains('mobile-search-open')) { close(); searchToggle.focus(); }
+    else {
+      host.classList.add('mobile-search-open');
+      searchToggle.setAttribute('aria-expanded', 'true');
+      input.focus();
+    }
+  });
 
   function render(items, messageText) {
     list.replaceChildren();
     status.textContent = messageText;
     if (!input.value.trim()) {
       status.hidden = true;
-      const heading = document.createElement('strong');
+      const heading = document.createElement('div');
       heading.className = 'global-search-recent-heading';
-      heading.textContent = uiText('ค้นหาล่าสุด');
+      const headingText = document.createElement('strong');
+      headingText.textContent = uiText('ค้นหาล่าสุด');
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'global-search-clear';
+      clear.textContent = uiText('ล้างประวัติ');
+      clear.addEventListener('click', () => {
+        try { localStorage.removeItem(storageKey); } catch { /* Search still works without storage. */ }
+        render([], '');
+      });
+      heading.append(headingText, clear);
       list.append(heading);
       recentSearches().forEach((query) => {
         const button = document.createElement('button');
@@ -131,7 +188,12 @@
     categories.append(button);
   });
   function open() {
-    if (panel.hidden) { panel.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+    if (panel.hidden) {
+      panel.hidden = false;
+      backdrop.hidden = false;
+      document.documentElement.classList.add('global-search-open');
+      input.setAttribute('aria-expanded', 'true');
+    }
     if (!input.value.trim()) render([], '');
   }
   input.addEventListener('focus', open);
@@ -141,7 +203,9 @@
     if (event.key === 'Enter' && input.value.trim()) { event.preventDefault(); goToResults(); }
     if (event.key === 'ArrowDown') { event.preventDefault(); list.querySelector('a, button')?.focus(); }
   });
-  host.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  host.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { close(); searchToggle.focus(); }
+  });
   document.addEventListener('click', (event) => { if (!event.composedPath().includes(host)) close(); });
   panel.addEventListener('mousedown', (event) => { if (event.button === 0 && event.target.closest('a, button')) event.preventDefault(); });
 }());

@@ -1694,7 +1694,7 @@
 }
 
 .profile-role[data-role="นักเรียน"] {
-  color: #ffc400;
+  color: var(--role-school);
 }
 
 .profile-role[data-role="บุคคลทั่วไป"] {
@@ -3341,6 +3341,73 @@
 }
 .university-program-accordion .university-admission-item > .university-detail-fields > :nth-child(2) { padding-right: 120px; }
 
+.university-faculty-title-row { display: block; }
+.university-faculty-university {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--font-size-control);
+  line-height: 1.6;
+}
+.university-faculty-description {
+  padding: 14px 16px;
+  border-left: 3px solid var(--blue);
+  border-radius: 0 8px 8px 0;
+  background: #f5f9ff;
+  color: #40546f;
+}
+.university-program-list .university-program-accordion { border-radius: 10px; }
+.university-program-list .university-program-accordion > summary {
+  min-height: 52px;
+  padding: 13px 16px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.university-program-list .university-program-accordion[open] > summary {
+  background: #f5f9ff;
+  color: var(--blue);
+}
+.university-body .university-program-accordion > .university-program-card {
+  padding: 18px;
+}
+.university-body .university-program-accordion .university-result-title {
+  margin-bottom: 14px;
+}
+.university-body .university-program-accordion .university-detail-fields {
+  gap: 14px 20px;
+}
+.university-body .university-detail-field.is-wide { grid-column: 1 / -1; }
+.university-body .university-program-accordion .university-detail-field dt {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.university-body .university-program-accordion .university-detail-field dd { line-height: 1.75; }
+.university-body .university-program-accordion .university-section-title {
+  margin: 20px 0 10px;
+  color: var(--blue);
+  font-weight: 700;
+}
+.university-body .university-program-accordion .university-admission-item {
+  padding: 15px;
+  margin-top: 10px;
+  background: #f8fbff;
+}
+.university-program-accordion .university-admission-item > .university-result-action {
+  position: static;
+  display: inline-flex;
+  margin-top: 14px;
+}
+.university-program-accordion .university-admission-item > .university-detail-fields > :nth-child(2) {
+  padding-right: 0;
+}
+@media (max-width: 760px) {
+  .university-body .university-program-accordion > .university-program-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .university-body .university-program-accordion .university-detail-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .university-result-title {
   margin: 0;
   color: var(--ink);
@@ -4974,3 +5041,109 @@ html.edit-profile-open body {
 #settings-email[readonly] { background: #e8ecf1; color: #7b8798; cursor: not-allowed; }
 #settings-dialog .settings-footer { gap: 12px; }
 #settings-dialog #request-email { margin-top: 14px; }
+
+@media (max-width: 760px) {
+  html:not(.post-detail-open):has(> body.profile-body) {
+    height: auto;
+    overflow-y: auto;
+  }
+
+  html:not(.post-detail-open) > body.profile-body {
+    height: auto;
+    overflow-y: visible;
+    padding-bottom: 74px;
+  }
+
+  .profile-body .profile-layout {
+    height: auto;
+    max-height: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    overflow: visible;
+  }
+
+  .profile-body .profile-column {
+    display: block;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .profile-body .profile-card {
+    display: block;
+    height: auto;
+    max-height: none;
+    min-height: calc(100dvh - var(--header-height) - 90px);
+    border-radius: 14px 14px 0 0;
+    overflow: visible;
+  }
+
+  .profile-body .profile-panels {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .profile-body .profile-panel:not([hidden]) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .profile-body .profile-column:has(#profile-panel-saved:not([hidden])) .profile-card {
+    min-height: 0;
+  }
+
+  .profile-body #profile-panel-saved:not([hidden]) {
+    min-height: max(260px, calc(100dvh - var(--header-height) - 430px));
+    border-radius: 0 0 14px 14px;
+  }
+
+  .profile-body .profile-edit-button { top: 16px; }
+
+  .profile-body .profile-tabs,
+  .profile-body .profile-tabs--three {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    box-sizing: border-box;
+    padding-inline: 12px;
+    overflow: hidden;
+  }
+
+  .profile-body .profile-tabs--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .profile-body .profile-tab,
+  .profile-body .profile-tabs--three .profile-tab {
+    min-width: 0;
+    width: 100%;
+    padding: 10px 3px;
+    font-size: clamp(11px, 2.8vw, 14px);
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-body #profile-panel-saved .saved-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto 12px;
+  }
+
+  .profile-body #profile-panel-saved .saved-filter {
+    min-width: 0;
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 2px;
+    border-radius: 8px;
+    font-size: clamp(10px, 2.7vw, 13px);
+    text-align: center;
+  }
+}

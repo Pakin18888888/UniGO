@@ -183,9 +183,10 @@
     return header;
   }
 
-  function field(parent, label, value) {
+  function field(parent, label, value, wide = false) {
     if (value === undefined || value === null || String(value).trim() === '') return;
     const item = el('div', 'university-detail-field');
+    if (wide) item.classList.add('is-wide');
     item.append(el('dt', '', label), el('dd', '', value)); parent.append(item);
   }
 
@@ -326,7 +327,7 @@
     field(programFields, uiText('ชื่อภาษาอังกฤษ'), program.nameEn); field(programFields, uiText('ระดับปริญญา'), enumLabel(program.degreeLevel, degreeLabels));
     field(programFields, uiText('รูปแบบการศึกษา'), enumLabel(program.studyType, studyLabels)); field(programFields, uiText('ค่าเล่าเรียน'), formatTuition(program.tuitionFee));
     field(programFields, uiText('ระยะเวลา'), program.durationYears ? uiFormat`${program.durationYears} ปี` : '');
-    field(programFields, uiText('รายละเอียด'), program.description); article.append(programFields);
+    field(programFields, uiText('รายละเอียด'), program.description, true); article.append(programFields);
     if (program.admissions.length) {
       article.append(el('h5', 'university-section-title', uiText('ข้อมูลรับสมัคร')));
       program.admissions.forEach((admission) => {
@@ -334,7 +335,7 @@
         const admissionFields = el('dl', 'university-detail-fields');
         field(admissionFields, uiText('ปีการศึกษา'), admission.academicYear); field(admissionFields, uiText('รอบ TCAS'), admission.roundName || tcasRoundLabels[admission.tcasRound] || (admission.tcasRound ? uiFormat`รอบ ${admission.tcasRound}` : ''));
         field(admissionFields, uiText('จำนวนรับ'), admission.quotaSeats); field(admissionFields, uiText('GPAX ขั้นต่ำ'), admission.minGpax);
-        field(admissionFields, uiText('วิชาที่ใช้'), admission.requiredExams); field(admissionFields, uiText('เกณฑ์'), admission.criteriaSummary);
+        field(admissionFields, uiText('วิชาที่ใช้'), admission.requiredExams, true); field(admissionFields, uiText('เกณฑ์'), admission.criteriaSummary, true);
         block.append(admissionFields); addExternalLink(block, admission.applicationUrl, uiText('เปิดข้อมูลรับสมัคร ↗')); article.append(block);
       });
     }
@@ -406,7 +407,10 @@
       const details = result.faculties.find((item) => item.id === String(id));
       const faculty = details ? { ...details, university: entry.university } : null;
       if (!faculty) { content.replaceChildren(empty(uiText('ไม่พบคณะในระบบ'))); return; }
-      const header = detailHeader(`${faculty.name} / ${faculty.university.name}`);
+      const header = detailHeader(faculty.name || faculty.nameEn);
+      const titleRow = header.querySelector('.university-detail-title-row');
+      titleRow.classList.add('university-faculty-title-row');
+      titleRow.append(el('p', 'university-faculty-university', faculty.university.name));
       if (faculty.description) header.append(el('p', 'university-faculty-description', faculty.description));
       content.replaceChildren(header);
       content.append(el('h3', 'university-section-title', uiFormat`สาขาทั้งหมด ${faculty.programs.length} สาขา`));
@@ -443,12 +447,12 @@
     field(fields, uiText('มหาวิทยาลัย'), faculty.university.name); field(fields, 'คณะ', faculty.name);
     field(fields, uiText('ระดับปริญญา'), enumLabel(program.degreeLevel, degreeLabels)); field(fields, uiText('รูปแบบการศึกษา'), enumLabel(program.studyType, studyLabels));
     field(fields, uiText('ค่าเล่าเรียน'), formatTuition(program.tuitionFee)); field(fields, uiText('ระยะเวลา'), program.durationYears ? uiFormat`${program.durationYears} ปี` : '');
-    field(fields, uiText('รายละเอียด'), program.description); summary.append(fields); content.append(summary);
+    field(fields, uiText('รายละเอียด'), program.description, true); summary.append(fields); content.append(summary);
     program.admissions.forEach((admission) => {
       const block = el('section', 'university-detail-summary university-admission-summary'); const admissionFields = el('dl', 'university-detail-fields');
       field(admissionFields, uiText('ปีการศึกษา'), admission.academicYear); field(admissionFields, uiText('รอบ TCAS'), admission.roundName || tcasRoundLabels[admission.tcasRound] || (admission.tcasRound ? uiFormat`รอบ ${admission.tcasRound}` : ''));
       field(admissionFields, uiText('จำนวนรับ'), admission.quotaSeats); field(admissionFields, uiText('GPAX ขั้นต่ำ'), admission.minGpax);
-      field(admissionFields, uiText('วิชาที่ใช้'), admission.requiredExams); field(admissionFields, uiText('เกณฑ์'), admission.criteriaSummary);
+      field(admissionFields, uiText('วิชาที่ใช้'), admission.requiredExams, true); field(admissionFields, uiText('เกณฑ์'), admission.criteriaSummary, true);
       block.append(admissionFields); addExternalLink(block, admission.applicationUrl, uiText('เปิดข้อมูลรับสมัคร ↗')); content.append(block);
     });
     setStatus(uiText('แสดงรายละเอียดหลักสูตรจาก API'));

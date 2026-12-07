@@ -42,7 +42,7 @@
   <script src="assets/js/community-recommendations.js" defer></script>
   <link rel="stylesheet" href="assets/css/user-theme.css">
 </head>
-<body>
+<body class="social-feed-body">
   <header class="topbar">
     <a class="logo" href="Social%20Community.html">UNIGo!</a>
     <div class="topbar-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" placeholder="ค้นหา" aria-label="ค้นหาทั้งเว็บไซต์" autocomplete="off"></label></div>
@@ -72,9 +72,9 @@
       <p id="no-results" class="empty-state" hidden>ไม่พบโพสต์ที่ค้นหา</p>
     </section>
     <aside class="discover" aria-label="สำรวจชุมชน">
-      <section class="card panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list" aria-live="polite"></div><p id="tags-empty" class="panel-subtitle" hidden></p></section>
-      <section class="card panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p id="university-ranking-basis" class="panel-subtitle" aria-live="polite"></p><ol id="social-university-list" class="university-list" aria-live="polite"></ol><p id="universities-empty" class="panel-subtitle" hidden></p></section>
-      <section class="card panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">สมาชิกที่คุณอาจสนใจ</p><div id="social-recommended-users" class="suggested-users"></div></section>
+      <section class="card panel feed-topics-panel"><h2>สำรวจหัวข้อ</h2><div id="trending-tags" class="topic-list" aria-live="polite"></div><p id="tags-empty" class="panel-subtitle" hidden></p></section>
+      <section class="card panel feed-universities-panel"><h2>มหาวิทยาลัยยอดนิยม</h2><p id="university-ranking-basis" class="panel-subtitle" aria-live="polite"></p><ol id="social-university-list" class="university-list" aria-live="polite"></ol><p id="universities-empty" class="panel-subtitle" hidden></p></section>
+      <section class="card panel feed-recommendations-panel"><h2>แนะนำสำหรับคุณ</h2><p class="panel-subtitle">สมาชิกที่คุณอาจสนใจ</p><div id="social-recommended-users" class="suggested-users"></div></section>
     </aside>
   </main>
   <div id="composer-overlay" class="overlay" hidden>

@@ -6,6 +6,7 @@ async function getRecommendedUsers(userId, limit) {
     const [rows] = await pool.execute(
         `SELECT CAST(candidate.id AS CHAR) AS id, candidate.username,
                 profile.display_name AS displayName, profile.avatar_url AS avatarUrl,
+                profile.education_type AS educationType,
                 COUNT(DISTINCT recommendation.follower_id) AS mutualSources
          FROM users AS candidate
          INNER JOIN profiles AS profile ON profile.user_id = candidate.id
@@ -19,7 +20,7 @@ async function getRecommendedUsers(userId, limit) {
              SELECT 1 FROM follows AS existing
              WHERE existing.follower_id = ? AND existing.following_id = candidate.id
            )
-         GROUP BY candidate.id, candidate.username, profile.display_name, profile.avatar_url
+         GROUP BY candidate.id, candidate.username, profile.display_name, profile.avatar_url, profile.education_type
          ORDER BY mutualSources DESC, candidate.id ASC
          LIMIT ?`,
         [String(userId), String(userId), String(userId), limit]
@@ -29,7 +30,8 @@ async function getRecommendedUsers(userId, limit) {
             id: String(row.id),
             username: row.username,
             displayName: row.displayName || row.username,
-            avatarUrl: row.avatarUrl || null
+            avatarUrl: row.avatarUrl || null,
+            educationType: row.educationType || null
         }))
     };
 }

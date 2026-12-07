@@ -11,7 +11,14 @@ var uiText = window.UniGoPreferences?.t || (text => text);
 
     // อัปเดตชื่อบนปุ่มและเครื่องหมายว่ารายการใดถูกเลือก
     function updateSelection() {
-      title.textContent = select.selectedOptions[0]?.textContent || '';
+      const selectedLabel = select.selectedOptions[0]?.textContent || '';
+      const isMobileUniversityFilter = dropdown.dataset.select === 'portfolio-filter-university'
+        && window.matchMedia?.('(max-width: 760px)')?.matches && Boolean(select.value);
+      const university = isMobileUniversityFilter
+        ? window.UniGoPortfolio?.options?.universities?.find(item => String(item.id) === select.value)
+        : null;
+      title.textContent = university?.shortName?.replace(/[.．]/g, '').trim() || selectedLabel;
+      summary.setAttribute('aria-label', selectedLabel);
       summary.setAttribute('aria-disabled', String(select.disabled));
       if (select.disabled) dropdown.open = false;
       dropdown.classList.toggle('has-selection', Boolean(select.value));
@@ -43,6 +50,7 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     select.addEventListener('portfolio:options-updated', renderOptions);
 
     select.addEventListener('change', updateSelection);
+    window.matchMedia?.('(max-width: 760px)')?.addEventListener?.('change', updateSelection);
     document.querySelector('#portfolio-filter-all').addEventListener('click', () => {
       if (select.form) return;
       updateSelection();

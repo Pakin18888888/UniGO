@@ -19,6 +19,7 @@ async function searchUsers({ term, limit, cursor }) {
         `SELECT CAST(u.id AS CHAR) AS id,
                 u.username,
                 p.display_name AS displayName,
+                p.education_type AS educationType,
                 p.avatar_url AS avatarUrl
          FROM users AS u
          INNER JOIN profiles AS p ON p.user_id = u.id

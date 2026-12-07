@@ -338,7 +338,27 @@
   }
 
   .exam-body .exam-record-actions {
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    justify-content: center;
+    justify-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .exam-body .exam-record-actions .save-button {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+
+  .exam-body .exam-record-source,
+  .exam-body .exam-record-answer {
+    grid-row: 2;
+  }
+
+  .exam-body .exam-record-detail {
+    grid-column: 1 / -1;
+    grid-row: 3;
   }
 }
 

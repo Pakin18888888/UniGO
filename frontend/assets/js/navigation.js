@@ -7,8 +7,22 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   const settingsMenu = document.querySelector('.menu-area .settings-menu');
   const routeConfig = window.UniGoRoutes;
   if (!navigation || !menuToggle || !settingsMenu || !routeConfig) return;
-  const profileModalAvailable = Boolean(document.querySelector('#profile-layout'));
   const currentPath = decodeURIComponent(window.location.pathname.split('/').pop() || '');
+  const topbarActions = document.querySelector('.topbar-actions');
+  if (topbarActions) {
+    const chatShortcut = document.createElement('a');
+    chatShortcut.className = 'mobile-chat-shortcut';
+    chatShortcut.href = routeConfig.chat;
+    chatShortcut.setAttribute('aria-label', uiText('แชท'));
+    const chatActive = decodeURIComponent(routeConfig.chat.split('?')[0]) === currentPath;
+    if (chatActive) chatShortcut.setAttribute('aria-current', 'page');
+    const chatIcon = document.createElement('img');
+    chatIcon.src = `assets/icons/${chatActive ? 'chat2-active.svg' : 'chat2.svg'}`;
+    chatIcon.alt = '';
+    chatShortcut.append(chatIcon);
+    topbarActions.append(chatShortcut);
+  }
+  const profileModalAvailable = Boolean(document.querySelector('#profile-layout'));
 
   // ไฟล์แรกเป็นไอคอนเส้น ไฟล์ที่สองเป็นไอคอนทึบเมื่อเปิดหน้านั้น
   const navItems = [

@@ -26,6 +26,10 @@ var uiText = window.UniGoPreferences?.t || (text => text);
   let lastUsers = [];
   const selectedUsers = new Map();
 
+  function friendRole(friend) {
+    return friend.role || { school: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' }[friend.educationType] || '';
+  }
+
   function setStatus(message, isError, diagnostic = null) {
     status.textContent = message;
     status.hidden = !message;
@@ -67,7 +71,8 @@ var uiText = window.UniGoPreferences?.t || (text => text);
       chip.className = 'chat-selected-chip';
       const name = friend.displayName || friend.name || friend.username || '';
       chip.setAttribute('aria-label', 'นำ ' + name + ' ออกจากสมาชิกที่เลือก');
-      const label = document.createElement('span'); label.textContent = name;
+      const label = document.createElement('span');
+      namespace.renderName(label, name, friendRole(friend));
       const remove = document.createElement('span'); remove.textContent = '×'; remove.setAttribute('aria-hidden', 'true');
       chip.append(label, remove);
       chip.addEventListener('click', () => { if (!openingFriend) toggleGroupMember(friend); });
@@ -216,7 +221,7 @@ var uiText = window.UniGoPreferences?.t || (text => text);
       const copy = document.createElement('span');
       copy.className = 'chat-friend-copy';
       const name = document.createElement('strong');
-      namespace.renderName(name, friend.displayName || friend.name || '', friend.role);
+      namespace.renderName(name, friend.displayName || friend.name || '', friendRole(friend));
       copy.append(name);
       if (typeof friend.username === 'string' && friend.username.trim()) {
         const username = document.createElement('span');

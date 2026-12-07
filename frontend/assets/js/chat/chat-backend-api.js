@@ -40,6 +40,10 @@
     };
   }
 
+  function educationRole(type) {
+    return { school: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' }[type] || '';
+  }
+
   function normalizeRoom(room, currentUserId) {
     const participants = Array.isArray(room.participants) ? room.participants : [];
     const others = participants.filter((person) => String(person.user_id) !== currentUserId);
@@ -49,8 +53,8 @@
     return {
       id: String(room.id), type,
       displayName: type === 'group' ? (room.name || uiText('กลุ่มแชท')) : (other?.display_name || other?.username || uiText('บัญชีผู้ใช้')),
-      role: '', avatarUrl: type === 'direct' ? (other?.avatar_url || '') : '', username: type === 'direct' ? (other?.username || '') : '',
-      friend: type === 'direct' && other ? { id: String(other.user_id), displayName: other.display_name || other.username || '', username: other.username || '', role: '', avatarUrl: other.avatar_url || '' } : null,
+      role: type === 'direct' ? educationRole(other?.education_type) : '', avatarUrl: type === 'direct' ? (other?.avatar_url || '') : '', username: type === 'direct' ? (other?.username || '') : '',
+      friend: type === 'direct' && other ? { id: String(other.user_id), displayName: other.display_name || other.username || '', username: other.username || '', role: educationRole(other.education_type), avatarUrl: other.avatar_url || '' } : null,
       participants: participants.map((person) => ({ user_id: String(person.user_id), username: person.username || '', display_name: person.display_name || '', avatar_url: person.avatar_url || '' })),
       memberCount: participants.length,
       lastMessage: last ? { id: String(last.id), chatId: String(last.room_id), senderId: String(last.sender_id), senderName: last.sender_name || '', text: String(last.content || ''), createdAt: last.created_at || '' } : null,
@@ -59,12 +63,26 @@
     };
   }
 
+  async function completeDirectRoomProfile(room) {
+    if (room.type !== 'direct' || room.role || !room.friend?.id) return room;
+    try {
+      const payload = await api.request('/api/v1/profiles/' + encodeURIComponent(room.friend.id));
+      const profile = payload?.data?.profile;
+      if (String(profile?.userId) !== room.friend.id) return room;
+      room.role = educationRole(profile.educationType);
+      room.displayName = profile.displayName || room.displayName;
+      room.avatarUrl = profile.avatarUrl || room.avatarUrl;
+      room.friend = { ...room.friend, displayName: room.displayName, avatarUrl: room.avatarUrl, role: room.role };
+    } catch { /* Keep the room usable if its public profile is unavailable. */ }
+    return room;
+  }
+
   async function fetchRoomList() {
     const { userId } = await verifiedAccount();
     const payload = await api.request('/api/v1/chat/rooms');
     const rooms = payload?.data?.rooms;
     if (!Array.isArray(rooms)) throw chatError('CHAT_BAD_RESPONSE', uiText('รูปแบบรายการห้องแชทไม่ถูกต้อง'));
-    return rooms.map((room) => normalizeRoom(room, userId));
+    return Promise.all(rooms.map((room) => completeDirectRoomProfile(normalizeRoom(room, userId))));
   }
 
   async function searchUsers(query) {
@@ -85,7 +103,7 @@
     if (typeof currentUserId !== 'string' || !store.isCurrentAccountVerified(currentUserId)) throw chatError('CHAT_ACCOUNT_UNVERIFIED', uiText('กรุณายืนยันบัญชีก่อนค้นหาผู้ใช้'));
     const mapped = users.filter((user) => String(user.id) !== currentUserId).map((user) => ({
       id: String(user.id), username: user.username || '', displayName: user.displayName || user.display_name || user.username || '',
-      avatarUrl: user.avatarUrl || user.avatar_url || '', role: user.role || '',
+      avatarUrl: user.avatarUrl || user.avatar_url || '', role: educationRole(user.educationType || user.education_type),
     }));
     mapped.forEach((user) => userCache.set(user.id, user));
     return mapped;
@@ -285,7 +303,7 @@
         const friend = userCache.get(targetUserId);
         if (friend) { mapped.friend = friend; mapped.displayName = friend.displayName; mapped.avatarUrl = friend.avatarUrl; mapped.role = friend.role; }
       }
-      return mapped;
+      return completeDirectRoomProfile(mapped);
     },
     async createGroupChat({ userId, name, participantIds } = {}) {
       const verified = await verifiedAccount();

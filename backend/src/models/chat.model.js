@@ -68,6 +68,7 @@ async function findParticipantsByRoomIds(roomIds) {
        cp.role,
        u.username,
        COALESCE(NULLIF(p.display_name, ''), NULLIF(CONCAT_WS(' ', p.first_name, p.last_name), ''), u.username) AS display_name,
+       p.education_type,
        p.avatar_url
      FROM chat_participants cp
      INNER JOIN users u ON u.id = cp.user_id
@@ -85,6 +86,7 @@ async function findParticipantsByRoomIds(roomIds) {
       user_id: row.user_id,
       username: row.username,
       display_name: row.display_name,
+      education_type: row.education_type,
       avatar_url: row.avatar_url,
       role: row.role,
     });

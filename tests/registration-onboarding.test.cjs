@@ -5,6 +5,39 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..', 'frontend/assets/js');
 
+test('ปุ่มตาลงทะเบียนทั้งสองช่องกดแสดงและซ่อนซ้ำได้โดยไม่เปลี่ยนค่ารหัสผ่าน', () => {
+  const nodes = new Map();
+  function get(selector) {
+    if (!nodes.has(selector)) nodes.set(selector, { id: selector.slice(1), type: 'password', value: 'secret', dataset: {},
+      listeners: {}, attributes: {}, addEventListener(name, handler) { this.listeners[name] = handler; },
+      setAttribute(name, value) { this.attributes[name] = value; } });
+    return nodes.get(selector);
+  }
+  const context = vm.createContext({ window: {}, document: { querySelector: get } });
+  vm.runInContext(fs.readFileSync(path.join(root, 'register.js'), 'utf8'), context);
+  for (const id of ['register-password', 'register-confirm-password']) {
+    const input = get('#' + id);
+    const button = get(`[data-register-password="${id}"]`);
+    for (let round = 0; round < 3; round++) {
+      button.listeners.click();
+      assert.equal(input.type, 'text');
+      assert.equal(button.attributes['aria-pressed'], 'true');
+      button.listeners.click();
+      assert.equal(input.type, 'password');
+      assert.equal(input.value, 'secret');
+    }
+  }
+  const password = get('#register-password');
+  const requirement = get('#register-password-requirement');
+  for (const [length, status] of [[0, 'neutral'], [7, 'invalid'], [8, 'valid'], [22, 'valid'], [23, 'invalid']]) {
+    password.value = 'a'.repeat(length);
+    password.listeners.focus();
+    assert.equal(requirement.hidden, false);
+    assert.equal(requirement.dataset.status, status);
+    assert.equal(context.getFieldErrorMessage(password) === '', status === 'valid');
+  }
+});
+
 test('ลงทะเบียนต้องกรอกชื่อเล่นและส่งชื่อที่ตัดช่องว่างไปยังบริการบัญชี', async () => {
   const nodes = new Map();
   function get(selector) {

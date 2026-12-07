@@ -424,15 +424,11 @@
   margin-top: 16px;
 }
 .register-form > * { grid-column: 1 / -1; }
-.register-form > .register-field:has(#register-nickname),
-.register-form > .register-field:has(#register-username),
-.register-form > .register-field:has(#register-password),
-.register-form > .register-field:has(#register-confirm-password) { grid-column: auto; }
 
 .register-name-row {
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
-  gap: 25px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .register-field {
@@ -583,8 +579,8 @@
   }
 
   .register-name-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 19px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 
   .register-consent {
@@ -4767,5 +4763,15 @@ html.edit-profile-open body {
 
 @media (max-width: 520px) {
   .register-form { grid-template-columns: minmax(0, 1fr); }
+  .register-name-row { grid-template-columns: minmax(0, 1fr); }
   .register-card { padding: 22px; }
 }
+
+.register-password-requirement {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--font-size-control);
+  line-height: 1.6;
+}
+.register-password-requirement[data-status="valid"] { color: #188038; }
+.register-password-requirement[data-status="invalid"] { color: #b3261e; }

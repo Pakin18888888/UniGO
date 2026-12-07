@@ -63,12 +63,6 @@
         </div>
 
         <div class="register-field">
-          <label for="register-nickname">ชื่อเล่น (ชื่อที่แสดง)</label>
-          <input class="register-input" id="register-nickname" name="nickname" type="text" autocomplete="nickname" placeholder="กรอกชื่อเล่นที่ต้องการแสดง" aria-describedby="register-nickname-error" required />
-          <p class="register-error" id="register-nickname-error" role="alert" hidden></p>
-        </div>
-
-        <div class="register-field">
           <label for="register-username">ชื่อผู้ใช้</label>
           <input
             class="register-input"
@@ -81,6 +75,12 @@
             required
           >
           <p class="register-error" id="register-username-error" role="alert" hidden></p>
+        </div>
+
+        <div class="register-field">
+          <label for="register-nickname">ชื่อเล่น (ชื่อที่แสดง)</label>
+          <input class="register-input" id="register-nickname" name="nickname" type="text" autocomplete="nickname" placeholder="กรอกชื่อเล่นที่ต้องการแสดง" aria-describedby="register-nickname-error" required />
+          <p class="register-error" id="register-nickname-error" role="alert" hidden></p>
         </div>
 
         <div class="register-field">
@@ -101,22 +101,23 @@
 
         <div class="register-field">
           <label for="register-password">รหัสผ่าน</label>
-          <input
+          <div class="settings-password-input"><input
             class="register-input"
             id="register-password"
             name="new-password"
             type="password"
             placeholder="ตั้งรหัสผ่าน"
             autocomplete="new-password"
-            aria-describedby="register-password-error"
+            aria-describedby="register-password-requirement register-password-error"
             required
-          >
+          ><button class="settings-password-visibility" type="button" data-register-password="register-password" aria-controls="register-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div>
+          <p class="register-password-requirement" id="register-password-requirement" data-status="neutral" hidden>รหัสผ่านต้องมีความยาว 8–22 ตัวอักษร</p>
           <p class="register-error" id="register-password-error" role="alert" hidden></p>
         </div>
 
         <div class="register-field">
           <label for="register-confirm-password">ยืนยันรหัสผ่าน</label>
-          <input
+          <div class="settings-password-input"><input
             class="register-input"
             id="register-confirm-password"
             name="confirm-password"
@@ -125,7 +126,7 @@
             autocomplete="new-password"
             aria-describedby="register-confirm-password-error"
             required
-          >
+          ><button class="settings-password-visibility" type="button" data-register-password="register-confirm-password" aria-controls="register-confirm-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div>
           <p class="register-error" id="register-confirm-password-error" role="alert" hidden></p>
         </div>
 

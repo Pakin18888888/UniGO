@@ -6,19 +6,42 @@ const nicknameInput = document.querySelector("#register-nickname");
 const usernameInput = document.querySelector("#register-username");
 const emailInput = document.querySelector("#register-email");
 const passwordInput = document.querySelector("#register-password");
+const passwordRequirement = document.querySelector("#register-password-requirement");
 const confirmationInput = document.querySelector("#register-confirm-password");
 const consentInput = document.querySelector("#register-consent");
 const registerInputs = [
   givenNameInput,
   familyNameInput,
-  nicknameInput,
   usernameInput,
+  nicknameInput,
   emailInput,
   passwordInput,
   confirmationInput,
   consentInput,
 ];
 let hasAttemptedSubmit = false;
+
+// เริ่มต้นเป็นสีปกติ และเปลี่ยนสีตามความยาวเมื่อมีข้อความ
+function updatePasswordRequirement() {
+  const length = passwordInput.value.length;
+  passwordRequirement.hidden = false;
+  passwordRequirement.dataset.status = length === 0 ? 'neutral'
+    : length >= 8 && length <= 22 ? 'valid' : 'invalid';
+}
+passwordInput.addEventListener('focus', updatePasswordRequirement);
+
+// ใช้ปุ่มตาของเว็บเอง จึงกดได้ซ้ำหลังออกจากช่องแล้วกลับเข้ามา
+function setRegisterPasswordVisibility(input, visible) {
+  input.type = visible ? 'text' : 'password';
+  const button = document.querySelector(`[data-register-password="${input.id}"]`);
+  button.setAttribute('aria-pressed', String(visible));
+  button.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+}
+[passwordInput, confirmationInput].forEach(input => {
+  const button = document.querySelector(`[data-register-password="${input.id}"]`);
+  button.addEventListener('click', () => setRegisterPasswordVisibility(input, input.type === 'password'));
+  setRegisterPasswordVisibility(input, false);
+});
 
 // คืนข้อความผิดพลาดของช่องที่กำลังตรวจ
 function getFieldErrorMessage(input) {
@@ -48,6 +71,9 @@ function getFieldErrorMessage(input) {
 
   if (input === passwordInput && input.value.length === 0) {
     return uiText("กรุณากรอกรหัสผ่าน");
+  }
+  if (input === passwordInput && (input.value.length < 8 || input.value.length > 22)) {
+    return uiText("รหัสผ่านต้องมีความยาว 8–22 ตัวอักษร");
   }
 
   if (input === confirmationInput) {
@@ -97,6 +123,7 @@ function validateRegisterFields() {
 // อัปเดต error ระหว่างแก้ข้อมูล โดยตรวจยืนยันรหัสผ่านซ้ำเมื่อรหัสผ่านเปลี่ยน
 function handleRegisterInput(event) {
   const input = event.currentTarget;
+  if (input === passwordInput) updatePasswordRequirement();
 
   if (hasAttemptedSubmit) {
     validateRegisterFields();
@@ -150,6 +177,9 @@ async function handleRegisterSubmit(event) {
   } finally {
     passwordInput.value = '';
     confirmationInput.value = '';
+    passwordRequirement.hidden = true;
+    setRegisterPasswordVisibility(passwordInput, false);
+    setRegisterPasswordVisibility(confirmationInput, false);
     button.disabled = false;
     button.textContent = restingLabel;
   }

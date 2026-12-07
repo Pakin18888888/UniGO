@@ -23,7 +23,7 @@ npm ci
 npm run api:dev
 ```
 
-ใน local development ให้ตั้ง `UNIGO_AUTO_INIT_EMPTY_DB=1` เฉพาะเมื่อฐาน `unigo_db` ที่สร้างด้วยตนเองยังว่างและพร้อมติดตั้ง ระบบตรวจชื่อ DB, ผู้ใช้ runtime และตัวตนของ MariaDB ก่อน หากว่างจริงจะเรียก migration ด้วย `unigo_migrator`, ใส่ seed มหาวิทยาลัย/ข้อสอบที่อนุมัติ และตรวจ 26 ตาราง, 26 PK, 30 FK, migration 001–026 และ checksums ก่อนเริ่ม backend ซึ่งใช้ `unigo_app` ต่อไป หลังติดตั้งสำเร็จให้เปลี่ยนค่าเป็น `0` สำหรับการเริ่มครั้งถัดไป หากมี schema ครบระบบตรวจและเริ่มโดยไม่แก้ข้อมูลหรือใส่ seed ซ้ำ หากเป็น partial/incompatible schema ระบบหยุดและไม่ reset หรือซ่อมให้อัตโนมัติ
+ก่อนเริ่มติดตั้งครั้งแรก ตั้ง `UNIGO_AUTO_INIT_EMPTY_DB=1` ใน `backend/.env.app` เฉพาะเมื่อฐาน `unigo_db` ที่สร้างด้วยตนเองยังว่างและพร้อมติดตั้ง ระบบตรวจชื่อ DB, ผู้ใช้ runtime และตัวตน MariaDB ก่อน หากว่างจริงจะเรียก migration ด้วย `unigo_migrator`, ใส่ seed มหาวิทยาลัย/ข้อสอบที่อนุมัติ และตรวจ 26 ตาราง, 26 PK, 30 FK, migration 001–026 และ checksums ก่อนเริ่ม backend ซึ่งใช้ `unigo_app` ต่อไป หลังติดตั้งสำเร็จให้เปลี่ยนค่าเป็น `0` สำหรับการเริ่มครั้งถัดไป หากมี schema ครบระบบตรวจและเริ่มโดยไม่แก้ข้อมูลหรือใส่ seed ซ้ำ หากเป็น partial/incompatible schema ระบบหยุดและไม่ reset หรือซ่อมให้อัตโนมัติ
 
 ### เปิดใช้งานครั้งถัดไป
 
@@ -39,7 +39,9 @@ npm run api:dev
 
 ตัวตรวจไม่ปฏิเสธ MariaDB เพียงเพราะเลขรุ่น แต่ยืนยันว่า server เป็น MariaDB, ตรวจ target/account, schema และ capabilities; การติดตั้งว่างจะลอง migrations ตามลำดับและแสดงชื่อ migration กับ SQL error ที่ล้มเหลว รุ่นที่ไม่มี runtime verification จะแสดงคำเตือน ไม่ถือว่าได้รับการรับรองจากการผ่าน static checks อย่างเดียว
 
-มี runtime evidence ของโครงการบน MariaDB **10.11.16** ก่อนการเปลี่ยน portability นี้ ส่วน **10.4.32, 10.6.x และ 11.x ยัง NOT TESTED** ใน fresh initialization/repeated startup รอบนี้ จึงยังไม่รับประกันว่ารองรับทั้งหมด หาก migration หรือ capability check ล้มเหลว ให้หยุด ตรวจข้อความ migration และสถานะ schema ที่อาจเปลี่ยนบางส่วน แล้วทำ rehearsal บนฐานแยกก่อนลองใหม่ ห้ามลบ tracker หรือเปลี่ยน checksum เพื่อข้ามการตรวจ
+ยืนยัน runtime แล้วบน MariaDB **10.4.32** บนเครื่อง Windows เครื่องที่สอง: 26 ตาราง, 26 PK, 30 FK, 26 migration records, catalog 15 มหาวิทยาลัย/15 ข้อสอบ และ Database, Session Store, REST API, Socket.IO, HTTP Server พร้อมใช้งาน ผู้ใช้และ Admin เดิม login ได้ มี runtime evidence ก่อนหน้านี้บน **10.11.16** ด้วย ส่วน **10.6.x และ 11.x ยัง NOT TESTED** จึงไม่รับประกัน MariaDB ทุกรุ่น และการผ่านการตรวจบนสองรุ่นนี้ไม่ได้ยืนยันทุก patch/version; automatic SQL backup restore ก็ยังไม่ runtime-tested หาก migration หรือ capability check ล้มเหลว ให้หยุด ตรวจชื่อ migration และ error รวมถึงสถานะ DDL ที่อาจเปลี่ยนบางส่วน แล้วทำ recovery rehearsal บนฐานแยกก่อน retry ห้ามลบ tracker หรือแก้ checksum เพื่อข้ามการตรวจ
+
+Git รักษา migration bytes ข้ามระบบปฏิบัติการด้วย `.gitattributes`: migration 001–024 ใช้ CRLF; 025–026 ใช้ LF ตาม checksum ที่โครงการกำหนด ห้าม editor หรือ formatter เปลี่ยน line endings ของ migrations
 
 ## บัญชีและสิทธิ์ฐานข้อมูล
 
@@ -59,7 +61,24 @@ Set-Location 'D:\Projects\WebPro\Kin\UniGO\backend'
 npm run db:restore -- 'D:\Backups\UniGO full backup.sql'
 ```
 
-Restore ไม่ทำงานระหว่าง startup; ตรวจ target ว่าง, SQL allowlist และยืนยันชื่อฐานข้อมูลก่อน import จากนั้นตรวจ schema/history/checksums/capabilities และล้าง imported sessions การนำเข้าอาจหยุดหลัง DDL บางส่วนหาก SQL ใช้ syntax ที่ server ไม่รองรับ ให้ตรวจ target ก่อนดำเนินการต่อ สำรองและคืนค่าไฟล์ใน `backend/uploads/` (เช่น avatars, posts, profile-covers และ portfolio) แยกจาก SQL โดยรักษาโครงสร้าง storage เดิม
+Restore ไม่ทำงานระหว่าง startup; ตรวจ target ว่าง, SQL allowlist และยืนยันชื่อฐานข้อมูลก่อน import จากนั้นตรวจ schema/history/checksums/capabilities และล้าง imported sessions เครื่องมือนี้ยังไม่มีผล runtime ยืนยันการ restore หาก export ใช้รูปแบบที่เครื่องมือปฏิเสธ ให้หยุดตรวจ SQL หรือใช้ phpMyAdmin Import ด้วยตนเองกับฐานข้อมูลเปล่าที่ระบุชัดเจน ห้าม import ทับฐานที่มีข้อมูล ก่อนอนุญาต login ให้ล้าง `sessions` ที่นำเข้ามา และรัน `npm run db:check` เพื่อตรวจ migration history/checksums/schema การนำเข้าอาจหยุดหลัง DDL บางส่วนหาก SQL ใช้ syntax ที่ server ไม่รองรับ สำรองและคืนค่าไฟล์ใน `backend/uploads/` (เช่น avatars, posts, profile-covers และ portfolio) แยกจาก SQL โดยรักษาโครงสร้าง storage เดิม
+
+### ตรวจสอบ/กู้คืน Migration 026
+
+Migration 026 เพิ่ม `portfolios.university_id`, `faculty_id`, `cover_image_key` และ `profiles.cover_url`; CHECK `chk_portfolio_faculty_requires_university` ป้องกันการระบุ faculty โดยไม่มี university ระบบตรวจ metadata ของ CHECK, indexes, foreign keys และ migration checksum ก่อนรายงาน schema พร้อมใช้งาน ตรวจจาก phpMyAdmin ได้ด้วย:
+
+```sql
+SELECT tc.CONSTRAINT_NAME, cc.CHECK_CLAUSE
+FROM information_schema.TABLE_CONSTRAINTS AS tc
+JOIN information_schema.CHECK_CONSTRAINTS AS cc
+  ON cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+ AND cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+WHERE tc.CONSTRAINT_SCHEMA = DATABASE()
+  AND tc.TABLE_NAME = 'portfolios'
+  AND tc.CONSTRAINT_NAME = 'chk_portfolio_faculty_requires_university';
+```
+
+เมื่อ migration หยุดกลางทาง ให้หยุดแอปและสำรองฐานก่อน ตรวจสถานะทั้งสาม DDL operations ตามลำดับด้วย migration recovery runner/metadata checks หากเป็น prefix ที่ตรง definition ทุกประการ runner จึงดำเนินต่อได้; หาก conflicting/out-of-order ให้หยุดและตรวจด้วย DBA ห้ามรัน DDL ซ้ำเอง, ลบ migration history หรือปิด foreign-key checks
 
 ## คำสั่งที่ใช้บ่อย
 

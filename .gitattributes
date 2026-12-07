@@ -1,0 +1,11 @@
+# Preserve migration bytes consumed by the SHA-256 checksum runner on every OS.
+database/migrations/00[1-9]_*.sql text eol=crlf
+database/migrations/01[0-9]_*.sql text eol=crlf
+database/migrations/02[0-4]_*.sql text eol=crlf
+database/migrations/025_*.sql text eol=lf
+
+database/migrations-mariadb/00[1-9]_*.sql text eol=crlf
+database/migrations-mariadb/01[0-9]_*.sql text eol=crlf
+database/migrations-mariadb/02[0-4]_*.sql text eol=crlf
+database/migrations-mariadb/025_*.sql text eol=lf
+database/migrations-mariadb/026_*.sql text eol=lf

@@ -8,10 +8,19 @@ const os = require('node:os');
 const path = require('node:path');
 const mysql = require('mysql2/promise');
 const sharp = require('sharp');
+const EXPECTED_DATABASE = process.env.UNIGO_TEST_DB_NAME;
+assert.ok(['unigo_integration_test', 'unigo_account_test'].includes(EXPECTED_DATABASE),
+    'Explicit allowlisted UNIGO_TEST_DB_NAME is required.');
+assert.ok(process.env.UNIGO_TEST_DB_USER &&
+    !/^(root|unigo_app|unigo_migrator|unigo_upgrade_runner)$/i.test(process.env.UNIGO_TEST_DB_USER),
+    'Use a dedicated test runtime account.');
+if (EXPECTED_DATABASE === 'unigo_account_test') {
+    assert.equal(process.env.UNIGO_TEST_DB_USER, 'unigo_media_test');
+    assert.equal(process.env.UNIGO_TEST_DB_HOST, '127.0.0.1');
+}
 const testDb = require('./test-db-config');
 
 const BACKEND = path.resolve(__dirname, '..');
-const EXPECTED_DATABASE = 'unigo_integration_test';
 const EXPECTED_TABLES = [
     'users', 'profiles', 'posts', 'post_media', 'comments', 'post_likes',
     'follows', 'hashtags', 'post_hashtags', 'post_reports', 'portfolios',
@@ -71,7 +80,12 @@ async function catalogSnapshot(connection) {
 }
 
 async function preflightAndSnapshotCatalog() {
-    assert.equal(testDb.DB_NAME, EXPECTED_DATABASE, 'Regression runner permits only unigo_integration_test.');
+    assert.equal(testDb.DB_NAME, EXPECTED_DATABASE, 'Regression runner requires the explicitly selected isolated database.');
+    assert.equal(testDb.DB_USER, process.env.UNIGO_TEST_DB_USER);
+    assert.equal(testDb.DB_HOST, process.env.UNIGO_TEST_DB_HOST);
+    assert.equal(testDb.connectionOptions.database, EXPECTED_DATABASE);
+    assert.equal(testDb.connectionOptions.user, process.env.UNIGO_TEST_DB_USER);
+    assert.equal(testDb.connectionOptions.host, process.env.UNIGO_TEST_DB_HOST);
     const connection = await mysql.createConnection({
         ...testDb.connectionOptions,
         multipleStatements: false
@@ -110,6 +124,14 @@ async function preflightAndSnapshotCatalog() {
         console.log(`Database preflight PASS: ${identity.databaseName}; ${identity.version}; account identity verified.`);
         console.log('Schema preflight PASS: 26 tables, 25 migrations, 26 primary keys, 28 foreign keys.');
         const catalog = await catalogSnapshot(connection);
+        if (EXPECTED_DATABASE === 'unigo_account_test') {
+            const expectedSeed = { universities: 15, faculties: 22, programs: 34,
+                admission_details: 25, exam_categories: 5, exams: 15 };
+            for (const [table, count] of Object.entries(expectedSeed)) {
+                assert.equal(catalog[table].rows, count,
+                    `Account-test catalog count mismatch: ${table}; load/verify seeds before testing.`);
+            }
+        }
         console.log(`Catalog baseline captured (row counts only): ${Object.entries(catalog).map(([name, value]) => `${name}=${value.rows}`).join(', ')}.`);
         return catalog;
     } finally {
@@ -118,6 +140,11 @@ async function preflightAndSnapshotCatalog() {
 }
 
 async function verifyCatalogUnchanged(expected) {
+    assert.equal(testDb.DB_USER, process.env.UNIGO_TEST_DB_USER);
+    assert.equal(testDb.DB_HOST, process.env.UNIGO_TEST_DB_HOST);
+    assert.equal(testDb.connectionOptions.database, EXPECTED_DATABASE);
+    assert.equal(testDb.connectionOptions.user, process.env.UNIGO_TEST_DB_USER);
+    assert.equal(testDb.connectionOptions.host, process.env.UNIGO_TEST_DB_HOST);
     const connection = await mysql.createConnection({
         ...testDb.connectionOptions,
         multipleStatements: false
@@ -137,12 +164,17 @@ async function verifyCatalogUnchanged(expected) {
 function runSuite(suite, imagePath) {
     const filename = path.join(__dirname, suite.file);
     if (!fs.existsSync(filename)) {
-        RESULTS.push({ module: suite.module, status: 'SKIP', detail: 'runner file not found' });
-        console.log(`SKIP ${suite.module}: runner file not found.`);
+        RESULTS.push({ module: suite.module, status: 'FAIL', detail: 'required runner file not found' });
+        console.log(`FAIL ${suite.module}: required runner file not found.`);
         return;
     }
 
     const childEnv = { ...process.env };
+    // Portfolio exercises the real rate limiter with per-fixture session identity.
+    if (suite.file === 'test-portfolios.js') {
+        childEnv.UNIGO_ISOLATED_TEST = '1';
+        childEnv.APP_DB_NAME = EXPECTED_DATABASE;
+    }
     if (suite.image) childEnv.UNIGO_TEST_IMAGE = imagePath;
 
     const child = spawnSync(process.execPath, [filename], {
@@ -213,11 +245,14 @@ async function main() {
     RESULTS.push(
         { module: 'Authentication and real-session flow', status: 'SKIP', detail: 'previously verified by Chat integration; not repeated' },
         { module: 'Profile, Onboarding, and Avatar dedicated suites', status: 'NOT TESTED', detail: 'no standalone matching runner found' },
-        { module: 'Password Reset', status: 'NOT TESTED', detail: 'no dedicated test runner; no real emails are sent' },
-        { module: 'University, Exam, and Chat suites', status: 'SKIP', detail: 'recent passing results supplied; no implementation changes' }
+        { module: 'Password Reset', status: 'NOT TESTED', detail: 'run independently in account settings; not covered by this runner' },
+        { module: 'University, Exam, and Chat suites', status: 'SKIP', detail: 'run independently; not covered by this runner' }
     );
     printSummary();
-    if (RESULTS.some(result => result.status === 'FAIL')) process.exitCode = 1;
+    if (RESULTS.some(result => result.status === 'FAIL') ||
+        SUITES.some(suite => !RESULTS.some(result => result.module === suite.module && result.status === 'PASS'))) {
+        process.exitCode = 1;
+    }
 }
 
 function printSummary() {

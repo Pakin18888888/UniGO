@@ -1,20 +1,27 @@
-param(
+﻿param(
     [string]$HostName = '127.0.0.1',
     [ValidateRange(1,65535)][int]$DatabasePort = 3306,
-    [ValidateRange(1,65535)][int]$ApiPort = 3107
+    [ValidateRange(1,65535)][int]$ApiPort = 3107,
+    [Parameter(Mandatory=$true)][ValidateSet('unigo_integration_test','unigo_account_test')][string]$DatabaseName
 )
 
 $ErrorActionPreference = 'Stop'
 $backend = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Push-Location $backend
-$envNames = @('UNIGO_ISOLATED_TEST','APP_DB_HOST','APP_DB_PORT','APP_DB_USER','APP_DB_PASSWORD','APP_DB_NAME','APP_DB_CONNECTION_LIMIT','SESSION_SECRET','APP_PORT','NODE_ENV')
+$envNames = @('UNIGO_ISOLATED_TEST','APP_DB_HOST','APP_DB_PORT','APP_DB_USER','APP_DB_PASSWORD','APP_DB_NAME','APP_DB_CONNECTION_LIMIT','SESSION_SECRET','APP_PORT','NODE_ENV','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASS','SMTP_FROM','FRONTEND_RESET_URL')
 $saved = @{}; foreach($name in $envNames){$saved[$name]=[Environment]::GetEnvironmentVariable($name,'Process')}
-$secure=$null;$plain=$null;$serverProcess=$null;$stdout=Join-Path $env:TEMP 'unigo-university-test.out';$stderr=Join-Path $env:TEMP 'unigo-university-test.err'
+$secure=$null;$plain=$null;$serverProcess=$null;$logId=[Guid]::NewGuid().ToString('N');$stdout=Join-Path $env:TEMP "unigo-university-$logId.out";$stderr=Join-Path $env:TEMP "unigo-university-$logId.err"
 $passed=0;$failed=0
 try {
+    if ($DatabaseName -eq 'unigo_account_test' -and $HostName -ne '127.0.0.1') { throw 'Account test requires loopback DB.' }
+    foreach ($name in @('SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASS','SMTP_FROM','FRONTEND_RESET_URL')) {
+        [Environment]::SetEnvironmentVariable($name,'','Process')
+    }
     $env:UNIGO_ISOLATED_TEST='1';$env:APP_DB_HOST=$HostName;$env:APP_DB_PORT=[string]$DatabasePort
-    $env:APP_DB_NAME='unigo_integration_test';$env:APP_DB_CONNECTION_LIMIT='5';$env:NODE_ENV='test';$env:APP_PORT=[string]$ApiPort
-    $env:APP_DB_USER=Read-Host 'Dedicated isolated runtime DB username'
+    $env:APP_DB_NAME=$DatabaseName;$env:APP_DB_CONNECTION_LIMIT='5';$env:NODE_ENV='test';$env:APP_PORT=[string]$ApiPort
+    $env:APP_DB_USER=Read-Host "Dedicated isolated runtime DB username for $DatabaseName"
+    if ([string]::IsNullOrWhiteSpace($env:APP_DB_USER) -or $env:APP_DB_USER -match '^(root|unigo_app|unigo_migrator|unigo_upgrade_runner)$') { throw 'Use dedicated runtime account.' }
+    if ($DatabaseName -eq 'unigo_account_test' -and $env:APP_DB_USER -cne 'unigo_media_test') { throw 'Use unigo_media_test for account test.' }
     $secure=Read-Host 'Isolated DB password' -AsSecureString;$b=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     try{$plain=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)}finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)}
     $env:APP_DB_PASSWORD=$plain
@@ -30,15 +37,68 @@ try {
 }
 
     $seedCheck=@'
-const mysql=require('mysql2/promise'),fs=require('node:fs');
-(async()=>{let c;try{c=await mysql.createConnection({host:process.env.APP_DB_HOST,port:+process.env.APP_DB_PORT,user:process.env.APP_DB_USER,password:process.env.APP_DB_PASSWORD,database:process.env.APP_DB_NAME,multipleStatements:true});const [[x]]=await c.query('SELECT DATABASE() db,CURRENT_USER() account,VERSION() version');if(x.db!=='unigo_integration_test'||!/mariadb/i.test(x.version))throw Error('Isolated DB identity/version mismatch');console.log(`Verified ${x.db}, ${x.account}, MariaDB`);const names=['universities','faculties','programs','admission_details','exam_categories','exams'];async function counts(){const out={};for(const n of names){const [[r]]=await c.query(`SELECT COUNT(*) n FROM \`${n}\``);out[n]=Number(r.n)}return out}const before=await counts();for(const f of ['../database/seeds/universities.sql','../../database/seeds/exams.sql'])await c.query(fs.readFileSync(f,'utf8'));const once=await counts();for(const f of ['../../database/seeds/universities.sql','../database/seeds/exams.sql'])await c.query(fs.readFileSync(f,'utf8'));const twice=await counts();if(JSON.stringify(once)!==JSON.stringify(twice))throw Error('Seed rerun changed row counts');console.log('Seed data loaded; rerun row counts stable.');}catch(e){console.error('Seed/preflight failed: '+e.message);process.exitCode=1}finally{if(c)await c.end()}})();
+const assert = require('node:assert/strict');
+const mysql = require('mysql2/promise');
+(async () => {
+  let c;
+  try {
+    const e = process.env;
+    assert.equal(e.UNIGO_ISOLATED_TEST, '1');
+    assert.ok(['unigo_integration_test','unigo_account_test'].includes(e.APP_DB_NAME));
+    assert.ok(e.APP_DB_USER && !/^(root|unigo_app|unigo_migrator|unigo_upgrade_runner)$/i.test(e.APP_DB_USER));
+    if (e.APP_DB_NAME === 'unigo_account_test') {
+      assert.equal(e.APP_DB_USER, 'unigo_media_test');
+      assert.equal(e.APP_DB_HOST, '127.0.0.1');
+    }
+    c = await mysql.createConnection({host:e.APP_DB_HOST,port:+e.APP_DB_PORT,user:e.APP_DB_USER,password:e.APP_DB_PASSWORD,database:e.APP_DB_NAME,multipleStatements:false});
+    const [[x]] = await c.query('SELECT DATABASE() db,CURRENT_USER() account,VERSION() version');
+    assert.equal(x.db,e.APP_DB_NAME);
+    assert.equal(x.account,`${e.APP_DB_USER}@${e.APP_DB_HOST}`);
+    assert.match(x.version,/^10\.11\.16.*mariadb/i);
+    const [[m]] = await c.query('SELECT COUNT(*) n FROM schema_migrations');
+    assert.equal(Number(m.n),25);
+    const [[migration]] = await c.execute('SELECT COUNT(*) n FROM schema_migrations WHERE file_name=?',['025_create_email_change_tokens.sql']);
+    assert.equal(Number(migration.n),1);
+    const expected = {universities:15,faculties:22,programs:34,admission_details:25,exam_categories:5,exams:15};
+    for (const name of Object.keys(expected)) {
+      const [[r]] = await c.query(`SELECT COUNT(*) n FROM \`${name}\``);
+      console.log(`${name}: ${r.n}`);
+      assert.ok(Number(r.n)>0,`Catalog table empty: ${name}. Review and load seeds separately first.`);
+      if (e.APP_DB_NAME === 'unigo_account_test') assert.equal(Number(r.n),expected[name],`Unexpected catalog count: ${name}`);
+    }
+    for (const [table,id] of [['universities',1],['universities',6],['exams',1]]) {
+      const [[r]] = await c.execute(`SELECT COUNT(*) n FROM \`${table}\` WHERE id=?`,[id]);
+      assert.equal(Number(r.n),1,`Required seeded ID missing: ${table}/${id}`);
+    }
+    console.log('Isolated DB identity and catalog preflight PASS (read-only; no seed writes).');
+  } catch(e) {
+    console.error('Catalog preflight blocked: '+String(e.message).split(process.env.APP_DB_PASSWORD || '\u0000').join('[REDACTED]'));
+    process.exitCode=1;
+  } finally { if(c) await c.end(); }
+})();
 '@
     $seedCheck | node
-    if($LASTEXITCODE -ne 0){throw 'DB verification/seed failed.'}
+    if($LASTEXITCODE -ne 0){throw 'DB/catalog preflight failed; no API tests started.'}
 
+    $null = Get-Command Get-NetTCPConnection -ErrorAction Stop
+    $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $ApiPort)
+    try { $probe.Start() } finally { $probe.Stop() }
     $serverProcess=Start-Process -FilePath 'node' -ArgumentList 'src/server.js' -WorkingDirectory $backend -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     $base="http://127.0.0.1:$ApiPort"
-    $ready=$false;for($i=0;$i -lt 30;$i++){if($serverProcess.HasExited){break};try{$null=Invoke-WebRequest -UseBasicParsing "$base/api/health" -TimeoutSec 1;$ready=$true;break}catch{Start-Sleep -Milliseconds 500}}
+    $ready=$false
+    for($i=0;$i -lt 30;$i++){
+        $serverProcess.Refresh()
+        if($serverProcess.HasExited){break}
+        $listeners = @(Get-NetTCPConnection -LocalPort $ApiPort -State Listen -ErrorAction SilentlyContinue)
+        if (@($listeners | Where-Object { $_.OwningProcess -ne $serverProcess.Id }).Count -gt 0) {
+            throw 'Test port belongs to another process.'
+        }
+        if ($listeners.Count -eq 0) { Start-Sleep -Milliseconds 500; continue }
+        try {
+            $health=Invoke-WebRequest -UseBasicParsing "$base/api/health" -TimeoutSec 1 -ErrorAction Stop
+            if ([int]$health.StatusCode -eq 200) { $ready=$true; break }
+        } catch { Start-Sleep -Milliseconds 500 }
+    }
     if(!$ready){throw 'Isolated test API failed to start.'}
     $cases=@(
       @{name='university list with seed data';path='/api/v1/universities?page=1&limit=5';status=200;valid=$true},
@@ -63,5 +123,6 @@ finally {
     if($serverProcess -and !$serverProcess.HasExited){Stop-Process -Id $serverProcess.Id -Force -ErrorAction SilentlyContinue}
     foreach($name in $envNames){[Environment]::SetEnvironmentVariable($name,$saved[$name],'Process')}
     if($secure){$secure.Dispose()};$plain=$null;$b=$null
+    Remove-Item -LiteralPath $stdout,$stderr -ErrorAction SilentlyContinue
     Pop-Location
 }

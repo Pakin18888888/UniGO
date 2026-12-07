@@ -14,8 +14,12 @@ const sharp = require('sharp');
 const { DB_NAME, DB_USER, connectionOptions } = require('./test-db-config');
 
 if (process.env.UNIGO_ISOLATED_TEST === '1'
-    && (DB_NAME !== 'unigo_integration_test' || process.env.APP_DB_NAME !== DB_NAME)) {
-    throw new Error('Isolated Portfolio tests require both database targets to be unigo_integration_test.');
+    && (!['unigo_integration_test', 'unigo_account_test'].includes(DB_NAME) || process.env.APP_DB_NAME !== DB_NAME)) {
+    throw new Error('Isolated Portfolio tests require matching allowlisted database targets.');
+}
+if (DB_NAME === 'unigo_account_test' &&
+    (process.env.UNIGO_ISOLATED_TEST !== '1' || process.env.APP_DB_NAME !== DB_NAME)) {
+    throw new Error('Account-test Portfolio requires explicit isolated mode and matching APP_DB_NAME.');
 }
 
 const fixture = crypto.randomUUID().replace(/-/g, '').slice(0, 12);

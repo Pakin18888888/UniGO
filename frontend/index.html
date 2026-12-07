@@ -18,7 +18,7 @@
   <script src="assets/js/login.js" defer></script>
   <link rel="stylesheet" href="assets/css/user-theme.css">
 </head>
-<body>
+<body class="login-index">
   <main class="login-page login-layout">
     <section class="login-hero login-hero--community" aria-labelledby="login-hero-title">
       <a class="login-brand" href="index.html" aria-label="UniGO! หน้าเข้าสู่ระบบ">UNIGo!</a>
@@ -68,11 +68,9 @@
 
           <div class="login-options">
             <label class="login-remember" for="login-remember">
-              <input id="login-remember" name="remember" type="checkbox" autocomplete="off" aria-describedby="login-remember-note">
-              <span>จดจำการเข้าสู่ระบบ</span>
-            </label>
-            <span id="login-remember-note" class="login-remember-note">สูงสุด 30 วันบนอุปกรณ์นี้</span>
-            <a class="login-forgot" href="forgot-password.html">
+              <input id="login-remember" name="remember" type="checkbox" autocomplete="off">
+              <span>จดจำการเข้าสู่ระบบเป็นเวลา 30 วัน</span>
+            </label>            <a class="login-forgot" href="forgot-password.html">
               ลืมรหัสผ่าน?
             </a>
           </div>

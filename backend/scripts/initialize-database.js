@@ -20,7 +20,7 @@ const EXPECTED_TABLE_COUNT = 26;
 const EXPECTED_PK_COUNT = 26;
 const EXPECTED_FK_COUNT = 30;
 const EXPECTED_MIGRATION_COUNT = 26;
-const { classifyMariaDbVersion, assertMigrationCompatibleVersion } = compatibility;
+const { classifyMariaDbVersion, assertMariaDbVersion } = compatibility;
 
 function loadApplicationConfig() {
     if (process.env.UNIGO_ISOLATED_TEST !== '1') dotenv.config({ path: path.join(BACKEND_DIR, '.env.app') });
@@ -71,7 +71,6 @@ function authorizedFreshMode(env) {
     const authorized = isolated
         ? env.NODE_ENV === 'test' && env.UNIGO_INITIALIZE_ISOLATED_TEST === '1' && env.MIGRATION_DB_NAME === database
         : env.NODE_ENV === 'development' && env.UNIGO_AUTO_INIT_EMPTY_DB === '1' &&
-          env.UNIGO_FRESH_INSTALL_CONFIRM === database && env.UNIGO_MAIN_FRESH_INSTALL_VERIFIED === '1' &&
           env.MIGRATION_DB_NAME === database;
     const migrationCredentialsValid = env.MIGRATION_DB_USER === 'unigo_migrator' &&
         env.MIGRATION_DB_HOST === '127.0.0.1' && Boolean(env.MIGRATION_DB_PASSWORD) &&
@@ -99,7 +98,7 @@ async function serverIdentity(connection, expectedDb) {
     const target = startupTarget();
     if (row.db !== expectedDb || row.db !== target.database || row.account.split('@')[0] !== target.account ||
         classifyMariaDbVersion(row.version).status === 'UNSUPPORTED') {
-        throw new Error(`Database identity/version rejected: expected ${target.database}, account ${target.account}, and MariaDB 10.11.x or the read-only 10.4.32 candidate. No migration was executed.`);
+        throw new Error(`Database identity rejected: expected existing database ${target.database}, account ${target.account}, and a MariaDB server. No migration was executed.`);
     }
     return row;
 }
@@ -142,7 +141,7 @@ function runFreshMigration() {
     const database = isolated ? 'unigo_account_test' : 'unigo_db';
     const migrationMode = authorizedFreshMode(env);
     if (!migrationMode) {
-        throw new Error(`The database exists but is empty. Create it manually and configure the dedicated migration account and explicit ${database} initialization authorization. No database, user or grants were created.`);
+        throw new Error(`The existing database ${database} is empty. For local development, set UNIGO_AUTO_INIT_EMPTY_DB=1 and configure MIGRATION_DB_* for unigo_migrator targeting ${database}. No database, user or grants were created.`);
     }
 
     return new Promise((resolve, reject) => {
@@ -161,8 +160,7 @@ function runFreshMigration() {
                 DB_PASSWORD: env.MIGRATION_DB_PASSWORD,
                 DB_NAME: database,
                 DB_MIGRATION_TARGET: database,
-                UNIGO_FRESH_INSTALL_CONFIRM: isolated ? undefined : database,
-                UNIGO_MAIN_FRESH_INSTALL_VERIFIED: isolated ? undefined : env.UNIGO_MAIN_FRESH_INSTALL_VERIFIED
+                UNIGO_AUTO_INIT_EMPTY_DB: isolated ? undefined : env.UNIGO_AUTO_INIT_EMPTY_DB
             }
         });
         child.once('error', reject);
@@ -218,9 +216,13 @@ async function prepareDatabase() {
     try {
         connection = await mysql.createConnection(connectionOptions);
         const identity = await serverIdentity(connection, target.database);
+        const versionPolicy = classifyMariaDbVersion(identity.version);
+        if (versionPolicy.status !== 'RUNTIME_VERIFIED') {
+            console.warn(`MariaDB compatibility warning: ${versionPolicy.version || 'unknown version'} is not runtime-verified for this project. Startup will validate required capabilities; initialization will stop on the first incompatible migration.`);
+        }
         let schema = await readSchema(connection, migrations);
         if (schema.state === 'EMPTY') {
-            assertMigrationCompatibleVersion(identity.version, 'Fresh database migration');
+            assertMariaDbVersion(identity.version, 'Fresh database migration');
             await connection.end();
             connection = null;
             await runFreshMigration();
@@ -241,13 +243,7 @@ async function prepareDatabase() {
         const catalog = await verifyCatalog(connection);
         console.log(`Startup preflight: Database READY (${target.database})`);
         console.log(`Startup preflight: MariaDB ${identity.version}; ${schema.counts.tables_count} tables, ${schema.counts.pk_count} PK, ${schema.counts.fk_count} FK, ${schema.history.length} migrations verified`);
-        const versionPolicy = classifyMariaDbVersion(identity.version);
-        if (versionPolicy.status !== 'MIGRATION_SERIES') {
-            console.warn(`Startup compatibility: MariaDB ${versionPolicy.version} passed read-only schema/capability verification, but application runtime compatibility is NOT VERIFIED. Migration and restore remain disabled for this version.`);
-        } else {
-            const exactVersionVerified = versionPolicy.version === '10.11.16';
-            console.log(`Startup compatibility: MariaDB 10.11.x migration policy accepted; schema capabilities verified; exact runtime patch ${versionPolicy.version} ${exactVersionVerified ? 'was previously verified' : 'was not individually runtime-tested'}`);
-        }
+        if (versionPolicy.status === 'RUNTIME_VERIFIED') console.log(`Startup compatibility: MariaDB ${versionPolicy.version} runtime-verified; required schema capabilities verified`);
         console.log(`Startup preflight: Catalog READY (${catalog.universities} universities, ${catalog.exams} exams)`);
         if (initialized) console.log('Startup preflight: Approved catalog seeds imported and verified');
         return { initialized, schema };

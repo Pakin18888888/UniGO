@@ -9,7 +9,7 @@ const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
 const migration026 = require('./migration-026');
 const migration026Recovery = require('./migration-026-recovery');
-const { isMigrationCompatibleVersion } = require('./mariadb-compatibility');
+const { isMariaDbVersion } = require('./mariadb-compatibility');
 
 const MIGRATION_026_FILE = migration026.FILE_NAME;
 
@@ -132,12 +132,11 @@ function validateConfig() {
         process.env.NODE_ENV !== 'development' || DB_NAME !== 'unigo_db' ||
         DB_TARGET !== DB_NAME || DB_DIALECT !== 'mariadb' ||
         process.env.DB_HOST !== '127.0.0.1' || process.env.DB_USER !== 'unigo_migrator' ||
-        !process.env.DB_PASSWORD || process.env.UNIGO_FRESH_INSTALL_CONFIRM !== 'unigo_db' ||
-        process.env.UNIGO_MAIN_FRESH_INSTALL_VERIFIED !== '1' ||
+        !process.env.DB_PASSWORD || process.env.UNIGO_AUTO_INIT_EMPTY_DB !== '1' ||
         !Number.isInteger(Number(process.env.DB_PORT)) ||
         Number(process.env.DB_PORT) < 1 || Number(process.env.DB_PORT) > 65535
     )) {
-        throw new Error('Fresh main install requires local MariaDB, explicit unigo_db confirmation and the dedicated unigo_migrator account.');
+        throw new Error('Fresh main install requires local MariaDB, UNIGO_AUTO_INIT_EMPTY_DB=1, an empty unigo_db target and the dedicated unigo_migrator account.');
     }
 
     if (!process.env.DB_USER || /^(root|unigo_app)$/i.test(process.env.DB_USER)) {
@@ -579,9 +578,9 @@ async function runMigrations() {
         }
 
         if (ACCOUNT_TEST || LOCAL_UPGRADE || FRESH_MAIN_INSTALL) {
-            if (!isMigrationCompatibleVersion(dbRows[0].version) ||
+            if (!isMariaDbVersion(dbRows[0].version) ||
                 !/^unigo_migrator@(localhost|127\.0\.0\.1)$/i.test(dbRows[0].account)) {
-                throw new Error('Migration requires the tested MariaDB 10.11.x series (10.11.16 baseline or later compatible patch) and the authorized local migration account.');
+                throw new Error('Migration requires a MariaDB server and the authorized local unigo_migrator account; the database target and migration history must also pass validation.');
             }
             console.log(`Verified account: ${dbRows[0].account}`);
         }
@@ -733,10 +732,15 @@ async function runMigrations() {
 
             console.log(`RUN: ${migration.file}`);
 
-            if (migration.special === 'portfolio-026') {
-                await applyMigration026(connection);
-            } else {
-                await connection.query(migration.sql);
+            try {
+                if (migration.special === 'portfolio-026') {
+                    await applyMigration026(connection);
+                } else {
+                    await connection.query(migration.sql);
+                }
+            } catch (error) {
+                error.message = `Migration ${migration.file} failed: ${error.message}`;
+                throw error;
             }
 
             await connection.execute(

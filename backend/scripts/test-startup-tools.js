@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
     classifyObjects, validateHistory, authorizedFreshMode,
-    parseMariaDbVersion, isMigrationCompatibleVersion, classifyMariaDbVersion, assertMigrationCompatibleVersion
+    parseMariaDbVersion, isMariaDbVersion, classifyMariaDbVersion, assertMariaDbVersion
 } = require('./initialize-database');
 const { splitSql, validateStatements } = require('./restore-database');
 const { validateRequiredCapabilities } = require('./schema-compatibility');
@@ -36,19 +36,23 @@ test('fresh migration authorization is explicit and separates isolated from main
     };
     assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'test', UNIGO_ISOLATED_TEST: '1', UNIGO_INITIALIZE_ISOLATED_TEST: '1' }), 'fresh-account');
     assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'test', UNIGO_ISOLATED_TEST: '1' }), null);
-    assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'development', UNIGO_AUTO_INIT_EMPTY_DB: '1', UNIGO_FRESH_INSTALL_CONFIRM: 'unigo_db', UNIGO_MAIN_FRESH_INSTALL_VERIFIED: '1', MIGRATION_DB_NAME: 'unigo_db' }), 'fresh-main-install');
-    assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'development', UNIGO_AUTO_INIT_EMPTY_DB: '1', UNIGO_FRESH_INSTALL_CONFIRM: 'unigo_db', MIGRATION_DB_NAME: 'unigo_db' }), null);
+    assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'development', UNIGO_AUTO_INIT_EMPTY_DB: '1', MIGRATION_DB_NAME: 'unigo_db' }), 'fresh-main-install');
+    assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'development', MIGRATION_DB_NAME: 'unigo_db' }), null);
 });
 
-test('migration policy accepts later 10.11 patches but distinguishes unverified series candidates', () => {
+test('MariaDB versions are capability-tested rather than rejected by release number', () => {
     assert.equal(parseMariaDbVersion('10.11.16-MariaDB').version, '10.11.16');
-    assert.equal(isMigrationCompatibleVersion('10.11.16-MariaDB-ubu2204'), true);
-    assert.equal(isMigrationCompatibleVersion('10.11.23-MariaDB'), true);
-    assert.equal(isMigrationCompatibleVersion('10.11.15-MariaDB'), false);
-    assert.equal(isMigrationCompatibleVersion('10.4.32-MariaDB'), false);
-    assert.equal(classifyMariaDbVersion('10.4.32-MariaDB').status, 'READ_ONLY_UNVERIFIED');
-    assert.equal(classifyMariaDbVersion('10.4.33-MariaDB').status, 'UNSUPPORTED');
-    assert.throws(() => assertMigrationCompatibleVersion('10.4.32-MariaDB', 'Fresh database migration'), /baseline 10\.11\.16/);
+    assert.equal(isMariaDbVersion('10.11.16-MariaDB-ubu2204'), true);
+    assert.equal(isMariaDbVersion('10.11.23-MariaDB'), true);
+    for (const version of ['10.4.32-MariaDB', '10.6.21-MariaDB', '10.11.16-MariaDB', '11.4.5-MariaDB']) {
+        assert.equal(isMariaDbVersion(version), true);
+        assert.doesNotThrow(() => assertMariaDbVersion(version, 'Fresh database migration'));
+    }
+    assert.equal(classifyMariaDbVersion('10.11.16-MariaDB').status, 'RUNTIME_VERIFIED');
+    assert.equal(classifyMariaDbVersion('10.4.32-MariaDB').status, 'MARIADB_UNVERIFIED');
+    assert.equal(classifyMariaDbVersion('11.4.5-MariaDB').status, 'MARIADB_UNVERIFIED');
+    assert.equal(isMariaDbVersion('8.0.36'), false);
+    assert.throws(() => assertMariaDbVersion('8.0.36', 'Fresh database migration'), /requires a MariaDB server/);
 });
 
 function migration026Metadata() {

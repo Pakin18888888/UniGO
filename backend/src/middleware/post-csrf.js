@@ -9,13 +9,16 @@ function requirePostCsrf(req, res, next) {
     );
 
     if (process.env.NODE_ENV === 'development') {
+        const port = process.env.APP_PORT || 3000;
         allowedOrigins.add(
-            `http://127.0.0.1:${process.env.APP_PORT || 3000}`
+            `http://127.0.0.1:${port}`
         );
 
         allowedOrigins.add(
-            `http://localhost:${process.env.APP_PORT || 3000}`
+            `http://localhost:${port}`
         );
+        const host = process.env.APP_HOST || '127.0.0.1';
+        if (host !== '0.0.0.0' && host !== '::') allowedOrigins.add(`http://${host}:${port}`);
     }
 
     const origin = req.get('Origin');

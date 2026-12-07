@@ -7,7 +7,7 @@ const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
-const { isMigrationCompatibleVersion } = require('./mariadb-compatibility');
+const { isMariaDbVersion } = require('./mariadb-compatibility');
 const { readRequiredCapabilities } = require('./schema-compatibility');
 
 const PROJECT_DIR = path.resolve(__dirname, '..', '..');
@@ -168,9 +168,10 @@ async function restore(fileArgument) {
     try {
         const [[identity]] = await connection.query('SELECT DATABASE() AS db, CURRENT_USER() AS account, VERSION() AS version');
         if (identity.db !== db || identity.account.split('@')[0] !== process.env.RESTORE_DB_USER ||
-            !isMigrationCompatibleVersion(identity.version)) {
-            throw new Error('Restore requires the tested MariaDB 10.11.x series (10.11.16 baseline or later compatible patch) and the configured restore account. MariaDB 10.4.32 restore is not verified.');
+            !isMariaDbVersion(identity.version)) {
+            throw new Error('Restore requires the configured account connected to the explicitly selected target on a MariaDB server. This MariaDB version is not runtime-verified; actual SQL/schema checks will determine compatibility.');
         }
+        if (!/^10\.11\.16(?:-|$)/.test(identity.version)) console.warn(`Restore compatibility warning: MariaDB ${identity.version} is not runtime-verified; import will stop on SQL errors and the resulting schema must pass full verification.`);
         const [[lock]] = await connection.query('SELECT GET_LOCK(?, 10) AS acquired', [lockName]);
         if (lock.acquired !== 1) throw new Error('Could not acquire the restore lock.');
         locked = true;

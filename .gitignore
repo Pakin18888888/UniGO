@@ -6,6 +6,20 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.app.example
+
+# Private database exports (keep checked-in schema/migration/seed SQL only)
+*.sql
+!database/schema.sql
+!database/seed.sql
+!database/seeds/*.sql
+!database/migrations/*.sql
+!database/migrations-mariadb/*.sql
+*.sql.gz
+*.dump
+*.bak
+/backups/
+/private-backups/
 
 # Logs
 *.log

@@ -19,7 +19,7 @@ const { pool } = require('./config/database');
 // Import Session Store
 const { sessionStore } = require('./config/session');
 
-const HOST = '127.0.0.1';
+const HOST = process.env.APP_HOST || '127.0.0.1';
 const PORT = Number(process.env.APP_PORT || 3000);
 let browserLaunchAttempted = false;
 
@@ -45,11 +45,11 @@ function openDevelopmentBrowser() {
     try {
         execFile(executable, args, { windowsHide: true }, error => {
             if (error) {
-                console.warn('Could not open the development browser; open the URL manually.');
+                console.warn(`Could not open the development browser; open manually: ${url}`);
             }
         });
     } catch (_) {
-        console.warn('Could not open the development browser; open the URL manually.');
+        console.warn(`Could not open the development browser; open manually: http://${HOST}:${PORT}/frontend/index.html`);
     }
 }
 
@@ -79,6 +79,7 @@ async function startServer() {
         if (process.env.NODE_ENV === 'development') {
             allowedOrigins.add(`http://127.0.0.1:${PORT}`);
             allowedOrigins.add(`http://localhost:${PORT}`);
+            if (HOST !== '0.0.0.0' && HOST !== '::') allowedOrigins.add(`http://${HOST}:${PORT}`);
         }
         const io = new SocketServer(server, {
             cors: {

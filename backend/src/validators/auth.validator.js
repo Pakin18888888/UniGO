@@ -81,4 +81,63 @@ function validateRegister(body) {
     };
 }
 
-module.exports = { validateRegister };
+const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,30}$/;
+
+function isPlainBody(body) {
+    return Boolean(body && typeof body === 'object' && !Array.isArray(body));
+}
+
+function validateUsernameChange(body) {
+    if (!isPlainBody(body)) {
+        return { ok: false, status: 400, message: 'ข้อมูลคำขอไม่ถูกต้อง' };
+    }
+    const allowed = new Set(['currentPassword', 'newUsername']);
+    if (Object.keys(body).some(key => !allowed.has(key))) {
+        return { ok: false, status: 400, message: 'มีฟิลด์ที่ไม่อนุญาตในคำขอ' };
+    }
+    if (typeof body.currentPassword !== 'string' || !body.currentPassword ||
+        Buffer.byteLength(body.currentPassword, 'utf8') > 72) {
+        return { ok: false, status: 422, message: 'กรุณากรอกรหัสผ่านปัจจุบันให้ถูกต้อง' };
+    }
+    if (typeof body.newUsername !== 'string') {
+        return { ok: false, status: 422, message: 'Username ไม่ถูกต้อง' };
+    }
+    const newUsername = body.newUsername.trim();
+    if (!USERNAME_PATTERN.test(newUsername)) {
+        return {
+            ok: false,
+            status: 422,
+            message: 'Username ต้องมี 3–30 ตัว และใช้ภาษาอังกฤษ ตัวเลข หรือ _'
+        };
+    }
+    return { ok: true, data: { currentPassword: body.currentPassword, newUsername } };
+}
+
+function validatePasswordChange(body) {
+    if (!isPlainBody(body)) {
+        return { ok: false, status: 400, message: 'ข้อมูลคำขอไม่ถูกต้อง' };
+    }
+    const allowed = new Set(['currentPassword', 'newPassword', 'confirmPassword']);
+    if (Object.keys(body).some(key => !allowed.has(key))) {
+        return { ok: false, status: 400, message: 'มีฟิลด์ที่ไม่อนุญาตในคำขอ' };
+    }
+    const { currentPassword, newPassword, confirmPassword } = body;
+    if (typeof currentPassword !== 'string' || !currentPassword ||
+        Buffer.byteLength(currentPassword, 'utf8') > 72) {
+        return { ok: false, status: 422, message: 'กรุณากรอกรหัสผ่านปัจจุบันให้ถูกต้อง' };
+    }
+    if (typeof newPassword !== 'string' || newPassword.length < 8 ||
+        Buffer.byteLength(newPassword, 'utf8') > 72) {
+        return {
+            ok: false,
+            status: 422,
+            message: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์'
+        };
+    }
+    if (typeof confirmPassword !== 'string' || newPassword !== confirmPassword) {
+        return { ok: false, status: 422, message: 'ยืนยันรหัสผ่านใหม่ไม่ตรงกัน' };
+    }
+    return { ok: true, data: { currentPassword, newPassword } };
+}
+
+module.exports = { validateRegister, validateUsernameChange, validatePasswordChange };

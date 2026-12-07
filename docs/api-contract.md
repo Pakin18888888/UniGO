@@ -25,7 +25,7 @@
 - Validate all user input.
 - Use appropriate HTTP status codes.
 - Protect state-changing requests against CSRF.
-- The final CSRF mechanism is pending implementation.
+- Browser mutations require the `X-UniGO-CSRF: 1` header and an allowed Origin where supplied.
 
 ## 3. Standard Response Format
 
@@ -155,8 +155,7 @@ Login credential failures must use a generic message.
 ```json
 {
   "identifier": "student@example.com",
-  "password": "ExamplePassword123!",
-  "rememberMe": false
+  "password": "ExamplePassword123!"
 }
 ```
 
@@ -165,7 +164,7 @@ Login credential failures must use a generic message.
 - identifier is required.
 - password is required.
 - identifier accepts username or email.
-- rememberMe is an optional boolean.
+- Remember Me is not supported by the current backend and is not accepted as an authentication setting.
 - Reject incorrect credentials.
 - Reject inactive accounts.
 - Use a generic message for invalid credentials.
@@ -176,14 +175,13 @@ Login credential failures must use a generic message.
 ```json
 {
   "success": true,
-  "message": "Login successful.",
+  "message": "เข้าสู่ระบบสำเร็จ",
   "data": {
     "user": {
       "id": "1",
       "username": "student01",
       "email": "student@example.com",
-      "role": "user",
-      "isActive": true
+      "role": "user"
     }
   }
 }
@@ -196,7 +194,7 @@ Login credential failures must use a generic message.
 - Return the session cookie using Set-Cookie.
 - Configure HttpOnly and other cookie protections.
 - Store only necessary session information.
-- Apply the agreed Remember Me policy.
+- The session uses the configured one-day lifetime; Remember Me is not implemented.
 
 #### Errors
 
@@ -315,21 +313,20 @@ Login credential failures must use a generic message.
 ```json
 {
   "success": true,
-  "message": "If the email is registered, a password reset link will be sent.",
-  "data": null
+  "message": "หากอีเมลนี้มีบัญชีอยู่ ระบบจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้"
 }
 ```
 
 #### Rules
 
 - Validate email format.
-- Apply rate limiting.
+- The current Auth router does not define a route-specific login rate limiter.
 - Do not reveal if the account exists.
 - Generate a secure random token for valid accounts.
 - Store only the token hash.
 - Send a reset link through an email provider.
 - Do not return the token in the API response.
-- Use the agreed token expiration policy.
+- Reset token expires after 15 minutes and is single-use.
 
 #### Errors
 
@@ -339,7 +336,7 @@ Login credential failures must use a generic message.
 
 #### Notes
 
-- Email provider configuration is pending.
+- SMTP delivery requires server-side mail configuration. Isolated tests must use a non-real test address and must not send mail to existing accounts.
 - Missing and invalid email formats may be validated,
   but account existence must remain private.
 
@@ -376,8 +373,7 @@ Login credential failures must use a generic message.
 ```json
 {
   "success": true,
-  "message": "Password has been reset successfully.",
-  "data": null
+  "message": "เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบใหม่"
 }
 ```
 
@@ -388,14 +384,116 @@ Login credential failures must use a generic message.
 - Use a transaction for the reset operation.
 - Mark the token as used.
 - Invalidate other outstanding reset tokens.
-- Revoke existing sessions according to policy.
+- Increment session_version to revoke all existing sessions and invalidate connected Socket.IO authorization.
 - Require login again after password reset.
 
 #### Errors
 
-- 400: Invalid request or reset token
-- 422: Invalid password
+- 400: Invalid request/password fields or invalid, expired, or used token
 - 429: Too many attempts
+- 500: Internal server error
+
+---
+
+### 4.7 Change Username
+
+- Method: PATCH
+- Path: `/api/v1/auth/username`
+- Legacy alias: `PATCH /api/auth/username`
+- Authentication Required: Yes
+- CSRF and Origin validation: Required
+- Rate limit: 5 username-change requests per 15 minutes per client IP (shared across versioned and legacy mounts).
+
+#### Request Body
+
+```json
+{
+  "currentPassword": "CurrentPassword123!",
+  "newUsername": "student_02"
+}
+```
+
+#### Rules
+
+- Account identity is taken from the authenticated server session.
+- `currentPassword` is required and verified against the current password hash.
+- `newUsername` is trimmed and must contain 3–30 ASCII letters, digits, or underscores.
+- Unknown fields, including `userId` and `role`, are rejected.
+- The database unique constraint is authoritative; a duplicate username returns 409.
+- The user's ID and related records do not change.
+- The current session remains valid; clients should refresh account state from `/auth/me`.
+
+#### Success Response: 200 OK
+
+```json
+{
+  "success": true,
+  "message": "เปลี่ยน Username สำเร็จ",
+  "data": { "user": { "id": "1", "username": "student_02" } }
+}
+```
+
+#### Errors
+
+- 400: Invalid body or protected/unknown field
+- 401: Session is invalid or revoked
+- 403: Current password is incorrect, CSRF proof is missing, or Origin is disallowed
+- 409: Username is already in use
+- 422: Invalid username or current-password input
+- 429: Account-security rate limit exceeded
+
+### Authentication features not currently supported
+
+- Email address replacement is disabled because the backend has no email ownership verification flow, purpose-bound email verification token, or confirmation endpoint.
+- Remember Me, 2FA, account deletion, and advanced device/session management are not implemented.
+
+---
+
+### 4.8 Change Password
+
+- Method: PATCH
+- Path: `/api/v1/auth/password`
+- Legacy alias: `PATCH /api/auth/password`
+- Authentication Required: Yes
+- CSRF and Origin validation: Required
+- Rate limit: 5 password-change requests per 15 minutes per client IP (shared across versioned and legacy mounts).
+
+#### Request Body
+
+```json
+{
+  "currentPassword": "CurrentPassword123!",
+  "newPassword": "AnotherPassword123!",
+  "confirmPassword": "AnotherPassword123!"
+}
+```
+
+#### Rules
+
+- Verify the current password and current session version inside the account transaction.
+- New password must be at least 8 characters and at most 72 UTF-8 bytes; confirmation must match.
+- Reject unknown fields, including `userId` and `role`.
+- Hash with the existing bcrypt utility and cost before writing.
+- Update `password_hash` and increment `session_version` atomically.
+- Destroy the current session and clear its cookie after commit. Other sessions and connected Socket.IO clients are rejected by the server-side session-version checks.
+- The user must log in again. Passwords and hashes are never returned.
+
+#### Success Response: 200 OK
+
+```json
+{
+  "success": true,
+  "message": "เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบใหม่"
+}
+```
+
+#### Errors
+
+- 400: Invalid body or protected/unknown field
+- 401: Session is invalid or revoked
+- 403: Current password is incorrect, CSRF proof is missing, or Origin is disallowed
+- 422: Password policy/confirmation failed or password is unchanged
+- 429: Account-security rate limit exceeded
 - 500: Internal server error
 
 ---
@@ -415,26 +513,28 @@ Login credential failures must use a generic message.
 
 ### 5.1 Documented API Coverage
 
-- Authentication: 6 endpoints - Implemented
-- Profile and Onboarding: 6 endpoints - Implemented
-- Social Feed: 22 endpoints - Implemented
-- User Search: 1 endpoint - Implemented
-- Portfolio: 15 endpoints - Implemented
-- Admin: 14 endpoints - Implemented
+- Authentication: 8 API v1 method/path combinations
+- Profile and Onboarding: 6
+- Posts, Post Media, Comments, Likes, Reports: 15
+- User Search, Public Profiles, Follow, Public Portfolio: 8
+- Hashtags: 2
+- Portfolio Hub: 14
+- Admin: 14
+- University Explorer: 3
+- Exam Library: 2
+- Live Chat REST: 3
 
-Total Kin-owned documented endpoints: 64
-
-The 64 Kin-owned `/api/v1` endpoints above are implemented. Endpoint-specific requirements and response formats remain defined in their sections below.
+Current mounted source inventory: 75 unique REST method/path combinations under `/api/v1`, including 67 Kin modules and 8 Ball modules. Endpoint-specific requirements and response formats remain defined below.
 
 ### 5.2 Integration Status
 
-- The 64 Kin-owned endpoints are implemented in the current backend source.
-- University Explorer (3), Exam Library (2), and Chat REST (3) add 8 documented endpoints.
+- The 67 Kin-module endpoints are implemented in the current backend source.
+- University Explorer (3), Exam Library (2), and Chat REST (3) add 8 Ball-module endpoints.
 - Frontend integration and deployment verification are tracked separately from this API contract.
 
 ### 5.3 Scope Notes
 
-- The 64 endpoints belong to Kin's documented scope.
+- The 67 endpoints belong to Kin's current mounted source scope.
 - University, Exam, and Chat REST endpoints are documented
   in their integrated sections below and are counted separately.
 - Final API approval is pending.
@@ -465,16 +565,10 @@ The 64 Kin-owned `/api/v1` endpoints above are implemented. Endpoint-specific re
 
 ## 7. Pending Decisions
 
-- Password complexity policy
-- Automatic login after registration
-- Terms acceptance record and policy version
-- Email verification requirement
-- Final validation error codes
-- CSRF protection mechanism
-- Cross-origin cookie configuration
-- Rate limiting thresholds
-- Production API domain
-- Final team approval
+- Password policy is currently at least 8 characters and at most 72 UTF-8 bytes; registration does not automatically log in.
+- State-changing authenticated requests use `X-UniGO-CSRF: 1` and the shared Origin validator.
+- Username and password change routes and password reset routes have the rate limits documented above. Login has no route-specific rate limiter in the current Auth router.
+- Terms acceptance recording, email verification/replacement, production cookie/domain policy, and final team approval remain pending.
 
 ---
 
@@ -569,6 +663,8 @@ The 64 Kin-owned `/api/v1` endpoints above are implemented. Endpoint-specific re
   - private
   - followers
   - public
+- `contactVisibility` is returned to the profile owner and saved in `profiles.contact_visibility`.
+- Public profile responses currently do not expose email or contact fields at any visibility setting; no email/contact value becomes public through this preference.
 - Reject unknown or protected fields.
 - Do not allow changes to userId or role.
 - Email and password require separate account APIs.
@@ -6066,7 +6162,7 @@ Admin Audit Logs - Section 23:
 - 2 endpoints
 
 Total Admin Endpoints: 14
-Total Kin-owned Documented Endpoints: 64
+Total Kin-module REST method/path combinations: 67
 
 ### 24.2 Authentication Review
 
@@ -6344,7 +6440,7 @@ Admin APIs are implemented or secure.
 - Project: UniGO!
 - Backend Owner: Kin
 - Status: DRAFT REVIEW
-- Scope: 63 documented Kin-owned API endpoints
+- Scope: 67 current Kin-module REST method/path combinations
 - Implementation: NOT STARTED
 - Security Testing: NOT STARTED
 
@@ -6682,4 +6778,4 @@ Jan Live Chat should connect with same-origin credentials, join a room with `cha
 
 ## Integrated REST Endpoint Inventory
 
-The mounted source contains 72 unique REST method/path endpoints under `/api/v1`: 64 Kin-owned endpoints, 3 University endpoints, 2 Exam endpoints, and 3 Chat endpoints. `/api/health` is an additional health route; the legacy `/api/auth` mount aliases the six versioned authentication routes and is not counted as additional unique endpoints. Socket.IO uses four event names (`chat:join`, `chat:send`, `chat:message`, `chat:error`), counted separately from REST APIs.
+Static inspection of the mounted route source finds 75 unique REST method/path combinations under `/api/v1`: 67 Kin-module endpoints and 8 Ball-module endpoints. Counting all registered Express HTTP method/path combinations adds the 8 legacy `/api/auth` routes, `GET /api/health`, `GET /`, and two protected image-serving routes, for 87 total. The legacy authentication routes are distinct path combinations; they are not included in the versioned 75. Socket.IO uses four application events (`chat:join`, `chat:send`, `chat:message`, `chat:error`), counted separately.

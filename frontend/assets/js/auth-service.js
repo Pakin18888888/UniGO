@@ -31,6 +31,7 @@
           displayName: account.profile.displayName || '',
           avatarUrl: account.profile.avatarUrl || '',
           educationType: account.profile.educationType || '',
+          contactVisibility: account.profile.contactVisibility || 'private',
           bio: account.profile.bio || '',
           statusText: account.profile.statusText || '',
           onboardingCompletedAt: account.profile.onboardingCompletedAt || null,
@@ -90,6 +91,8 @@
         bio: serverProfile.bio || '',
         statusText: serverProfile.statusText || '',
         educationType: serverProfile.educationType || '',
+        contactVisibility: ['private', 'followers', 'public'].includes(serverProfile.contactVisibility)
+          ? serverProfile.contactVisibility : 'private',
         education: educationSummary,
         role: educationLabels[serverProfile.educationType] || '',
       },
@@ -178,6 +181,42 @@
     }
     cacheVerifiedProfile(user, profile);
     return profile;
+  }
+
+  async function changeUsername({ currentPassword, newUsername }) {
+    const existing = await getCurrentAccount();
+    if (!existing?.user || typeof existing.user.id !== 'string') {
+      throw new Error('กรุณาเข้าสู่ระบบใหม่ก่อนเปลี่ยน Username');
+    }
+    const payload = await api.request('/api/v1/auth/username', {
+      method: 'PATCH',
+      json: { currentPassword, newUsername },
+    });
+    const user = payload?.data?.user;
+    if (!user || user.id !== existing.user.id || user.username !== String(newUsername).trim()) {
+      throw new Error('เซิร์ฟเวอร์ยืนยันการเปลี่ยน Username ไม่สำเร็จ');
+    }
+
+    // The mutation response is server-confirmed. Keep the verified role and
+    // profile, updating only the account field the endpoint owns.
+    currentUser = { ...existing.user, username: user.username };
+    if (existing.profile) {
+      cacheVerifiedProfile(currentUser, { ...existing.profile, username: user.username });
+    } else {
+      currentAccount = { ...existing, user: currentUser };
+      publishAccountState(currentAccount);
+    }
+    return currentAccount;
+  }
+
+  async function changePassword({ currentPassword, newPassword, confirmPassword }) {
+    const payload = await api.request('/api/v1/auth/password', {
+      method: 'PATCH',
+      json: { currentPassword, newPassword, confirmPassword },
+    });
+    if (payload?.success !== true) throw new Error('เซิร์ฟเวอร์ยืนยันการเปลี่ยนรหัสผ่านไม่สำเร็จ');
+    clearIdentityCache();
+    return payload;
   }
 
   async function completeOnboarding(fields) {
@@ -411,6 +450,8 @@
     getCurrentAccount,
     getMyProfile,
     updateMyProfile,
+    changeUsername,
+    changePassword,
     completeOnboarding,
     uploadAvatar,
     deleteAvatar,

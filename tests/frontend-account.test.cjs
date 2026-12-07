@@ -768,6 +768,62 @@ test('Logout clears the authenticated identity and current profile immediately',
   assert.equal(env.store.getVerifiedCurrentProfile(), null);
 });
 
+test('Username change uses the confirmed API response and refreshes shared identity', async () => {
+  const calls = [];
+  let storedUsername = 'jan';
+  const env = environment(async (url, init = {}) => {
+    calls.push({ url, init });
+    if (url.endsWith('/auth/me')) return response(200, { success: true, data: { user: { ...serverUser, username: storedUsername } } });
+    if (url.endsWith('/profiles/me') && init.method === 'PATCH') {
+      return response(200, { success: true, data: { profile: { ...serverProfile, username: storedUsername, contactVisibility: 'private' } } });
+    }
+    if (url.endsWith('/profiles/me')) return response(200, { success: true, data: { profile: { ...serverProfile, username: storedUsername, contactVisibility: 'private' } } });
+    if (url.endsWith('/auth/username') && init.method === 'PATCH') {
+      storedUsername = JSON.parse(init.body).newUsername;
+      return response(200, { success: true, data: { user: { id: '42', username: storedUsername } } });
+    }
+    return response(404, { success: false });
+  });
+  await env.auth.getCurrentAccount();
+  await env.account.changeUsername({ currentPassword: 'current-secret', newUsername: 'jan_new' });
+  assert.equal(env.store.getVerifiedCurrentProfile().username, 'jan_new');
+  assert.equal(calls.find(call => call.url.endsWith('/auth/username')).init.headers['X-UniGO-CSRF'], '1');
+  assert.equal(calls.some(call => call.url.endsWith('/auth/username') && call.init.method === 'PATCH'), true);
+});
+
+test('Password change calls the real protected API then clears verified identity', async () => {
+  const calls = [];
+  const env = environment(async (url, init = {}) => {
+    calls.push({ url, init });
+    if (url.endsWith('/auth/me')) return response(200, { success: true, data: { user: serverUser } });
+    if (url.endsWith('/profiles/me')) return response(200, { success: true, data: { profile: serverProfile } });
+    if (url.endsWith('/auth/password') && init.method === 'PATCH') return response(200, { success: true, message: 're-login required' });
+    return response(404, { success: false });
+  });
+  await env.auth.getCurrentAccount();
+  await env.account.changePassword({ currentPassword: 'old-secret', newPassword: 'new-secret-123', confirmPassword: 'new-secret-123' });
+  assert.equal(env.store.identityStatus, 'guest');
+  assert.equal(env.store.currentUserId, '');
+  assert.equal(calls.find(call => call.url.endsWith('/auth/password')).init.headers['X-UniGO-CSRF'], '1');
+});
+
+test('Contact visibility persists from the server profile without becoming a local-only value', async () => {
+  let visibility = 'private';
+  const env = environment(async (url, init = {}) => {
+    if (url.endsWith('/auth/me')) return response(200, { success: true, data: { user: serverUser } });
+    if (url.endsWith('/profiles/me') && init.method === 'PATCH') {
+      visibility = JSON.parse(init.body).contactVisibility;
+      return response(200, { success: true, data: { profile: { ...serverProfile, contactVisibility: visibility } } });
+    }
+    if (url.endsWith('/profiles/me')) return response(200, { success: true, data: { profile: { ...serverProfile, contactVisibility: visibility } } });
+    return response(404, { success: false });
+  });
+  await env.auth.getCurrentAccount();
+  await env.auth.updateMyProfile({ contactVisibility: 'followers' });
+  assert.equal(env.store.getState().profile.contactVisibility, 'followers');
+  assert.equal(env.store.getVerifiedCurrentProfile().contactVisibility, 'followers');
+});
+
 test('Guest bootstrap clears stale account data while public pages remain available', async () => {
   const localStorage = storage();
   localStorage.setItem('unigo-profile-v1', JSON.stringify({ profile: { userId: '7', username: 'old', displayName: 'บัญชีเดิม' } }));

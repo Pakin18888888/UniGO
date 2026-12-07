@@ -21,6 +21,14 @@
     return auth().updateMyProfile(fields);
   }
 
+  async function changeUsername(fields) {
+    return auth().changeUsername(fields);
+  }
+
+  async function changePassword(fields) {
+    return auth().changePassword(fields);
+  }
+
   async function logout() {
     await auth().logout();
     try { sessionStorage.removeItem('unigo-preview-session'); } catch { /* storage may be unavailable */ }
@@ -38,6 +46,8 @@
     register,
     login,
     saveProfile,
+    changeUsername,
+    changePassword,
     logout,
     request,
     clearIdentityCache: () => auth().clearIdentityCache(),

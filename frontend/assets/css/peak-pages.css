@@ -1699,6 +1699,9 @@
 .settings-save-button:hover {
   background: #006be6;
 }
+.settings-action-button {
+  margin-top: 14px;
+}
 .settings-cancel-button {
   background: transparent;
   color: var(--muted);

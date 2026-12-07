@@ -1,180 +1,209 @@
-// จัดการ draft ของ Settings และบันทึกทุกหมวดพร้อมกันเป็น snapshot เดียว
+// Account Settings uses server-backed account/profile APIs; secrets stay in memory only.
 (function () {
+  'use strict';
+
   const store = window.UniGoProfileStore;
+  const auth = window.UniGoAuth;
   const dialog = document.querySelector('#settings-dialog');
   const form = document.querySelector('#settings-form');
   const tabs = [...document.querySelectorAll('[data-settings-tab]')];
   const panels = [...document.querySelectorAll('[data-settings-panel]')];
   const settingsNavigation = document.querySelector('.settings-navigation');
   const username = document.querySelector('#settings-username');
+  const usernamePassword = document.querySelector('#settings-username-current-password');
   const email = document.querySelector('#settings-email');
-  const emailStatus = document.querySelector('#settings-email-status');
-  const emailVerificationState = document.querySelector('#settings-email-verification-state');
-  const verifyEmailButton = document.querySelector('#verify-new-email');
   const currentPassword = document.querySelector('#settings-current-password');
   const newPassword = document.querySelector('#settings-new-password');
   const confirmPassword = document.querySelector('#settings-confirm-password');
+  const contactVisibility = document.querySelector('#settings-contact-visibility');
   const passwordFields = [currentPassword, newPassword, confirmPassword];
+  const formStatus = document.querySelector('#settings-form-status');
+  const usernameButton = document.querySelector('#save-settings-username');
+  const passwordButton = document.querySelector('#save-settings-password');
+  const privacyButton = document.querySelector('#save-settings-privacy');
   let committedState = store.getState();
   let draft = null;
   let returnFocus = null;
-  let draftDirty = false;
-  let lastEmailInput = '';
 
-  // คืนเดือนปัจจุบันจากเขตเวลา Asia/Bangkok สำหรับนับโควตาชื่อผู้ใช้
-  function getBangkokMonthKey(date = new Date()) {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit',
-    }).formatToParts(date);
-    const year = parts.find((part) => part.type === 'year').value;
-    const month = parts.find((part) => part.type === 'month').value;
-    return `${year}-${month}`;
-  }
-
-  // คำนวณจำนวนครั้งที่เหลือโดยไม่เปลี่ยน committed state ระหว่างพิมพ์
-  function getUsernameUsage(state = committedState) {
-    const monthKey = getBangkokMonthKey();
-    const used = state.usernameUsage.monthKey === monthKey ? state.usernameUsage.used : 0;
-    return { monthKey, used, remaining: Math.max(0, 3 - used) };
-  }
-
-  // สร้าง draft จากข้อมูลที่บันทึกแล้วและแยกช่องรหัสผ่านไว้ในหน่วยความจำ
   function createDraft(state) {
-    return {
-      profile: { ...state.profile },
-      preferences: { ...state.preferences },
-      pendingEmail: '',
-      emailVerifiedFor: '',
-      passwordChange: { current: '', next: '', confirm: '' },
-    };
+    return { profile: { ...state.profile }, preferences: { ...state.preferences } };
   }
 
-  // เติมข้อมูล committed ลงฟอร์มและล้างข้อมูลลับเก่าก่อนเปิด modal
-  function fillFormFromDraft() {
-    username.value = draft.profile.username;
-    email.value = draft.profile.email;
-    document.querySelector('#settings-show-connections').checked = draft.preferences.showConnections;
-    clearPasswordFields();
-    lastEmailInput = email.value.trim();
-    emailStatus.textContent = '';
-    emailVerificationState.textContent = 'การแก้ไขและยืนยันอีเมลยังไม่มี API รองรับ';
-    updateUsernameRemaining();
-    updateEmailControls();
-    clearAllErrors();
-    document.querySelector('#settings-form-status').textContent = '';
-  }
-
-  // แสดงโควตาชื่อผู้ใช้ที่เหลือในเดือนปัจจุบัน
-  function updateUsernameRemaining() {
-    document.querySelector('#settings-username-remaining').textContent = String(getUsernameUsage().remaining);
-  }
-
-  // ปุ่มตาเป็นส่วนของเว็บเอง จึงยังอยู่เมื่อปิดและเปิดหน้าตั้งค่าใหม่
-  function setPasswordVisibility(input, visible) {
-    input.type = visible ? 'text' : 'password';
-    const button = document.querySelector('[data-settings-password="' + input.id + '"]');
-    button.setAttribute('aria-pressed', String(visible));
-    button.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
-  }
-
-  function initializePasswordVisibility() {
-    document.querySelectorAll('[data-settings-password]').forEach(button => {
-      const input = passwordFields.find(field => field.id === button.dataset.settingsPassword);
-      button.addEventListener('click', () => setPasswordVisibility(input, input.type === 'password'));
-    });
-  }
-
-  // ล้างทุกช่องรหัสผ่านและกลับเป็นสถานะซ่อนทุกครั้งที่เปิดหรือปิด
-
-  function clearPasswordFields() {
+  function clearSecretFields() {
+    usernamePassword.value = '';
+    usernamePassword.removeAttribute('aria-invalid');
     passwordFields.forEach((input) => {
       input.value = '';
       input.removeAttribute('aria-invalid');
       setPasswordVisibility(input, false);
     });
-    draft && (draft.passwordChange = { current: '', next: '', confirm: '' });
   }
 
-  // ซ่อนการยืนยันอีเมลไว้จนกว่า Backend จะมี workflow จริง
-  function updateEmailControls() {
-    verifyEmailButton.hidden = true;
-    verifyEmailButton.disabled = true;
-    emailVerificationState.textContent = 'การแก้ไขและยืนยันอีเมลยังไม่มี API รองรับ';
+  function fillFormFromState() {
+    username.value = draft.profile.username || '';
+    email.value = draft.profile.email || '';
+    contactVisibility.value = ['private', 'followers', 'public'].includes(draft.profile.contactVisibility)
+      ? draft.profile.contactVisibility : 'private';
+    clearSecretFields();
+    clearErrors();
+    formStatus.textContent = '';
   }
 
-  // คัดลอกค่าฟอร์มลง draft โดยไม่เขียน storage
-  function syncDraftFromForm() {
-    if (!draft) return;
-    draft.profile.username = username.value;
-    const nextEmail = email.value.trim();
-    if (nextEmail !== lastEmailInput) {
-      draft.emailVerifiedFor = '';
-      emailStatus.textContent = nextEmail && nextEmail !== committedState.profile.email
-        ? 'การแก้ไขอีเมลยังไม่มี API รองรับ'
-        : '';
-      lastEmailInput = nextEmail;
-    }
-    draft.pendingEmail = nextEmail === committedState.profile.email ? '' : nextEmail;
-    draft.preferences.showConnections = document.querySelector('#settings-show-connections').checked;
-    draft.passwordChange = {
-      current: currentPassword.value,
-      next: newPassword.value,
-      confirm: confirmPassword.value,
-    };
-    updateEmailControls();
+  function setPasswordVisibility(input, visible) {
+    input.type = visible ? 'text' : 'password';
+    const button = document.querySelector(`[data-settings-password="${input.id}"]`);
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(visible));
+    button.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
   }
 
-  // แสดง error และผูกสถานะ invalid กับช่องที่ไม่ผ่าน
+  document.querySelectorAll('[data-settings-password]').forEach((button) => {
+    const input = passwordFields.find((field) => field.id === button.dataset.settingsPassword);
+    if (!input) return;
+    button.addEventListener('click', () => setPasswordVisibility(input, input.type === 'password'));
+  });
+
   function setFieldError(inputId, errorId, message) {
     const input = document.querySelector(`#${inputId}`);
     const error = document.querySelector(`#${errorId}`);
-    error.textContent = message;
+    error.textContent = message || '';
     error.hidden = !message;
     if (message) input.setAttribute('aria-invalid', 'true');
     else input.removeAttribute('aria-invalid');
   }
 
-  // ล้าง error ทุกหมวดก่อนการตรวจรอบใหม่
-  function clearAllErrors() {
+  function clearErrors() {
     [
-      ['settings-username', 'settings-username-error'], ['settings-email', 'settings-email-error'],
-      ['settings-current-password', 'settings-current-password-error'], ['settings-new-password', 'settings-new-password-error'],
+      ['settings-username', 'settings-username-error'],
+      ['settings-username-current-password', 'settings-username-password-error'],
+      ['settings-current-password', 'settings-current-password-error'],
+      ['settings-new-password', 'settings-new-password-error'],
       ['settings-confirm-password', 'settings-confirm-password-error'],
     ].forEach(([inputId, errorId]) => setFieldError(inputId, errorId, ''));
   }
 
-  // ตรวจข้อมูลบัญชีและความปลอดภัยก่อน commit
-  function validateAllCategories() {
-    syncDraftFromForm();
-    clearAllErrors();
-    const errors = [];
-    const account = [];
-    if (!draft.profile.username.trim()) account.push(['account', 'settings-username', 'settings-username-error', 'กรุณากรอกชื่อผู้ใช้']);
-    else if (draft.profile.username.trim() !== committedState.profile.username && getUsernameUsage().remaining === 0) {
-      account.push(['account', 'settings-username', 'settings-username-error', 'เปลี่ยนชื่อผู้ใช้ครบ 3 ครั้งในเดือนนี้แล้ว']);
-    }
-    if (!draft.pendingEmail && !email.value.trim()) account.push(['account', 'settings-email', 'settings-email-error', 'กรุณากรอกอีเมล']);
-    else if (!email.checkValidity()) account.push(['account', 'settings-email', 'settings-email-error', 'กรุณากรอกอีเมลให้ถูกต้อง']);
-    else if (draft.pendingEmail && draft.emailVerifiedFor !== draft.pendingEmail) {
-      account.push(['account', 'settings-email', 'settings-email-error', 'กรุณาจำลองยืนยันอีเมลใหม่นี้ก่อนบันทึก']);
-    }
-    errors.push(...account);
-
-    const security = [];
-    const passwordValues = [currentPassword.value, newPassword.value, confirmPassword.value];
-    const startedPasswordChange = passwordValues.some((value) => value.length > 0);
-    if (startedPasswordChange) {
-      if (!currentPassword.value.length) security.push(['security', 'settings-current-password', 'settings-current-password-error', 'กรุณากรอกรหัสผ่านปัจจุบัน']);
-      if (!newPassword.value.length) security.push(['security', 'settings-new-password', 'settings-new-password-error', 'กรุณากรอกรหัสผ่านใหม่']);
-      if (!confirmPassword.value.length) security.push(['security', 'settings-confirm-password', 'settings-confirm-password-error', 'กรุณายืนยันรหัสผ่านใหม่']);
-      else if (newPassword.value !== confirmPassword.value) security.push(['security', 'settings-confirm-password', 'settings-confirm-password-error', 'รหัสผ่านใหม่ไม่ตรงกัน']);
-    }
-    errors.push(...security);
-    return errors;
+  function apiErrorMessage(error, fallback) {
+    if (error?.status === 409) return 'Username นี้ถูกใช้งานแล้ว';
+    if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') return 'รหัสผ่านปัจจุบันไม่ถูกต้อง';
+    if (error?.status === 403) return 'คำขอถูกปฏิเสธ กรุณาตรวจสอบความปลอดภัยของการเชื่อมต่อแล้วลองอีกครั้ง';
+    if (error?.status === 422 && typeof error.message === 'string') return error.message;
+    if (error?.status === 429) return 'ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่';
+    if (error?.status === 401) return 'Session หมดอายุ กรุณาเข้าสู่ระบบใหม่';
+    return fallback;
   }
 
-  // เปลี่ยนหมวดโดยเก็บ draft และ error เดิมไว้
-  function activateSettingsTab(category, moveFocus = false) {
+  function setBusy(button, busy, label) {
+    button.disabled = busy;
+    if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+    button.textContent = busy ? label : button.dataset.idleLabel;
+  }
+
+  function syncDraft() {
+    if (!draft) return;
+    draft.profile.username = username.value;
+    draft.profile.contactVisibility = contactVisibility.value;
+  }
+
+  function usernameDirty() {
+    return username.value.trim() !== (committedState.profile.username || '');
+  }
+
+  async function saveUsername() {
+    clearErrors();
+    const value = username.value.trim();
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(value)) {
+      setFieldError('settings-username', 'settings-username-error', 'Username ต้องมี 3–30 ตัว และใช้ภาษาอังกฤษ ตัวเลข หรือ _');
+      return;
+    }
+    if (!usernameDirty()) {
+      formStatus.textContent = 'Username นี้เป็นค่าปัจจุบันอยู่แล้ว';
+      return;
+    }
+    if (!usernamePassword.value) {
+      setFieldError('settings-username-current-password', 'settings-username-password-error', 'กรุณากรอกรหัสผ่านปัจจุบัน');
+      return;
+    }
+    setBusy(usernameButton, true, 'กำลังบันทึก…');
+    formStatus.textContent = '';
+    try {
+      await window.UniGoAccount.changeUsername({ currentPassword: usernamePassword.value, newUsername: value });
+      committedState = store.getState();
+      draft = createDraft(committedState);
+      username.value = committedState.profile.username;
+      usernamePassword.value = '';
+      formStatus.textContent = 'เปลี่ยน Username สำเร็จ';
+    } catch (error) {
+      const message = apiErrorMessage(error, 'เปลี่ยน Username ไม่สำเร็จ กรุณาลองใหม่');
+      if (error?.status === 409 || error?.status === 422) {
+        setFieldError('settings-username', 'settings-username-error', message);
+      } else if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') {
+        setFieldError('settings-username-current-password', 'settings-username-password-error', message);
+      } else {
+        formStatus.textContent = message;
+      }
+    } finally {
+      setBusy(usernameButton, false);
+    }
+  }
+
+  async function savePassword() {
+    clearErrors();
+    if (!currentPassword.value) {
+      setFieldError('settings-current-password', 'settings-current-password-error', 'กรุณากรอกรหัสผ่านปัจจุบัน');
+      return;
+    }
+    if (newPassword.value.length < 8 || new TextEncoder().encode(newPassword.value).length > 72) {
+      setFieldError('settings-new-password', 'settings-new-password-error', 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์');
+      return;
+    }
+    if (newPassword.value !== confirmPassword.value) {
+      setFieldError('settings-confirm-password', 'settings-confirm-password-error', 'ยืนยันรหัสผ่านใหม่ไม่ตรงกัน');
+      return;
+    }
+    setBusy(passwordButton, true, 'กำลังเปลี่ยน…');
+    formStatus.textContent = '';
+    try {
+      await window.UniGoAccount.changePassword({
+        currentPassword: currentPassword.value,
+        newPassword: newPassword.value,
+        confirmPassword: confirmPassword.value,
+      });
+      clearSecretFields();
+      formStatus.textContent = 'เปลี่ยนรหัสผ่านสำเร็จ กำลังออกจากระบบ…';
+      dialog.close();
+      window.location.assign('/frontend/index.html');
+    } catch (error) {
+      const message = apiErrorMessage(error, 'เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองใหม่');
+      if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') {
+        setFieldError('settings-current-password', 'settings-current-password-error', message);
+      }
+      else if (error?.status === 422) setFieldError('settings-new-password', 'settings-new-password-error', message);
+      else formStatus.textContent = message;
+    } finally {
+      setBusy(passwordButton, false);
+    }
+  }
+
+  async function savePrivacy() {
+    if (!['private', 'followers', 'public'].includes(contactVisibility.value)) {
+      formStatus.textContent = 'เลือกค่าความเป็นส่วนตัวที่ถูกต้อง';
+      return;
+    }
+    setBusy(privacyButton, true, 'กำลังบันทึก…');
+    formStatus.textContent = '';
+    try {
+      await window.UniGoAuth.updateMyProfile({ contactVisibility: contactVisibility.value });
+      committedState = store.getState();
+      draft = createDraft(committedState);
+      formStatus.textContent = 'บันทึกความเป็นส่วนตัวแล้ว';
+    } catch (error) {
+      formStatus.textContent = apiErrorMessage(error, 'บันทึกความเป็นส่วนตัวไม่สำเร็จ กรุณาลองใหม่');
+    } finally {
+      setBusy(privacyButton, false);
+    }
+  }
+
+  function activateTab(category, moveFocus = false) {
     tabs.forEach((button) => {
       const active = button.dataset.settingsTab === category;
       button.classList.toggle('is-active', active);
@@ -185,14 +214,7 @@
     if (moveFocus) tabs.find((button) => button.dataset.settingsTab === category)?.focus();
   }
 
-  // ปรับทิศทางแท็บให้ตรงกับเลย์เอาต์บนมือถือและเดสก์ท็อป
-  function updateSettingsTabOrientation() {
-    const isMobileLayout = window.matchMedia('(max-width: 760px)').matches;
-    settingsNavigation.setAttribute('aria-orientation', isMobileLayout ? 'horizontal' : 'vertical');
-  }
-
-  // รองรับลูกศร/Home/End สำหรับเมนูหมวด Settings
-  function handleSettingsTabKeydown(event) {
+  function handleTabKeydown(event) {
     const index = tabs.indexOf(event.currentTarget);
     let next = index;
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (index + 1) % tabs.length;
@@ -201,101 +223,63 @@
     else if (event.key === 'End') next = tabs.length - 1;
     else return;
     event.preventDefault();
-    activateSettingsTab(tabs[next].dataset.settingsTab, true);
+    activateTab(tabs[next].dataset.settingsTab, true);
   }
 
-  // คืน draft เป็น committed และปิดหน้าต่างเมื่อยกเลิก
-  function cancelSettings() {
-    if (!dialog.open) return;
-    draft = createDraft(store.getState());
-    committedState = store.getState();
-    fillFormFromDraft();
-    draftDirty = false;
-    dialog.close();
-  }
-
-  // โฟกัสคืนไปยังปุ่มเปิด modal หลังหน้าต่างปิด
-  function handleSettingsDialogClose() {
-    clearPasswordFields();
-    document.body.classList.remove('settings-modal-open');
-    if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
-    returnFocus = null;
-  }
-
-  // เปิด modal ด้วยสำเนา committed state และโฟกัสช่องแรก
   function openSettings(opener = null) {
     if (dialog.open) return;
     committedState = store.getState();
     draft = createDraft(committedState);
-    draftDirty = false;
     returnFocus = opener && document.contains(opener) ? opener : document.querySelector('#menu-toggle');
-    fillFormFromDraft();
-    updateAccountDeletionStatus();
-    document.querySelector('#settings-form-status').textContent = 'แสดงข้อมูลจากบัญชีจริง; การเปลี่ยนค่าบัญชีและความเป็นส่วนตัวยังไม่รองรับโดย Backend';
-    activateSettingsTab('account');
+    fillFormFromState();
+    document.querySelector('#settings-deletion-status').textContent = 'การขอลบบัญชียังไม่มี API รองรับ';
+    activateTab('account');
     dialog.showModal();
     document.body.classList.add('settings-modal-open');
     username.focus();
   }
 
-  // แสดงสถานะคำขอลบบัญชีเดิมโดยไม่แก้ข้อมูลระหว่างเปิด Settings
-  function updateAccountDeletionStatus() {
-    const status = document.querySelector('#settings-deletion-status');
-    status.textContent = 'การขอลบบัญชียังไม่มี API รองรับ';
+  function cancelSettings() {
+    if (!dialog.open) return;
+    draft = createDraft(store.getState());
+    committedState = store.getState();
+    fillFormFromState();
+    dialog.close();
   }
 
-  // รับสถานะยืนยันอีเมลจากระบบก่อนอนุญาตให้บันทึก
-  async function handleDemoEmailVerification() {
-    emailStatus.textContent = 'การยืนยันอีเมลยังไม่มี API รองรับ';
+  function closeHandler() {
+    clearSecretFields();
+    document.body.classList.remove('settings-modal-open');
+    if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+    returnFocus = null;
   }
 
-  // สลับไปหมวดที่มี error แล้วโฟกัสช่องแรกที่ต้องแก้
-  function focusFirstError(errors) {
-    const [category, inputId] = errors[0];
-    activateSettingsTab(category);
-    requestAnimationFrame(() => document.querySelector(`#${inputId}`).focus());
+  function hasUnsavedChanges() {
+    return usernameDirty() || contactVisibility.value !== (committedState.profile.contactVisibility || 'private')
+      || Boolean(usernamePassword.value) || passwordFields.some((input) => Boolean(input.value));
   }
 
-  // ห้ามบันทึกข้อมูลส่วนตัวหรือความปลอดภัยในเครื่องเมื่อยังไม่มี Backend API
-  async function handleSettingsSubmit(event) {
-    event.preventDefault();
-    document.querySelector('#settings-form-status').textContent = 'ยังบันทึกไม่ได้: Username, Email, Password และความเป็นส่วนตัวยังไม่มี API ที่ปลอดภัยรองรับ';
-  }
-
-  // ติดตามการพิมพ์และเก็บค่าทุกหมวดไว้ใน draft ปัจจุบัน
-  function handleDraftChange() {
-    syncDraftFromForm();
-    draftDirty = true;
-    document.querySelector('#settings-form-status').textContent = '';
-  }
-
-  // ยกเลิกการปิดแบบ native เพื่อทิ้ง draft และคืนโฟกัสอย่างชัดเจน
-  function handleSettingsCancel(event) {
-    event.preventDefault();
-    cancelSettings();
-  }
-
-  // ทิ้งข้อมูลร่างก่อนออกจากระบบหรือยืนยันคำขอลบบัญชี
-  function discardAndClose() {
-    if (dialog.open) cancelSettings();
-    else clearPasswordFields();
-  }
-
-  initializePasswordVisibility();
+  usernameButton.addEventListener('click', saveUsername);
+  passwordButton.addEventListener('click', savePassword);
+  privacyButton.addEventListener('click', savePrivacy);
+  contactVisibility.addEventListener('change', syncDraft);
+  username.addEventListener('input', syncDraft);
+  form.addEventListener('submit', event => event.preventDefault());
   document.querySelector('#close-settings').addEventListener('click', cancelSettings);
   document.querySelector('#cancel-settings').addEventListener('click', cancelSettings);
-  dialog.addEventListener('cancel', handleSettingsCancel);
-  dialog.addEventListener('close', handleSettingsDialogClose);
-  form.addEventListener('input', handleDraftChange);
-  form.addEventListener('change', handleDraftChange);
-  form.addEventListener('submit', handleSettingsSubmit);
-  verifyEmailButton.addEventListener('click', handleDemoEmailVerification);
-  tabs.forEach((button) => button.addEventListener('click', () => activateSettingsTab(button.dataset.settingsTab)));
-  tabs.forEach((button) => button.addEventListener('keydown', handleSettingsTabKeydown));
-  updateSettingsTabOrientation();
-  window.addEventListener('resize', updateSettingsTabOrientation);
+  dialog.addEventListener('cancel', event => { event.preventDefault(); cancelSettings(); });
+  dialog.addEventListener('close', closeHandler);
+  tabs.forEach((button) => button.addEventListener('click', () => activateTab(button.dataset.settingsTab)));
+  tabs.forEach((button) => button.addEventListener('keydown', handleTabKeydown));
+  window.addEventListener('resize', () => {
+    settingsNavigation.setAttribute('aria-orientation', window.matchMedia('(max-width: 760px)').matches ? 'horizontal' : 'vertical');
+  });
+  settingsNavigation.setAttribute('aria-orientation', window.matchMedia('(max-width: 760px)').matches ? 'horizontal' : 'vertical');
+  document.querySelector('#settings-logout').addEventListener('click', event => {
+    if (window.UniGoAccountActions?.openLogout) window.UniGoAccountActions.openLogout(event);
+    else formStatus.textContent = 'ออกจากระบบไม่พร้อมใช้งาน กรุณาใช้เมนูบัญชี';
+  });
 
-  // เปิด Settings หลัง Sidebar พามายัง Profile
   const initialUrl = new URL(window.location.href);
   const initialAction = initialUrl.searchParams.get('action');
   const returnTo = initialUrl.searchParams.get('return');
@@ -315,7 +299,7 @@
 
   window.UniGoProfileSettings = {
     open: openSettings,
-    hasUnsavedChanges() { return draftDirty || passwordFields.some((input) => input.value.length > 0); },
-    discardAndClose,
+    hasUnsavedChanges,
+    discardAndClose: cancelSettings,
   };
 }());

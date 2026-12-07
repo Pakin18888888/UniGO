@@ -1,8 +1,17 @@
 
 'use strict';
 
-const { validateRegister } = require('../validators/auth.validator');
-const { registerUser, loginUser } = require('../services/auth.service');
+const {
+    validateRegister,
+    validateUsernameChange,
+    validatePasswordChange
+} = require('../validators/auth.validator');
+const {
+    registerUser,
+    loginUser,
+    changeUsername: changeUsernameService,
+    changePassword: changePasswordService
+} = require('../services/auth.service');
 const { clearSessionCookie } =
     require('../middleware/require-auth');
 const {
@@ -113,6 +122,84 @@ async function login(req, res) {
             success: false,
             message: 'ไม่สามารถเข้าสู่ระบบได้ กรุณาลองใหม่'
         });
+    }
+}
+
+function sendAccountMutationError(res, error, fallbackMessage) {
+    if (error.status && error.code) {
+        return res.status(error.status).json({
+            success: false,
+            message: error.message,
+            error: { code: error.code }
+        });
+    }
+    console.error('Account security mutation failed:', error.code || 'INTERNAL_ERROR');
+    return res.status(500).json({ success: false, message: fallbackMessage });
+}
+
+async function changeUsername(req, res) {
+    const validation = validateUsernameChange(req.body);
+    if (!validation.ok) {
+        return res.status(validation.status).json({
+            success: false,
+            message: validation.message
+        });
+    }
+
+    try {
+        const user = await changeUsernameService(
+            req.authUser.id,
+            req.session.sessionVersion,
+            validation.data.currentPassword,
+            validation.data.newUsername
+        );
+        return res.status(200).json({
+            success: true,
+            message: 'เปลี่ยน Username สำเร็จ',
+            data: { user }
+        });
+    } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({
+                success: false,
+                message: 'Username นี้ถูกใช้งานแล้ว',
+                error: { code: 'USERNAME_ALREADY_EXISTS' }
+            });
+        }
+        return sendAccountMutationError(res, error, 'ไม่สามารถเปลี่ยน Username ได้ กรุณาลองใหม่');
+    }
+}
+
+async function changePasswordController(req, res) {
+    const validation = validatePasswordChange(req.body);
+    if (!validation.ok) {
+        return res.status(validation.status).json({
+            success: false,
+            message: validation.message
+        });
+    }
+
+    try {
+        await changePasswordService(
+            req.authUser.id,
+            req.session.sessionVersion,
+            validation.data.currentPassword,
+            validation.data.newPassword
+        );
+        return req.session.destroy(error => {
+            clearSessionCookie(res);
+            if (error) {
+                // session_version was committed with the password and still
+                // invalidates this session if the store deletion fails.
+                console.error('Password changed; session store cleanup failed:', error.code || 'SESSION_STORE_ERROR');
+            }
+            return res.status(200).json({
+                success: true,
+                message: 'เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบใหม่'
+            });
+        });
+    } catch (error) {
+        return sendAccountMutationError(res, error, 'ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาลองใหม่');
     }
 }
 
@@ -230,6 +317,8 @@ async function resetPasswordController(req, res) {
 module.exports = {
     register,
     login,
+    changeUsername,
+    changePasswordController,
     me,
     logout,
     forgotPassword,

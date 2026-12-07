@@ -219,29 +219,38 @@
         <button class="settings-nav-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="settings-panel-account" tabindex="0" data-settings-tab="account">ข้อมูลบัญชี</button>
         <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-security" tabindex="-1" data-settings-tab="security">ความปลอดภัย</button>
         <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-privacy" tabindex="-1" data-settings-tab="privacy">ความเป็นส่วนตัว</button>
+        <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-appearance" tabindex="-1" data-settings-tab="appearance">ธีมและภาษา</button>
         <button class="settings-nav-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-manage" tabindex="-1" data-settings-tab="manage">จัดการบัญชี</button>
       </nav>
       <form class="settings-form" id="settings-form" novalidate>
         <div class="settings-panels">
           <section class="settings-panel" id="settings-panel-account" role="tabpanel" aria-labelledby="settings-account-heading" data-settings-panel="account">
-            <h3 id="settings-account-heading">ข้อมูลบัญชี</h3><p class="settings-panel-intro">ข้อมูลจากบัญชีจริง · การเปลี่ยน Username และ Email ยังไม่มี API รองรับ</p>
-            <div class="settings-field"><label for="settings-username">ชื่อผู้ใช้</label><input id="settings-username" type="text" autocomplete="username" readonly aria-describedby="settings-username-help settings-username-error"><span class="settings-help" id="settings-username-help">ชื่อผู้ใช้แสดงจากข้อมูลบัญชีจริง</span><span class="settings-error" id="settings-username-error" hidden></span></div>
+            <h3 id="settings-account-heading">ข้อมูลบัญชี</h3><p class="settings-panel-intro">จัดการ Username สำหรับเข้าสู่ระบบและอีเมลกู้คืน</p>
+            <div class="settings-field"><label for="settings-username">ชื่อผู้ใช้</label><input id="settings-username" type="text" autocomplete="username" maxlength="30" aria-describedby="settings-username-help settings-username-error"><span class="settings-help" id="settings-username-help">ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข หรือ _ จำนวน 3–30 ตัว · ต้องยืนยันรหัสผ่านปัจจุบัน</span><span class="settings-error" id="settings-username-error" hidden></span></div>
+            <div class="settings-field"><label for="settings-username-current-password">รหัสผ่านปัจจุบันเพื่อยืนยัน</label><input id="settings-username-current-password" type="password" autocomplete="current-password" aria-describedby="settings-username-password-error"><span class="settings-error" id="settings-username-password-error" hidden></span></div>
+            <button class="settings-save-button settings-action-button" id="save-settings-username" type="button">บันทึก Username</button>
             <div class="settings-field"><label for="settings-email">อีเมล</label><input id="settings-email" type="email" autocomplete="email" readonly aria-describedby="settings-email-help settings-email-verification-state settings-email-error"><span class="settings-help" id="settings-email-help">การแก้ไขและยืนยันอีเมลยังไม่รองรับ</span><p class="settings-email-verification" id="settings-email-verification-state"></p><button class="settings-verify-email" id="verify-new-email" type="button" hidden disabled>ยืนยันอีเมล</button><p class="settings-email-status" id="settings-email-status" role="status" aria-live="polite"></p><span class="settings-error" id="settings-email-error" hidden></span></div>
           </section>
 
           <section class="settings-panel" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-security-heading" data-settings-panel="security" hidden>
             <h3 id="settings-security-heading">ความปลอดภัย</h3><p class="settings-panel-intro">เปลี่ยนรหัสผ่านสำหรับบัญชีของคุณ</p>
-            <fieldset class="settings-password-group" disabled><legend>เปลี่ยนรหัสผ่าน</legend><p class="settings-help">เปลี่ยนรหัสผ่านจาก Settings ยังไม่มี API รองรับ; ใช้ Forgot Password หากต้องตั้งรหัสใหม่</p>
+            <fieldset class="settings-password-group"><legend>เปลี่ยนรหัสผ่าน</legend><p class="settings-help">ต้องยืนยันรหัสผ่านปัจจุบัน รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์ เมื่อเปลี่ยนสำเร็จ ระบบจะออกจากทุก session</p>
               <div class="settings-field"><label for="settings-current-password">รหัสผ่านปัจจุบัน</label><div class="settings-password-input"><input id="settings-current-password" type="password" autocomplete="current-password" aria-describedby="settings-current-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-current-password" aria-controls="settings-current-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-current-password-error" hidden></span></div>
               <div class="settings-field"><label for="settings-new-password">รหัสผ่านใหม่</label><div class="settings-password-input"><input id="settings-new-password" type="password" autocomplete="new-password" aria-describedby="settings-new-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-new-password" aria-controls="settings-new-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-new-password-error" hidden></span></div>
               <div class="settings-field"><label for="settings-confirm-password">ยืนยันรหัสผ่านใหม่</label><div class="settings-password-input"><input id="settings-confirm-password" type="password" autocomplete="new-password" aria-describedby="settings-confirm-password-error"><button class="settings-password-visibility" type="button" data-settings-password="settings-confirm-password" aria-controls="settings-confirm-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="settings-eye-slash" d="m3 3 18 18"/></svg></button></div><span class="settings-error" id="settings-confirm-password-error" hidden></span></div>
+              <button class="settings-save-button settings-action-button" id="save-settings-password" type="button">เปลี่ยนรหัสผ่าน</button>
             </fieldset>
           </section>
 
           <section class="settings-panel" id="settings-panel-privacy" role="tabpanel" aria-labelledby="settings-privacy-heading" data-settings-panel="privacy" hidden>
-            <h3 id="settings-privacy-heading">ความเป็นส่วนตัว</h3><p class="settings-panel-intro">การตั้งค่าความเป็นส่วนตัวยังไม่มี API บันทึก</p>
-            <label class="settings-toggle-row" for="settings-show-connections"><input id="settings-show-connections" type="checkbox" disabled><span>แสดงรายชื่อผู้ติดตามและกำลังติดตาม</span></label>
-            <p class="settings-contact-status" id="settings-contact-status">ยังไม่มี API สำหรับตั้งค่าการแสดงข้อมูลช่องทางติดต่อ</p>
+            <h3 id="settings-privacy-heading">ความเป็นส่วนตัว</h3><p class="settings-panel-intro">การตั้งค่านี้บันทึกในโปรไฟล์ด้วยค่า private, followers หรือ public</p>
+            <div class="settings-field"><label for="settings-contact-visibility">การแสดงข้อมูลติดต่อบนโปรไฟล์</label><select id="settings-contact-visibility" aria-describedby="settings-contact-status"><option value="private">ส่วนตัว</option><option value="followers">ผู้ติดตาม</option><option value="public">สาธารณะ</option></select><p class="settings-contact-status" id="settings-contact-status">ระบบยังไม่เผยแพร่อีเมลหรือข้อมูลติดต่อในโปรไฟล์สาธารณะ การตั้งค่านี้จึงไม่ทำให้ข้อมูลส่วนตัวถูกเปิดเผย</p></div>
+            <button class="settings-save-button settings-action-button" id="save-settings-privacy" type="button">บันทึกความเป็นส่วนตัว</button>
+          </section>
+
+          <section class="settings-panel" id="settings-panel-appearance" role="tabpanel" aria-labelledby="settings-appearance-heading" data-settings-panel="appearance" hidden>
+            <h3 id="settings-appearance-heading">ธีมและภาษา</h3><p class="settings-panel-intro">การตั้งค่าธีมและภาษาเป็น preference เฉพาะอุปกรณ์ ไม่ได้ส่งไปยังบัญชีหรือฐานข้อมูล</p>
+            <p class="settings-help">หน้าผู้ใช้ปัจจุบันใช้ธีมและภาษาตามค่าเริ่มต้นของเว็บไซต์ การตั้งค่าร่วมกันระหว่างอุปกรณ์ยังไม่รองรับ</p>
           </section>
 
           <section class="settings-panel" id="settings-panel-manage" role="tabpanel" aria-labelledby="settings-manage-heading" data-settings-panel="manage" hidden>
@@ -249,12 +258,12 @@
             <p class="settings-deletion-status" id="settings-deletion-status" role="status"></p>
             <section class="account-actions-section" aria-labelledby="account-actions-title">
               <h4 id="account-actions-title">ขอลบบัญชี</h4><p>ฟังก์ชันนี้ยังไม่มี Backend API</p>
-              <div class="account-actions-buttons"><button class="account-delete-button" id="open-delete-dialog" type="button" disabled>ยังไม่รองรับ</button></div>
+              <div class="account-actions-buttons"><button class="account-delete-button" id="open-delete-dialog" type="button" disabled>ยังไม่รองรับ</button><button class="settings-cancel-button" id="settings-logout" type="button">ออกจากระบบ</button></div>
             </section>
           </section>
         </div>
         <p class="settings-form-status" id="settings-form-status" role="alert" aria-live="assertive"></p>
-        <footer class="settings-footer"><button class="settings-save-button" type="submit" disabled>บันทึกการเปลี่ยนแปลง</button><button class="settings-cancel-button" id="cancel-settings" type="button">ยกเลิก</button></footer>
+        <footer class="settings-footer"><button class="settings-cancel-button" id="cancel-settings" type="button">ปิดการตั้งค่า</button></footer>
       </form>
     </div>
   </dialog>

@@ -21,6 +21,7 @@
       role: '',
       education: '',
       educationType: '',
+      contactVisibility: 'private',
       statusText: '',
       bio: '',
       followingCount: 0,
@@ -56,6 +57,8 @@
       ['userId', 'firstName', 'lastName', 'username', 'email', 'nickname', 'displayName', 'role', 'education', 'educationType', 'statusText', 'bio', 'avatarUrl', 'coverUrl'].forEach((key) => {
         if (typeof profile[key] === 'string') state.profile[key] = profile[key];
       });
+      state.profile.contactVisibility = ['private', 'followers', 'public'].includes(profile.contactVisibility)
+        ? profile.contactVisibility : 'private';
       state.profile.emailVerified = profile.emailVerified === true;
       ['followingCount', 'followerCount'].forEach((key) => {
         if (Number.isFinite(profile[key]) && profile[key] >= 0) state.profile[key] = profile[key];

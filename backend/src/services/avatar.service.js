@@ -1,16 +1,31 @@
 'use strict';
 
 const path = require('node:path');
+const os = require('node:os');
 const fs = require('node:fs/promises');
 const { randomUUID } = require('node:crypto');
 const sharp = require('sharp');
 
 const { pool } = require('../config/database');
 
-const AVATAR_DIR = path.resolve(
+const DEFAULT_AVATAR_DIR = path.resolve(
     __dirname,
     '../../uploads/avatars'
 );
+
+function resolveAvatarDirectory() {
+    if (process.env.UNIGO_ISOLATED_TEST !== '1' || !process.env.UNIGO_TEST_AVATAR_DIR) {
+        return DEFAULT_AVATAR_DIR;
+    }
+    const testDirectory = path.resolve(process.env.UNIGO_TEST_AVATAR_DIR);
+    const relative = path.relative(path.resolve(os.tmpdir()), testDirectory);
+    if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+        throw new Error('Isolated avatar storage must be a dedicated directory under the system temp directory.');
+    }
+    return testDirectory;
+}
+
+const AVATAR_DIR = resolveAvatarDirectory();
 
 const AVATAR_PREFIX = '/uploads/avatars/';
 

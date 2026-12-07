@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var uiText = window.UniGoPreferences?.t || (text => text);
   const feedPosts = document.querySelector('#posts');
   if (!feedPosts) return;
 
@@ -60,11 +61,11 @@
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.dataset.commentAction = 'edit';
-      edit.textContent = 'แก้ไข';
+      edit.textContent = uiText('แก้ไข');
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.dataset.commentAction = 'delete';
-      remove.textContent = 'ลบ';
+      remove.textContent = uiText('ลบ');
       controls.append(edit, remove);
       row.querySelector('.comment-body').append(controls);
     }
@@ -86,12 +87,12 @@
         more = document.createElement('button');
         more.type = 'button';
         more.dataset.commentMore = 'true';
-        more.textContent = 'โหลดความคิดเห็นเพิ่มเติม';
+        more.textContent = uiText('โหลดความคิดเห็นเพิ่มเติม');
         list.after(more);
         more.addEventListener('click', async () => {
           more.disabled = true;
           try { await loadComments(post, panel.dataset.cursor); }
-          catch (error) { message(post, error.message || 'โหลดความคิดเห็นไม่ได้'); }
+          catch (error) { message(post, error.message || uiText('โหลดความคิดเห็นไม่ได้')); }
           finally { more.disabled = false; }
         });
       }
@@ -115,7 +116,7 @@
         syncCounters(post, result);
         message(post, '');
       } catch (error) {
-        message(post, error.message || 'บันทึกการถูกใจไม่ได้ กรุณาลองใหม่');
+        message(post, error.message || uiText('บันทึกการถูกใจไม่ได้ กรุณาลองใหม่'));
       } finally { likeButton.disabled = false; }
       return;
     }
@@ -126,7 +127,7 @@
       toggle.querySelector('img').src = panel.hidden ? 'assets/icons/comment.svg' : 'assets/icons/comment-active.svg';
       if (!panel.hidden && panel.dataset.loaded !== 'true') {
         try { await loadComments(post); }
-        catch (error) { message(post, error.message || 'โหลดความคิดเห็นไม่ได้ กรุณาลองใหม่'); }
+        catch (error) { message(post, error.message || uiText('โหลดความคิดเห็นไม่ได้ กรุณาลองใหม่')); }
       }
       return;
     }
@@ -139,16 +140,16 @@
       commentAction.disabled = true;
       try {
         if (action === 'edit') {
-          const content = window.prompt('แก้ไขความคิดเห็น', row.querySelector('.comment-body p')?.textContent || '');
+          const content = window.prompt(uiText('แก้ไขความคิดเห็น'), row.querySelector('.comment-body p')?.textContent || '');
           if (content === null) return;
           const updated = await window.UniGoSocialApi.updateComment(id, content);
           row.querySelector('.comment-body p').textContent = updated.content;
-        } else if (action === 'delete' && window.confirm('ลบความคิดเห็นนี้หรือไม่?')) {
+        } else if (action === 'delete' && window.confirm(uiText('ลบความคิดเห็นนี้หรือไม่?'))) {
           await window.UniGoSocialApi.removeComment(id);
           row.remove();
           syncCounters(post, { commentCount: Math.max(0, Number(post.dataset.comments) - 1) });
         }
-      } catch (error) { message(post, error.message || 'บันทึกความคิดเห็นไม่ได้ กรุณาลองใหม่'); }
+      } catch (error) { message(post, error.message || uiText('บันทึกความคิดเห็นไม่ได้ กรุณาลองใหม่')); }
       finally { commentAction.disabled = false; }
     }
   });
@@ -169,9 +170,9 @@
       list.append(renderComment(comment, post));
       syncCounters(post, { commentCount: Number(post.dataset.comments) + 1 });
       input.value = '';
-      message(post, 'ส่งความคิดเห็นแล้ว');
+      message(post, uiText('ส่งความคิดเห็นแล้ว'));
     } catch (error) {
-      message(post, error.message || 'ส่งความคิดเห็นไม่ได้ กรุณาลองใหม่');
+      message(post, error.message || uiText('ส่งความคิดเห็นไม่ได้ กรุณาลองใหม่'));
     } finally { submit.disabled = false; }
   });
 }());

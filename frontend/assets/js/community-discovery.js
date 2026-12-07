@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 // These panels require aggregate discovery endpoints that do not exist in the API contract.
 (function () {
   const tags = document.querySelector('#trending-tags');
@@ -7,13 +8,13 @@
   if (tags) {
     tags.replaceChildren();
     if (tagsEmpty) {
-      tagsEmpty.textContent = 'ยังไม่มี API สำหรับหัวข้อยอดนิยมหรือ Trending';
+      tagsEmpty.textContent = uiText('ยังไม่มี API สำหรับหัวข้อยอดนิยมหรือ Trending');
       tagsEmpty.hidden = false;
     }
   }
   if (universities) universities.replaceChildren();
   if (universitiesEmpty) {
-    universitiesEmpty.textContent = 'ยังไม่มี API สำหรับจัดอันดับมหาวิทยาลัยตามพอร์ต';
+    universitiesEmpty.textContent = uiText('ยังไม่มี API สำหรับจัดอันดับมหาวิทยาลัยตามพอร์ต');
     universitiesEmpty.hidden = false;
   }
 }());

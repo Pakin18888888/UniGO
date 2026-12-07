@@ -11,14 +11,14 @@ const ROOT = path.resolve(__dirname, '../..');
 const BACKEND = path.resolve(ROOT, 'backend');
 const BASELINE_REF = '50316e5';
 const DATABASE = 'unigo_upgrade_test';
-const MIGRATION_COUNT = 24;
+const MIGRATION_COUNT = 25;
 const KIN_MIGRATION_COUNT = 15;
 const EXPECTED_TABLES = [
     'users', 'profiles', 'posts', 'post_media', 'comments', 'post_likes',
     'follows', 'hashtags', 'post_hashtags', 'post_reports', 'portfolios',
     'portfolio_items', 'password_reset_tokens', 'sessions', 'admin_audit_logs',
     'universities', 'faculties', 'programs', 'admission_details',
-    'exam_categories', 'exams', 'chat_rooms', 'chat_participants', 'chat_messages'
+    'exam_categories', 'exams', 'chat_rooms', 'chat_participants', 'chat_messages', 'email_change_tokens'
 ];
 
 function sourceMigrationNames(directory) {
@@ -81,7 +81,7 @@ function validateSourceMigrations() {
     for (const directory of directories) {
         const relativeDirectory = path.relative(ROOT, directory).split(path.sep).join('/');
         const names = sourceMigrationNames(directory);
-        assert.equal(names.length, MIGRATION_COUNT, `${relativeDirectory} must contain 24 migrations.`);
+        assert.equal(names.length, MIGRATION_COUNT, `${relativeDirectory} must contain 25 migrations.`);
 
         const metrics = [];
         for (let index = 1; index <= MIGRATION_COUNT; index++) {
@@ -127,9 +127,9 @@ function validateSourceMigrations() {
         ordinaryIndexes: sum('ordinaryIndexes'),
         uniqueKeyIndexes: sum('uniqueKeyIndexes')
     };
-    assert.equal(sourceSummary.primaryKeys, 24, 'Expected one primary key per application table.');
-    assert.equal(sourceSummary.foreignKeys, 27, 'Foreign-key source count differs from the integrated schema.');
-    assert.equal(sourceSummary.uniqueConstraints, 9, 'Unique constraint source count differs from the integrated schema.');
+    assert.equal(sourceSummary.primaryKeys, 25, 'Expected one primary key per application table.');
+    assert.equal(sourceSummary.foreignKeys, 28, 'Foreign-key source count differs from the integrated schema.');
+    assert.equal(sourceSummary.uniqueConstraints, 11, 'Unique constraint source count differs from the integrated schema.');
     assert.equal(sourceSummary.ordinaryIndexes, 30, 'Ordinary index source count differs from the integrated schema.');
     assert.equal(sourceSummary.uniqueKeyIndexes, 3, 'Unique-key index source count differs from the integrated schema.');
 
@@ -145,7 +145,7 @@ function baselineBytesFor(index) {
 
 function makeStagedDirectories(root) {
     const baselineDirectory = path.join(root, 'migrations-001-015');
-    const combinedDirectory = path.join(root, 'migrations-001-024');
+    const combinedDirectory = path.join(root, 'migrations-001-025');
     fs.mkdirSync(baselineDirectory, { recursive: true });
     fs.mkdirSync(combinedDirectory, { recursive: true });
 
@@ -265,7 +265,7 @@ async function assertSchemaState(connection, expectedMigrationCount) {
     assert.equal(Number(primaryKeys.total), expectedMigrationCount + 1, 'Unexpected primary key count.');
 
     if (expectedMigrationCount === MIGRATION_COUNT) {
-        assert.equal(Number(foreignKeys.total), 27, 'Unexpected foreign-key count.');
+        assert.equal(Number(foreignKeys.total), 28, 'Unexpected foreign-key count.');
     }
 
     return {
@@ -321,7 +321,7 @@ async function runDatabaseUpgrade(sourceSummary) {
     const password = process.env.DB_PASSWORD;
     const host = process.env.DB_HOST || '127.0.0.1';
     const port = Number(process.env.DB_PORT || 3306);
-    assert(user, 'DB_USER is required.');
+    assert(user && !/^(root|unigo_app)$/i.test(user), 'A dedicated isolated migration account is required.');
     assert(password, 'DB_PASSWORD is required.');
     assert(Number.isInteger(port) && port >= 1 && port <= 65535, 'DB_PORT is invalid.');
 
@@ -383,7 +383,7 @@ async function runDatabaseUpgrade(sourceSummary) {
         console.log('PASS unique user/profile baseline fixtures created with tracked identifiers.');
 
         const upgradeOutput = runMigration(combinedDirectory);
-        assert.match(upgradeOutput, /Done\. New migrations: 9\b/);
+        assert.match(upgradeOutput, /Done\. New migrations: 10\b/);
         summary = await assertSchemaState(connection, MIGRATION_COUNT);
         await assertChecksums(summary.history, combinedDirectory, MIGRATION_COUNT);
         assert.equal(await verifyFixture(connection, username, email), fixture.id, 'Sentinel ID changed during additive upgrade.');

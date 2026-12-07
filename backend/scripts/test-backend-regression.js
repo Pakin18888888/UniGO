@@ -17,7 +17,7 @@ const EXPECTED_TABLES = [
     'follows', 'hashtags', 'post_hashtags', 'post_reports', 'portfolios',
     'portfolio_items', 'password_reset_tokens', 'sessions', 'admin_audit_logs',
     'universities', 'faculties', 'programs', 'admission_details',
-    'exam_categories', 'exams', 'chat_rooms', 'chat_participants', 'chat_messages',
+    'exam_categories', 'exams', 'chat_rooms', 'chat_participants', 'chat_messages', 'email_change_tokens',
     'schema_migrations'
 ];
 const CATALOG_TABLES = [
@@ -103,12 +103,12 @@ async function preflightAndSnapshotCatalog() {
              WHERE CONSTRAINT_SCHEMA = ? AND CONSTRAINT_TYPE = 'FOREIGN KEY'`,
             [EXPECTED_DATABASE]
         );
-        assert.equal(Number(migrationCount.total), 24, 'Expected 24 applied migrations.');
-        assert.equal(Number(pkCount.total), 25, 'Expected 25 primary keys including the migration tracker.');
-        assert.equal(Number(fkCount.total), 27, 'Expected 27 foreign keys.');
+        assert.equal(Number(migrationCount.total), 25, 'Expected 25 applied migrations.');
+        assert.equal(Number(pkCount.total), 26, 'Expected 26 primary keys including the migration tracker.');
+        assert.equal(Number(fkCount.total), 28, 'Expected 28 foreign keys.');
 
         console.log(`Database preflight PASS: ${identity.databaseName}; ${identity.version}; account identity verified.`);
-        console.log('Schema preflight PASS: 25 tables, 24 migrations, 25 primary keys, 27 foreign keys.');
+        console.log('Schema preflight PASS: 26 tables, 25 migrations, 26 primary keys, 28 foreign keys.');
         const catalog = await catalogSnapshot(connection);
         console.log(`Catalog baseline captured (row counts only): ${Object.entries(catalog).map(([name, value]) => `${name}=${value.rows}`).join(', ')}.`);
         return catalog;

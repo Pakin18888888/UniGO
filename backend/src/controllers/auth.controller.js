@@ -56,7 +56,10 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
-    const { identifier, password } = req.body || {};
+    const { identifier, password, rememberMe = false } = req.body || {};
+    if (typeof rememberMe !== 'boolean' || Object.keys(req.body || {}).some(key => !['identifier', 'password', 'rememberMe'].includes(key))) {
+        return res.status(400).json({ success: false, error: { code: 'INVALID_LOGIN_OPTIONS' }, message: 'ข้อมูลเข้าสู่ระบบไม่ถูกต้อง' });
+    }
 
     if (
         typeof identifier !== 'string' ||
@@ -92,6 +95,7 @@ async function login(req, res) {
             });
         });
 
+        require('../config/session-lifetime').startLifetime(req.session, rememberMe);
         req.session.userId = user.id;
         req.session.sessionVersion = user.sessionVersion;
 

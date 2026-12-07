@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // แบ่งรายการพอร์ตเป็นหน้าละ 3 แถว ตามจำนวนคอลัมน์ของหน้าจอ
 (function () {
   const navigation = document.querySelector('#portfolio-pagination');
@@ -41,11 +43,11 @@
       number.textContent = currentPage;
       number.tabIndex = -1;
       number.setAttribute('aria-current', 'page');
-      number.setAttribute('aria-label', `หน้า ${currentPage} จาก ${totalPages}`);
+      number.setAttribute('aria-label', uiFormat`หน้า ${currentPage} จาก ${totalPages}`);
       navigation.append(
-        createButton('◀', currentPage - 1, 'หน้าก่อนหน้า', currentPage === 1),
+        createButton('◀', currentPage - 1, uiText('หน้าก่อนหน้า'), currentPage === 1),
         number,
-        createButton('▶', currentPage + 1, 'หน้าถัดไป', currentPage === totalPages)
+        createButton('▶', currentPage + 1, uiText('หน้าถัดไป'), currentPage === totalPages)
       );
     }
     const start = (currentPage - 1) * size;

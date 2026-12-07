@@ -12,7 +12,8 @@ const { io } = require('socket.io-client');
 const { pool: runtimePool } = require('../src/config/database');
 const { resetPassword } = require('../src/services/password-reset.service');
 
-const expectedDatabase = 'unigo_integration_test';
+const expectedDatabase = process.env.UNIGO_ACCOUNT_TEST_DATABASE || 'unigo_integration_test';
+assertTest(['unigo_integration_test', 'unigo_account_test'].includes(expectedDatabase), 'Database is not allowlisted');
 const baseUrl = process.env.UNIGO_ACCOUNT_TEST_BASE_URL || 'http://127.0.0.1:3112';
 const origin = new URL(baseUrl).origin;
 const resultRows = [];
@@ -50,7 +51,7 @@ function dbConfig() {
   const required = ['APP_DB_HOST', 'APP_DB_PORT', 'APP_DB_USER', 'APP_DB_PASSWORD', 'APP_DB_NAME'];
   for (const key of required) assertTest(process.env[key], `Missing isolated setting ${key}`);
   assertTest(process.env.UNIGO_ISOLATED_TEST === '1', 'UNIGO_ISOLATED_TEST=1 is required');
-  assertTest(process.env.APP_DB_NAME === expectedDatabase, 'Refusing non-isolated database');
+  assertTest(process.env.APP_DB_NAME === expectedDatabase && ['unigo_integration_test','unigo_account_test'].includes(expectedDatabase), 'Refusing non-allowlisted isolated database');
   assertTest(!/^(root|unigo_app)$/i.test(process.env.APP_DB_USER), 'Dedicated isolated runtime account required');
   return {
     host: process.env.APP_DB_HOST,
@@ -73,7 +74,7 @@ async function verifyDatabase() {
       (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE') AS tableCount,
       (SELECT COUNT(*) FROM schema_migrations) AS migrationCount
   `);
-  assertTest(Number(counts.tableCount) === 25 && Number(counts.migrationCount) === 24, 'Integrated isolated schema identity mismatch');
+  assertTest(Number(counts.tableCount) === 26 && Number(counts.migrationCount) === 25, 'Integrated isolated schema identity mismatch');
   dbIdentity = { databaseName: identity.databaseName, accountName: identity.accountName };
   return identity;
 }

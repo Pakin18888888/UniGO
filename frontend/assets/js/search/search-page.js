@@ -1,5 +1,7 @@
 (async function () {
   'use strict';
+  var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+  var uiText = window.UniGoPreferences?.t || (text => text);
   const params = new URLSearchParams(location.search);
   const query = (params.get('q') || '').trim();
   const id = params.get('id');
@@ -16,7 +18,7 @@
   other.after(pagination);
   document.querySelector('#global-search-input').value = query;
 
-  Object.entries({ all: 'ทั้งหมด', ...window.UniGoSearch.types }).forEach(([key, label]) => {
+  Object.entries({ all: uiText('ทั้งหมด'), ...window.UniGoSearch.types }).forEach(([key, label]) => {
     const link = document.createElement('a');
     link.className = 'search-page-category';
     link.href = 'Search.html?q=' + encodeURIComponent(query) + '&type=' + encodeURIComponent(key);
@@ -24,7 +26,7 @@
     if (key === type) link.setAttribute('aria-current', 'page');
     if (window.UniGoSearch.unsupported.has(key)) {
       link.setAttribute('aria-disabled', 'true');
-      link.title = 'ยังไม่มี API สำหรับค้นหาหมวดนี้';
+      link.title = uiText('ยังไม่มี API สำหรับค้นหาหมวดนี้');
     }
     categories.append(link);
   });
@@ -51,7 +53,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'primary-button';
-      button.textContent = kind === 'people' ? 'โหลดสมาชิกเพิ่มเติม' : 'โหลดโพสต์เพิ่มเติม';
+      button.textContent = kind === 'people' ? uiText('โหลดสมาชิกเพิ่มเติม') : uiText('โหลดโพสต์เพิ่มเติม');
       button.addEventListener('click', async () => {
         button.disabled = true;
         try {
@@ -59,7 +61,7 @@
           appendItems(next.items);
           renderPagination(next.pagination);
         } catch (error) {
-          show(error.message || 'โหลดผลลัพธ์เพิ่มเติมไม่ได้');
+          show(error.message || uiText('โหลดผลลัพธ์เพิ่มเติมไม่ได้'));
           button.disabled = false;
         }
       });
@@ -93,13 +95,13 @@
         const post = await window.UniGoSocialApi.getPost(id);
         posts.replaceChildren(createPost(post));
         posts.hidden = false;
-        show('โพสต์จาก API');
+        show(uiText('โพสต์จาก API'));
       } else {
         await window.UniGoFeedReady;
         posts.hidden = false;
         const count = window.UniGoPublicPosts.length;
         document.querySelector('#no-results').hidden = count > 0;
-        show(query ? 'ผลค้นหาโพสต์จาก API' : 'โพสต์จาก API');
+        show(query ? uiText('ผลค้นหาโพสต์จาก API') : uiText('โพสต์จาก API'));
       }
       return;
     }
@@ -107,7 +109,7 @@
     hideNonPosts();
     posts.replaceChildren();
     if (type === 'portfolio') {
-      show('ยังไม่มี API สำหรับค้นหาพอร์ตสาธารณะหรือแสดงรายการพอร์ตทั้งหมด');
+      show(uiText('ยังไม่มี API สำหรับค้นหาพอร์ตสาธารณะหรือแสดงรายการพอร์ตทั้งหมด'));
       return;
     }
     if (type === 'hashtag' && hashtagName) {
@@ -116,18 +118,18 @@
       other.replaceChildren(resultLink(
         'Social%20Community.html?tag=' + encodeURIComponent(hashtag.name),
         '#' + hashtag.name,
-        `${Number(hashtag.postCount) || 0} โพสต์ · แสดงโพสต์ที่มีแฮชแท็กนี้`,
+        uiFormat`${Number(hashtag.postCount) || 0} โพสต์ · แสดงโพสต์ที่มีแฮชแท็กนี้`,
         'hashtag'
       ));
-      show('รายละเอียดแฮชแท็กจาก API');
+      show(uiText('รายละเอียดแฮชแท็กจาก API'));
       return;
     }
     if (type === 'exam' || type === 'university') {
-      show('ยังไม่มี API ค้นหาทั่วไปสำหรับหมวดนี้ ผลลัพธ์จากข้อมูลตัวอย่างถูกปิดไว้');
+      show(uiText('ยังไม่มี API ค้นหาทั่วไปสำหรับหมวดนี้ ผลลัพธ์จากข้อมูลตัวอย่างถูกปิดไว้'));
       return;
     }
     if (!query) {
-      show('กรอกคำค้นเพื่อค้นหาสมาชิก โพสต์ หรือแฮชแท็ก');
+      show(uiText('กรอกคำค้นเพื่อค้นหาสมาชิก โพสต์ หรือแฮชแท็ก'));
       return;
     }
     const result = await window.UniGoSearch.search(query, type);
@@ -135,9 +137,9 @@
     other.replaceChildren();
     appendItems(result.items);
     renderPagination(result.pagination);
-    show(result.items.length ? 'พบ ' + result.items.length + ' รายการจาก API' : 'ไม่พบผลการค้นหา');
+    show(result.items.length ? (window.UniGoPreferences?.locale === 'en-GB' ? result.items.length + ' results' : 'พบ ' + result.items.length + ' รายการจาก API') : uiText('ไม่พบผลการค้นหา'));
   } catch (error) {
     if (type !== 'post') other.hidden = false;
-    show(error.message || 'โหลดผลค้นหาไม่ได้ กรุณาลองใหม่');
+    show(error.message || uiText('โหลดผลค้นหาไม่ได้ กรุณาลองใหม่'));
   }
 }());

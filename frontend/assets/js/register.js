@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 const registerForm = document.querySelector("#register-form");
 const givenNameInput = document.querySelector("#register-given-name");
 const familyNameInput = document.querySelector("#register-family-name");
@@ -22,44 +23,44 @@ let hasAttemptedSubmit = false;
 // คืนข้อความผิดพลาดของช่องที่กำลังตรวจ
 function getFieldErrorMessage(input) {
   if (input === nicknameInput && input.value.trim().length === 0) {
-    return "กรุณากรอกชื่อเล่นที่ต้องการแสดง";
+    return uiText("กรุณากรอกชื่อเล่นที่ต้องการแสดง");
   }
   if (input === givenNameInput && input.value.trim().length === 0) {
-    return "กรุณากรอกชื่อ";
+    return uiText("กรุณากรอกชื่อ");
   }
 
   if (input === familyNameInput && input.value.trim().length === 0) {
-    return "กรุณากรอกนามสกุล";
+    return uiText("กรุณากรอกนามสกุล");
   }
 
   if (input === usernameInput && input.value.trim().length === 0) {
-    return "กรุณากรอกชื่อผู้ใช้";
+    return uiText("กรุณากรอกชื่อผู้ใช้");
   }
 
   if (input === emailInput) {
     if (input.value.length === 0) {
-      return "กรุณากรอกอีเมล";
+      return uiText("กรุณากรอกอีเมล");
     }
     if (!input.validity.valid) {
-      return "กรุณากรอกอีเมลให้ถูกต้อง";
+      return uiText("กรุณากรอกอีเมลให้ถูกต้อง");
     }
   }
 
   if (input === passwordInput && input.value.length === 0) {
-    return "กรุณากรอกรหัสผ่าน";
+    return uiText("กรุณากรอกรหัสผ่าน");
   }
 
   if (input === confirmationInput) {
     if (input.value.length === 0) {
-      return "กรุณายืนยันรหัสผ่าน";
+      return uiText("กรุณายืนยันรหัสผ่าน");
     }
     if (input.value !== passwordInput.value) {
-      return "รหัสผ่านไม่ตรงกัน";
+      return uiText("รหัสผ่านไม่ตรงกัน");
     }
   }
 
   if (input === consentInput && !input.checked) {
-    return "กรุณายอมรับข้อกำหนดการใช้งานและรับทราบนโยบายความเป็นส่วนตัว";
+    return uiText("กรุณายอมรับข้อกำหนดการใช้งานและรับทราบนโยบายความเป็นส่วนตัว");
   }
 
   return "";
@@ -130,7 +131,7 @@ async function handleRegisterSubmit(event) {
   if (button.disabled) return;
   const restingLabel = button.textContent;
   button.disabled = true;
-  button.textContent = 'กำลังสมัครสมาชิก…';
+  button.textContent = uiText('กำลังสมัครสมาชิก…');
   try {
     await window.UniGoAccount.register({
       firstName: givenNameInput.value.trim(), lastName: familyNameInput.value.trim(),
@@ -145,7 +146,7 @@ async function handleRegisterSubmit(event) {
     loginUrl.searchParams.set('next', '/frontend/onboarding.html');
     window.location.assign(`${loginUrl.pathname}${loginUrl.search}`);
   } catch (error) {
-    setFieldError(emailInput, error.message || 'บันทึกข้อมูลไม่ได้ กรุณาลองใหม่');
+    setFieldError(emailInput, error.message || uiText('บันทึกข้อมูลไม่ได้ กรุณาลองใหม่'));
   } finally {
     passwordInput.value = '';
     confirmationInput.value = '';

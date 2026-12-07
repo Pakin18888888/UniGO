@@ -1,7 +1,9 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // แปลงวันสอบเป็นข้อความไทย โดยไม่สร้างเวลาเริ่มสอบที่แหล่งอ้างอิงไม่ได้ระบุ
 function formatExamDate(dateText) {
   const date = new Date(`${dateText}T00:00:00+07:00`);
-  return new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(date);
+  return new Intl.DateTimeFormat((window.UniGoPreferences?.locale || 'th-TH'), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(date);
 }
 
 // แสดงเวลาถึงการสอบถัดไปและปรับตัวเลขทุกนาที
@@ -22,17 +24,17 @@ function updateExamCountdowns() {
     if (!next) {
       units.hidden = true;
       subject.textContent = "";
-      status.textContent = sessions.length ? (window.EXAM_LIBRARY_DATA.scheduleFallbacks[kind] || "สอบแล้ว · ยังไม่มีกำหนดการรอบถัดไป") : "รอกำหนดการสอบ";
+      status.textContent = sessions.length ? (window.EXAM_LIBRARY_DATA.scheduleFallbacks[kind] || uiText("สอบแล้ว · ยังไม่มีกำหนดการรอบถัดไป")) : uiText("รอกำหนดการสอบ");
       return;
     }
     subject.textContent = next.subject === kind ? "" : next.subject;
     if (next.dateOnly) {
       units.hidden = true;
-      status.textContent = `สอบ ${formatExamDate(next.startsOn)}–${formatExamDate(next.endsOn)} · ยังไม่ยืนยันเวลาเริ่มสอบ`;
+      status.textContent = uiFormat`สอบ ${formatExamDate(next.startsOn)}–${formatExamDate(next.endsOn)} · ยังไม่ยืนยันเวลาเริ่มสอบ`;
       return;
     }
     units.hidden = false;
-    status.textContent = `สอบ ${formatExamDate(next.startsAt.slice(0, 10))} · ${new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }).format(new Date(next.startsAt))} น.`;
+    status.textContent = uiFormat`สอบ ${formatExamDate(next.startsAt.slice(0, 10))} · ${new Intl.DateTimeFormat((window.UniGoPreferences?.locale || 'th-TH'), { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }).format(new Date(next.startsAt))} น.`;
     const remaining = Math.max(0, Date.parse(next.startsAt) - now);
     const totalMinutes = Math.floor(remaining / 60000);
     card.querySelector("[data-days]").textContent = String(Math.floor(totalMinutes / 1440)).padStart(2, "0");

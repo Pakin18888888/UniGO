@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // สร้างหน้าต่างรายละเอียดที่อ่านรูปตามลำดับและคืนโฟกัสเมื่อปิด
 (function () {
   const overlay = document.querySelector('#portfolio-viewer-overlay');
@@ -18,7 +20,7 @@
   function showPage() {
     const image = document.createElement('img');
     image.src = objectUrls[pageIndex];
-    image.alt = pageIndex === 0 ? 'หน้าปกพอร์ตโฟลิโอ' : `พอร์ตโฟลิโอหน้า ${pageIndex + 1}`;
+    image.alt = pageIndex === 0 ? uiText('หน้าปกพอร์ตโฟลิโอ') : uiFormat`พอร์ตโฟลิโอหน้า ${pageIndex + 1}`;
     imagesContainer.replaceChildren(image);
     pageCount.textContent = `${pageIndex + 1} / ${objectUrls.length}`;
     previous.disabled = pageIndex === 0;
@@ -45,8 +47,8 @@
     const university = options.universities.find((item) => item.id === portfolio.universityId);
     const faculty = window.UniGoPortfolio.getFaculty(portfolio);
     returnFocus = opener || document.activeElement;
-    title.textContent = portfolio.source === 'api' ? (portfolio.title || 'Portfolio') : (university ? university.name : 'พอร์ตโฟลิโอ');
-    category.textContent = portfolio.source === 'api' ? (portfolio.visibility === 'public' ? 'สาธารณะ' : 'ส่วนตัว') : (faculty ? faculty.name : '');
+    title.textContent = portfolio.source === 'api' ? (portfolio.title || 'Portfolio') : (university ? university.name : uiText('พอร์ตโฟลิโอ'));
+    category.textContent = portfolio.source === 'api' ? (portfolio.visibility === 'public' ? uiText('สาธารณะ') : uiText('ส่วนตัว')) : (faculty ? faculty.name : '');
     caption.textContent = portfolio.source === 'api' ? (portfolio.summary || '') : (portfolio.caption || '');
     caption.hidden = !caption.textContent;
     window.UniGoPortfolio.engagement.open(portfolio);

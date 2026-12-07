@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 const forgotForm = document.querySelector('#forgot-form');
 const forgotEmail = document.querySelector('#forgot-email');
 const forgotEmailError = document.querySelector('#forgot-email-error');
@@ -25,11 +27,11 @@ function updateResendCountdown() {
     resendTimerId = null;
     resendDeadline = 0;
     forgotResendButton.disabled = false;
-    forgotCountdown.textContent = 'ส่งได้อีกครั้ง';
+    forgotCountdown.textContent = uiText('ส่งได้อีกครั้ง');
     return;
   }
   forgotResendButton.disabled = true;
-  forgotCountdown.textContent = `ส่งได้อีกครั้งใน ${secondsRemaining} วินาที`;
+  forgotCountdown.textContent = uiFormat`ส่งได้อีกครั้งใน ${secondsRemaining} วินาที`;
 }
 
 // เริ่มคูลดาวน์เดโม 60 วินาทีโดยไม่สร้าง timer ซ้อน
@@ -68,7 +70,7 @@ function resumeResendCountdown() {
 function showForgotResult() {
   forgotForm.hidden = true;
   forgotResult.hidden = false;
-  forgotResultStatus.textContent = 'หากมีบัญชีที่ใช้อีเมลนี้ ระบบจะส่งขั้นตอนตั้งรหัสผ่านให้';
+  forgotResultStatus.textContent = uiText('หากมีบัญชีที่ใช้อีเมลนี้ ระบบจะส่งขั้นตอนตั้งรหัสผ่านให้');
   forgotResultTitle.focus();
   startResendCooldown();
 }
@@ -77,12 +79,12 @@ function showForgotResult() {
 async function handleForgotSubmit(event) {
   event.preventDefault();
   if (forgotEmail.value.trim().length === 0) {
-    setForgotEmailError('กรุณากรอกอีเมล');
+    setForgotEmailError(uiText('กรุณากรอกอีเมล'));
     forgotEmail.focus();
     return;
   }
   if (!forgotEmail.validity.valid) {
-    setForgotEmailError('กรุณากรอกอีเมลให้ถูกต้อง');
+    setForgotEmailError(uiText('กรุณากรอกอีเมลให้ถูกต้อง'));
     forgotEmail.focus();
     return;
   }
@@ -94,7 +96,7 @@ async function handleForgotSubmit(event) {
     await window.UniGoAccount.request('requestPasswordReset', { email: forgotEmail.value.trim() });
     showForgotResult();
   } catch (error) {
-    setForgotEmailError(error.message || 'ส่งคำขอไม่สำเร็จ กรุณาลองใหม่');
+    setForgotEmailError(error.message || uiText('ส่งคำขอไม่สำเร็จ กรุณาลองใหม่'));
   } finally {
     button.disabled = false;
   }
@@ -106,10 +108,10 @@ async function handleResendClick() {
   forgotResendButton.disabled = true;
   try {
     await window.UniGoAccount.request('requestPasswordReset', { email: forgotEmail.value.trim() });
-    forgotResultStatus.textContent = 'ส่งคำขออีกครั้งแล้ว';
+    forgotResultStatus.textContent = uiText('ส่งคำขออีกครั้งแล้ว');
     startResendCooldown();
   } catch (error) {
-    forgotResultStatus.textContent = error.message || 'ส่งคำขอไม่สำเร็จ';
+    forgotResultStatus.textContent = error.message || uiText('ส่งคำขอไม่สำเร็จ');
     forgotResendButton.disabled = false;
   }
 }

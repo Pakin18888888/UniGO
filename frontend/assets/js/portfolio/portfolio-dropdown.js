@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 // ใช้เมนูรูปแบบเดียวกันทั้งตัวกรองและฟอร์มแชร์ โดยเก็บค่าไว้ใน select เดิม
 (function () {
   const dropdowns = document.querySelectorAll('.portfolio-dropdown');
@@ -25,7 +26,7 @@
       Array.from(select.options).forEach((option) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = option.value || select.required ? option.textContent : 'ทั้งหมด';
+        button.textContent = option.value || select.required ? option.textContent : uiText('ทั้งหมด');
         button.dataset.value = option.value;
         button.addEventListener('click', () => {
           if (select.disabled) return;

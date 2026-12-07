@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const body = document.body;
   const pageType = body?.dataset.authRequired;
@@ -18,10 +19,10 @@
     panel.className = 'session-check-error';
     const message = document.createElement('p');
     message.setAttribute('role', 'alert');
-    message.textContent = 'ตรวจสอบบัญชีกับ UniGO! ไม่ได้ กรุณาลองใหม่เมื่อเชื่อมต่อเซิร์ฟเวอร์ได้';
+    message.textContent = uiText('ตรวจสอบบัญชีกับ UniGO! ไม่ได้ กรุณาลองใหม่เมื่อเชื่อมต่อเซิร์ฟเวอร์ได้');
     const retry = document.createElement('a');
     retry.href = window.location.href;
-    retry.textContent = 'ลองอีกครั้ง';
+    retry.textContent = uiText('ลองอีกครั้ง');
     panel.append(message, retry);
     body.replaceChildren(panel);
   }

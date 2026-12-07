@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 const onboardingState = {
   step: 1,
   role: "student",
@@ -39,7 +41,7 @@ const objectUrls = new Set();
 let photoRequestNumber = 0;
 let currentAccount = null;
 
-const stepNames = { 1: "ข้อมูลการศึกษา", 2: "แนะนำตัวและความสนใจ", 3: "ตรวจสอบและยืนยัน" };
+const stepNames = { 1: uiText("ข้อมูลการศึกษา"), 2: uiText("แนะนำตัวและความสนใจ"), 3: uiText("ตรวจสอบและยืนยัน") };
 const gradeOptions = {
   ประถมศึกษา: ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"],
   มัธยมศึกษาตอนต้น: ["ม.1", "ม.2", "ม.3"],
@@ -97,8 +99,8 @@ function updateStudentGradeOptions(clearSelection = true) {
   const level = studentLevel.value;
   const options = gradeOptions[level] || [];
   const previousGrade = clearSelection ? "" : studentGrade.value;
-  studentGrade.replaceChildren(new Option("เลือกระดับชั้น", ""));
-  options.forEach((grade) => studentGrade.add(new Option(grade, grade)));
+  studentGrade.replaceChildren(new Option(uiText("เลือกระดับชั้น"), ""));
+  options.forEach((grade) => studentGrade.add(new Option(uiText(grade), grade)));
   studentGradeSelectWrap.hidden = level === "อื่น ๆ";
   studentGradeOtherWrap.hidden = level !== "อื่น ๆ";
   studentGrade.required = level !== "อื่น ๆ";
@@ -129,17 +131,17 @@ function handleRoleChange(event) {
   });
   roleQuestion.classList.toggle("is-general", selectedRole === "general");
   roleQuestion.textContent = selectedRole === "general"
-    ? "บอกเราเกี่ยวกับพื้นฐานและสถานะปัจจุบันของคุณ"
+    ? uiText("บอกเราเกี่ยวกับพื้นฐานและสถานะปัจจุบันของคุณ")
     : selectedRole === "university"
-      ? "คุณกำลังศึกษาอยู่ในระดับใด?"
-      : "คุณกำลังศึกษาอยู่ในระดับใด?";
+      ? uiText("คุณกำลังศึกษาอยู่ในระดับใด?")
+      : uiText("คุณกำลังศึกษาอยู่ในระดับใด?");
   restoreRoleValues(selectedRole);
 }
 
 // แสดง error ใกล้ช่องและอัปเดตสถานะสำหรับ screen reader
 function setFieldError(input, message, errorId) {
   const error = document.querySelector(`#${errorId}`);
-  error.textContent = message;
+  error.textContent = uiText(message);
   error.hidden = message.length === 0;
   if (message) input.setAttribute("aria-invalid", "true");
   else input.removeAttribute("aria-invalid");
@@ -167,7 +169,7 @@ function validateEducationStep() {
     fields = [[document.querySelector("#general-status"), values.status, "กรุณาเลือกสถานะปัจจุบัน", "general-status-error"]];
   }
   const age = Number(ageInput.value);
-  const ageError = !Number.isInteger(age) || age < 13 || age > 120 ? "อายุต้องอยู่ระหว่าง 13 ถึง 120 ปี" : "";
+  const ageError = !Number.isInteger(age) || age < 13 || age > 120 ? uiText("อายุต้องอยู่ระหว่าง 13 ถึง 120 ปี") : "";
   setFieldError(ageInput, ageError, "onboarding-age-error");
   let firstInvalid = ageError ? ageInput : null;
   fields.forEach(([input, value, message, errorId]) => {
@@ -178,7 +180,7 @@ function validateEducationStep() {
   if (onboardingState.role === 'university') {
     const year = Number(values.year);
     const yearError = !Number.isInteger(year) || year < 1 || year > 10
-      ? 'กรุณากรอกชั้นปีเป็นตัวเลข 1 ถึง 10'
+      ? uiText('กรุณากรอกชั้นปีเป็นตัวเลข 1 ถึง 10')
       : '';
     setFieldError(document.querySelector('#university-year'), yearError, 'university-year-error');
     if (yearError && !firstInvalid) firstInvalid = document.querySelector('#university-year');
@@ -208,7 +210,7 @@ function goToStep(step, focusTarget = null) {
   stepSections.forEach((section, index) => {
     section.hidden = index + 1 !== step;
   });
-  const description = `ขั้นตอนที่ ${step} จาก 3 · ${stepNames[step]}`;
+  const description = uiFormat`ขั้นตอนที่ ${step} จาก 3 · ${stepNames[step]}`;
   progressBars.forEach((progressBar) => {
     progressBar.setAttribute("aria-valuenow", String(step));
     progressBar.setAttribute("aria-valuetext", description);
@@ -232,9 +234,9 @@ function appendSummaryRows(container, entries) {
     const row = document.createElement("div");
     row.className = "onboarding-summary-row";
     const term = document.createElement("dt");
-    term.textContent = label;
+    term.textContent = uiText(label);
     const detail = document.createElement("dd");
-    detail.textContent = value || "ไม่ได้ระบุ";
+    detail.textContent = value || uiText("ไม่ได้ระบุ");
     row.append(term, detail);
     list.append(row);
   });
@@ -256,7 +258,7 @@ function updateSummary() {
   if (!account) {
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
-    status.textContent = 'กำลังตรวจสอบบัญชีก่อนแสดงข้อมูล';
+    status.textContent = uiText('กำลังตรวจสอบบัญชีก่อนแสดงข้อมูล');
     container.append(status);
     return;
   }
@@ -294,7 +296,7 @@ function updateSummary() {
   const role = document.createElement("span");
   role.className = "profile-role";
   role.dataset.role = roleName;
-  role.textContent = roleName;
+  role.textContent = uiText(roleName);
   name.append(nickname, " - ", role);
   const username = document.createElement("p");
   username.className = "profile-username";
@@ -334,7 +336,7 @@ function updateSummary() {
   const educationSection = document.createElement("section");
   educationSection.className = "onboarding-summary-section";
   const educationHeading = document.createElement("h2");
-  educationHeading.textContent = "ข้อมูลการศึกษา";
+  educationHeading.textContent = uiText("ข้อมูลการศึกษา");
   educationSection.append(educationHeading);
   appendSummaryRows(educationSection, educationRows);
   container.append(educationSection);
@@ -342,16 +344,16 @@ function updateSummary() {
   const interestSection = document.createElement("section");
   interestSection.className = "onboarding-summary-section";
   const interestHeading = document.createElement("h2");
-  interestHeading.textContent = "ความสนใจ";
+  interestHeading.textContent = uiText("ความสนใจ");
   interestSection.append(interestHeading);
-  appendSummaryRows(interestSection, [["หัวข้อที่สนใจ", onboardingState.intro.interests.join(", ") || "ยังไม่เลือก (ความสนใจยังไม่บันทึกในระบบ)"]]);
+  appendSummaryRows(interestSection, [["หัวข้อที่สนใจ", onboardingState.intro.interests.join(", ") || uiText("ยังไม่เลือก (ความสนใจยังไม่บันทึกในระบบ)")]]);
   container.append(interestSection);
 }
 
 // แสดงหรือล้างข้อผิดพลาดของไฟล์รูปโปรไฟล์
 function setPhotoError(message) {
   const error = document.querySelector("#profile-photo-error");
-  error.textContent = message;
+  error.textContent = uiText(message);
   error.hidden = message.length === 0;
   if (message) profileInput.setAttribute("aria-invalid", "true");
   else profileInput.removeAttribute("aria-invalid");
@@ -371,12 +373,12 @@ async function handleProfilePhotoChange() {
   const requestNumber = ++photoRequestNumber;
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedTypes.includes(file.type)) {
-    setPhotoError("กรุณาเลือกไฟล์ JPEG, PNG หรือ WebP");
+    setPhotoError(uiText("กรุณาเลือกไฟล์ JPEG, PNG หรือ WebP"));
     profileInput.value = "";
     return;
   }
   if (file.size > 5 * 1024 * 1024) {
-    setPhotoError("รูปโปรไฟล์ต้องมีขนาดไม่เกิน 5 MB");
+    setPhotoError(uiText("รูปโปรไฟล์ต้องมีขนาดไม่เกิน 5 MB"));
     profileInput.value = "";
     return;
   }
@@ -398,7 +400,7 @@ async function handleProfilePhotoChange() {
     profileImage.src = nextUrl;
     profileImage.hidden = false;
     profileAvatar.hidden = true;
-    profileChooseButton.textContent = "เปลี่ยนรูป";
+    profileChooseButton.textContent = uiText("เปลี่ยนรูป");
     profileRemoveButton.hidden = false;
     onboardingState.intro.photoUrl = nextUrl;
     onboardingState.intro.photoFile = file;
@@ -406,7 +408,7 @@ async function handleProfilePhotoChange() {
     revokePhotoUrl(previousUrl);
   } catch {
     revokePhotoUrl(nextUrl);
-    if (requestNumber === photoRequestNumber) setPhotoError("ไม่สามารถเปิดรูปนี้ได้ กรุณาเลือกไฟล์รูปภาพอีกครั้ง");
+    if (requestNumber === photoRequestNumber) setPhotoError(uiText("ไม่สามารถเปิดรูปนี้ได้ กรุณาเลือกไฟล์รูปภาพอีกครั้ง"));
   } finally {
     profileInput.value = "";
   }
@@ -422,7 +424,7 @@ function removeProfilePhoto() {
   profileImage.removeAttribute("src");
   profileImage.hidden = true;
   profileAvatar.hidden = false;
-  profileChooseButton.textContent = "เลือกรูป";
+  profileChooseButton.textContent = uiText("เลือกรูป");
   profileRemoveButton.hidden = true;
   profileInput.value = "";
   setPhotoError("");
@@ -457,7 +459,7 @@ async function handleConfirmSubmit(event) {
     status.setAttribute('role', 'status');
     confirmForm.append(status);
   }
-  status.textContent = 'กำลังบันทึกโปรไฟล์…';
+  status.textContent = uiText('กำลังบันทึกโปรไฟล์…');
   try {
     saveActiveRoleValues();
     const education = onboardingState.education[onboardingState.role];
@@ -482,12 +484,12 @@ async function handleConfirmSubmit(event) {
     }
     const savedAccount = await window.UniGoAuth.completeOnboarding(onboarding);
     if (savedAccount.user.id !== currentAccount.user.id || !savedAccount.onboardingComplete) {
-      throw new Error('เซิร์ฟเวอร์ยังไม่ยืนยันการตั้งค่าบัญชี');
+      throw new Error(uiText('เซิร์ฟเวอร์ยังไม่ยืนยันการตั้งค่าบัญชี'));
     }
     currentAccount = savedAccount;
     window.location.assign(window.UniGoRoutes.home.replace(/ /g, "%20"));
   } catch (error) {
-    status.textContent = error?.message || 'บันทึกไม่ได้ กรุณาลองอีกครั้ง ข้อมูลที่กรอกยังอยู่';
+    status.textContent = error?.message || uiText('บันทึกไม่ได้ กรุณาลองอีกครั้ง ข้อมูลที่กรอกยังอยู่');
   } finally {
     button.disabled = false;
   }
@@ -571,7 +573,7 @@ async function initializeOnboarding() {
       profileImage.src = profile.avatarUrl;
       profileImage.hidden = false;
       profileAvatar.hidden = true;
-      profileChooseButton.textContent = 'เปลี่ยนรูป';
+      profileChooseButton.textContent = uiText('เปลี่ยนรูป');
       profileRemoveButton.hidden = false;
     }
     const role = { school: 'student', university: 'university', general: 'general' }[profile.educationType];
@@ -608,7 +610,7 @@ async function initializeOnboarding() {
     }
   } catch (error) {
     const status = document.querySelector('#onboarding-load-status');
-    if (status) status.textContent = error.message || 'โหลดข้อมูลบัญชีไม่สำเร็จ กรุณาลองใหม่';
+    if (status) status.textContent = error.message || uiText('โหลดข้อมูลบัญชีไม่สำเร็จ กรุณาลองใหม่');
   }
 }
 

@@ -1,5 +1,7 @@
 (function () {
   'use strict';
+  var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const api = window.UniGoApi;
   if (!api) throw new Error('Shared API client must load before social-api.js.');
@@ -15,18 +17,18 @@
 
   function data(payload, key) {
     const value = payload && payload.data;
-    if (!value || (key && value[key] === undefined)) throw new Error('ข้อมูลตอบกลับจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    if (!value || (key && value[key] === undefined)) throw new Error(uiText('ข้อมูลตอบกลับจากเซิร์ฟเวอร์ไม่ถูกต้อง'));
     return key ? value[key] : value;
   }
 
   function normalizePost(post) {
     if (!post || typeof post.id !== 'string' || !/^\d+$/.test(post.id) || !post.author || typeof post.author.id !== 'string') {
-      throw new Error('รูปแบบโพสต์จากเซิร์ฟเวอร์ไม่ถูกต้อง');
+      throw new Error(uiText('รูปแบบโพสต์จากเซิร์ฟเวอร์ไม่ถูกต้อง'));
     }
     return {
       id: post.id,
       authorId: post.author.id,
-      name: post.author.displayName || post.author.username || 'ผู้ใช้ UniGO',
+      name: post.author.displayName || post.author.username || uiText('ผู้ใช้ UniGO'),
       username: post.author.username || '',
       avatarUrl: post.author.avatarUrl || '',
       text: post.content || '',
@@ -39,7 +41,7 @@
       shares: 0,
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
-      time: post.createdAt ? new Date(post.createdAt).toLocaleString('th-TH') : '',
+      time: post.createdAt ? new Date(post.createdAt).toLocaleString((window.UniGoPreferences?.locale || 'th-TH')) : '',
       source: 'api'
     };
   }
@@ -55,13 +57,13 @@
   function formatMutationError(error, fallback) {
     if (!error?.operation && !error?.method && !error?.path) return fallback;
     const details = [];
-    if (error?.operation) details.push(`ขั้นตอน ${error.operation}`);
+    if (error?.operation) details.push(uiFormat`ขั้นตอน ${error.operation}`);
     if (error?.method && error?.path) details.push(`${error.method} ${String(error.path).split('?')[0]}`);
     if (Number.isInteger(error?.status) && error.status > 0) details.push(`HTTP ${error.status}`);
-    else details.push('ไม่ได้รับ HTTP response');
+    else details.push(uiText('ไม่ได้รับ HTTP response'));
     if (typeof error?.code === 'string' && /^[A-Z0-9_-]{1,64}$/i.test(error.code)) details.push(`code ${error.code}`);
     if (Array.isArray(error?.succeededOperations) && error.succeededOperations.length) {
-      details.push(`ก่อนหน้านี้สำเร็จ: ${error.succeededOperations.join(', ')}`);
+      details.push(uiFormat`ก่อนหน้านี้สำเร็จ: ${error.succeededOperations.join(', ')}`);
     }
     return `${fallback}${details.length ? ` (${details.join(' · ')})` : ''}`;
   }
@@ -75,7 +77,7 @@
       authorId: filters.authorId
     }));
     const result = data(payload);
-    if (!Array.isArray(result.posts)) throw new Error('รูปแบบรายการโพสต์จากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    if (!Array.isArray(result.posts)) throw new Error(uiText('รูปแบบรายการโพสต์จากเซิร์ฟเวอร์ไม่ถูกต้อง'));
     return { ...result, posts: result.posts.map(normalizePost) };
   }
 
@@ -88,7 +90,7 @@
     if (typeof Blob !== 'undefined' && image instanceof Blob) return image;
     if (typeof image !== 'string' || !image.startsWith('data:')) return null;
     const response = await fetch(image);
-    if (!response.ok) throw new Error('อ่านรูปภาพเพื่ออัปโหลดไม่สำเร็จ');
+    if (!response.ok) throw new Error(uiText('อ่านรูปภาพเพื่ออัปโหลดไม่สำเร็จ'));
     const blob = await response.blob();
     const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
     return new File([blob], 'post-' + (index + 1) + '.' + ext, { type: blob.type });
@@ -120,7 +122,7 @@
       }
     };
     const postPath = '/api/v1/posts/' + id;
-    const payload = await run('บันทึกข้อความโพสต์', 'PATCH', postPath, { json: { content: post.text } });
+    const payload = await run(uiText('บันทึกข้อความโพสต์'), 'PATCH', postPath, { json: { content: post.text } });
     const previous = Array.isArray(post.media) ? post.media : [];
     const desired = Array.isArray(post.images)
       ? post.images
@@ -138,12 +140,12 @@
       if (typeof saved.id !== 'string' || saved.id !== String(post.id)
           || typeof saved.content !== 'string' || !Array.isArray(saved.hashtags)
           || typeof saved.updatedAt !== 'string') {
-        throw annotateOperation(new Error('ข้อมูลโพสต์ที่บันทึกไม่ตรงรูปแบบ API'), 'ตรวจสอบข้อความที่บันทึก', 'PATCH', postPath, succeeded);
+        throw annotateOperation(new Error(uiText('ข้อมูลโพสต์ที่บันทึกไม่ตรงรูปแบบ API')), uiText('ตรวจสอบข้อความที่บันทึก'), 'PATCH', postPath, succeeded);
       }
       updated = { ...updated, text: saved.content, tags: saved.hashtags, updatedAt: saved.updatedAt };
       for (const item of previous) {
         if (item && item.id && item.url && !desired.includes(item.url)) {
-          await run('ลบรูปที่เลือกเอาออก', 'DELETE', postPath + '/media/' + encodeURIComponent(String(item.id)));
+          await run(uiText('ลบรูปที่เลือกเอาออก'), 'DELETE', postPath + '/media/' + encodeURIComponent(String(item.id)));
         }
       }
       for (let index = 0; index < desired.length; index += 1) {
@@ -153,11 +155,11 @@
         if (!file) continue;
         const form = new FormData();
         form.append('image', file, file.name || ('post-' + (index + 1)));
-        await run('อัปโหลดรูปโพสต์', 'POST', postPath + '/media', { body: form });
+        await run(uiText('อัปโหลดรูปโพสต์'), 'POST', postPath + '/media', { body: form });
       }
-      const refreshed = await run('ยืนยันข้อมูลโพสต์หลังบันทึก', 'GET', postPath);
+      const refreshed = await run(uiText('ยืนยันข้อมูลโพสต์หลังบันทึก'), 'GET', postPath);
       try { updated = normalizePost(data(refreshed, 'post')); }
-      catch (error) { throw annotateOperation(error, 'ยืนยันข้อมูลโพสต์หลังบันทึก', 'GET', postPath, succeeded); }
+      catch (error) { throw annotateOperation(error, uiText('ยืนยันข้อมูลโพสต์หลังบันทึก'), 'GET', postPath, succeeded); }
       return updated;
     } catch (error) {
       error.partialSave = true;
@@ -182,12 +184,12 @@
   async function listComments(postId, options = {}) {
     const payload = await api.request(queryPath('/api/v1/posts/' + encodeURIComponent(String(postId)) + '/comments', options));
     const result = data(payload);
-    if (!Array.isArray(result.comments)) throw new Error('รูปแบบความคิดเห็นจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    if (!Array.isArray(result.comments)) throw new Error(uiText('รูปแบบความคิดเห็นจากเซิร์ฟเวอร์ไม่ถูกต้อง'));
     return result;
   }
 
   function normalizeComment(comment) {
-    if (!comment || typeof comment.id !== 'string' || !comment.author) throw new Error('รูปแบบความคิดเห็นจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    if (!comment || typeof comment.id !== 'string' || !comment.author) throw new Error(uiText('รูปแบบความคิดเห็นจากเซิร์ฟเวอร์ไม่ถูกต้อง'));
     return comment;
   }
 
@@ -208,14 +210,14 @@
   async function searchUsers(q, options = {}) {
     const payload = await api.request(queryPath('/api/v1/users/search', { q, limit: options.limit || 20, cursor: options.cursor }));
     const result = data(payload);
-    if (!Array.isArray(result.users)) throw new Error('รูปแบบผลค้นหาสมาชิกไม่ถูกต้อง');
+    if (!Array.isArray(result.users)) throw new Error(uiText('รูปแบบผลค้นหาสมาชิกไม่ถูกต้อง'));
     return result;
   }
 
   async function searchHashtags(query, limit = 10) {
     const payload = await api.request(queryPath('/api/v1/hashtags', { query, limit }));
     const result = data(payload);
-    if (!Array.isArray(result.hashtags)) throw new Error('รูปแบบผลค้นหาแฮชแท็กไม่ถูกต้อง');
+    if (!Array.isArray(result.hashtags)) throw new Error(uiText('รูปแบบผลค้นหาแฮชแท็กไม่ถูกต้อง'));
     return result.hashtags;
   }
 
@@ -250,7 +252,7 @@
   async function listMyReports(options = {}) {
     const payload = await api.request(queryPath('/api/v1/reports/me', options));
     const result = data(payload);
-    if (!Array.isArray(result.reports)) throw new Error('รูปแบบประวัติรายงานไม่ถูกต้อง');
+    if (!Array.isArray(result.reports)) throw new Error(uiText('รูปแบบประวัติรายงานไม่ถูกต้อง'));
     return result;
   }
 

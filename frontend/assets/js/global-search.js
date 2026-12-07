@@ -1,13 +1,14 @@
 // Shared search reads users, posts and hashtags from their existing APIs.
 (function () {
   'use strict';
+  var uiText = window.UniGoPreferences?.t || (text => text);
   const input = document.querySelector('#global-search-input');
   if (!input) return;
   const host = input.closest('.topbar-actions');
   const panel = document.createElement('section');
   panel.id = 'global-search-panel';
   panel.className = 'global-search-panel';
-  panel.setAttribute('aria-label', 'ผลการค้นหา');
+  panel.setAttribute('aria-label', uiText('ผลการค้นหา'));
   panel.hidden = true;
   const categories = document.createElement('div');
   categories.className = 'global-search-categories';
@@ -47,7 +48,7 @@
       status.hidden = true;
       const heading = document.createElement('strong');
       heading.className = 'global-search-recent-heading';
-      heading.textContent = 'ค้นหาล่าสุด';
+      heading.textContent = uiText('ค้นหาล่าสุด');
       list.append(heading);
       recentSearches().forEach((query) => {
         const button = document.createElement('button');
@@ -95,18 +96,18 @@
     const current = ++sequence;
     if (!query) { render([], ''); return; }
     if (window.UniGoSearch.unsupported.has(category)) {
-      render([], 'หมวดนี้ยังไม่มี API ค้นหาสาธารณะ ผลลัพธ์จึงไม่แสดงข้อมูลจำลอง');
+      render([], uiText('หมวดนี้ยังไม่มี API ค้นหาสาธารณะ ผลลัพธ์จึงไม่แสดงข้อมูลจำลอง'));
       return;
     }
-    render([], 'กำลังค้นหา…');
+    render([], uiText('กำลังค้นหา…'));
     try {
       const result = await window.UniGoSearch.search(query, category);
       if (current !== sequence) return;
-      render(result.items, result.items.length ? 'ผลลัพธ์จากระบบจริง' : 'ไม่พบผลการค้นหา');
-      if (!result.items.length && query.length > 100) status.textContent = 'คำค้นหาต้องไม่เกิน 100 ตัวอักษร';
+      render(result.items, result.items.length ? uiText('ผลลัพธ์จากระบบจริง') : uiText('ไม่พบผลการค้นหา'));
+      if (!result.items.length && query.length > 100) status.textContent = uiText('คำค้นหาต้องไม่เกิน 100 ตัวอักษร');
     } catch (error) {
       if (current !== sequence) return;
-      render([], error.message || 'ค้นหาไม่ได้ กรุณาลองใหม่');
+      render([], error.message || uiText('ค้นหาไม่ได้ กรุณาลองใหม่'));
     }
   }
 
@@ -120,7 +121,7 @@
     location.href = 'Search.html?q=' + encodeURIComponent(input.value.trim()) + '&type=' + encodeURIComponent(category);
   }
 
-  Object.entries({ all: 'ทั้งหมด', ...window.UniGoSearch.types }).forEach(([key, label]) => {
+  Object.entries({ all: uiText('ทั้งหมด'), ...window.UniGoSearch.types }).forEach(([key, label]) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
@@ -128,7 +129,7 @@
     button.setAttribute('aria-pressed', String(key === category));
     if (window.UniGoSearch.unsupported.has(key)) {
       button.disabled = true;
-      button.title = 'ยังไม่มี API สำหรับค้นหาหมวดนี้';
+      button.title = uiText('ยังไม่มี API สำหรับค้นหาหมวดนี้');
     } else button.addEventListener('click', () => {
       category = key;
       categories.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));

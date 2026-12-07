@@ -1,6 +1,7 @@
 // Account Settings uses server-backed account/profile APIs; secrets stay in memory only.
 (function () {
   'use strict';
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const store = window.UniGoProfileStore;
   const auth = window.UniGoAuth;
@@ -54,7 +55,7 @@
     const button = document.querySelector(`[data-settings-password="${input.id}"]`);
     if (!button) return;
     button.setAttribute('aria-pressed', String(visible));
-    button.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+    button.setAttribute('aria-label', visible ? uiText('ซ่อนรหัสผ่าน') : uiText('แสดงรหัสผ่าน'));
   }
 
   document.querySelectorAll('[data-settings-password]').forEach((button) => {
@@ -83,12 +84,12 @@
   }
 
   function apiErrorMessage(error, fallback) {
-    if (error?.status === 409) return 'Username นี้ถูกใช้งานแล้ว';
-    if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') return 'รหัสผ่านปัจจุบันไม่ถูกต้อง';
-    if (error?.status === 403) return 'คำขอถูกปฏิเสธ กรุณาตรวจสอบความปลอดภัยของการเชื่อมต่อแล้วลองอีกครั้ง';
+    if (error?.status === 409) return uiText('Username นี้ถูกใช้งานแล้ว');
+    if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') return uiText('รหัสผ่านปัจจุบันไม่ถูกต้อง');
+    if (error?.status === 403) return uiText('คำขอถูกปฏิเสธ กรุณาตรวจสอบความปลอดภัยของการเชื่อมต่อแล้วลองอีกครั้ง');
     if (error?.status === 422 && typeof error.message === 'string') return error.message;
-    if (error?.status === 429) return 'ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่';
-    if (error?.status === 401) return 'Session หมดอายุ กรุณาเข้าสู่ระบบใหม่';
+    if (error?.status === 429) return uiText('ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่');
+    if (error?.status === 401) return uiText('Session หมดอายุ กรุณาเข้าสู่ระบบใหม่');
     return fallback;
   }
 
@@ -112,18 +113,18 @@
     clearErrors();
     const value = username.value.trim();
     if (!/^[a-zA-Z0-9_]{3,30}$/.test(value)) {
-      setFieldError('settings-username', 'settings-username-error', 'Username ต้องมี 3–30 ตัว และใช้ภาษาอังกฤษ ตัวเลข หรือ _');
+      setFieldError('settings-username', 'settings-username-error', uiText('Username ต้องมี 3–30 ตัว และใช้ภาษาอังกฤษ ตัวเลข หรือ _'));
       return;
     }
     if (!usernameDirty()) {
-      formStatus.textContent = 'Username นี้เป็นค่าปัจจุบันอยู่แล้ว';
+      formStatus.textContent = uiText('Username นี้เป็นค่าปัจจุบันอยู่แล้ว');
       return;
     }
     if (!usernamePassword.value) {
-      setFieldError('settings-username-current-password', 'settings-username-password-error', 'กรุณากรอกรหัสผ่านปัจจุบัน');
+      setFieldError('settings-username-current-password', 'settings-username-password-error', uiText('กรุณากรอกรหัสผ่านปัจจุบัน'));
       return;
     }
-    setBusy(usernameButton, true, 'กำลังบันทึก…');
+    setBusy(usernameButton, true, uiText('กำลังบันทึก…'));
     formStatus.textContent = '';
     try {
       await window.UniGoAccount.changeUsername({ currentPassword: usernamePassword.value, newUsername: value });
@@ -131,9 +132,9 @@
       draft = createDraft(committedState);
       username.value = committedState.profile.username;
       usernamePassword.value = '';
-      formStatus.textContent = 'เปลี่ยน Username สำเร็จ';
+      formStatus.textContent = uiText('เปลี่ยน Username สำเร็จ');
     } catch (error) {
-      const message = apiErrorMessage(error, 'เปลี่ยน Username ไม่สำเร็จ กรุณาลองใหม่');
+      const message = apiErrorMessage(error, uiText('เปลี่ยน Username ไม่สำเร็จ กรุณาลองใหม่'));
       if (error?.status === 409 || error?.status === 422) {
         setFieldError('settings-username', 'settings-username-error', message);
       } else if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') {
@@ -149,18 +150,18 @@
   async function savePassword() {
     clearErrors();
     if (!currentPassword.value) {
-      setFieldError('settings-current-password', 'settings-current-password-error', 'กรุณากรอกรหัสผ่านปัจจุบัน');
+      setFieldError('settings-current-password', 'settings-current-password-error', uiText('กรุณากรอกรหัสผ่านปัจจุบัน'));
       return;
     }
     if (newPassword.value.length < 8 || new TextEncoder().encode(newPassword.value).length > 72) {
-      setFieldError('settings-new-password', 'settings-new-password-error', 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์');
+      setFieldError('settings-new-password', 'settings-new-password-error', uiText('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์'));
       return;
     }
     if (newPassword.value !== confirmPassword.value) {
-      setFieldError('settings-confirm-password', 'settings-confirm-password-error', 'ยืนยันรหัสผ่านใหม่ไม่ตรงกัน');
+      setFieldError('settings-confirm-password', 'settings-confirm-password-error', uiText('ยืนยันรหัสผ่านใหม่ไม่ตรงกัน'));
       return;
     }
-    setBusy(passwordButton, true, 'กำลังเปลี่ยน…');
+    setBusy(passwordButton, true, uiText('กำลังเปลี่ยน…'));
     formStatus.textContent = '';
     try {
       await window.UniGoAccount.changePassword({
@@ -169,11 +170,11 @@
         confirmPassword: confirmPassword.value,
       });
       clearSecretFields();
-      formStatus.textContent = 'เปลี่ยนรหัสผ่านสำเร็จ กำลังออกจากระบบ…';
+      formStatus.textContent = uiText('เปลี่ยนรหัสผ่านสำเร็จ กำลังออกจากระบบ…');
       dialog.close();
       window.location.assign('/frontend/index.html');
     } catch (error) {
-      const message = apiErrorMessage(error, 'เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองใหม่');
+      const message = apiErrorMessage(error, uiText('เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองใหม่'));
       if (error?.status === 403 && error?.code === 'CURRENT_PASSWORD_INVALID') {
         setFieldError('settings-current-password', 'settings-current-password-error', message);
       }
@@ -186,18 +187,18 @@
 
   async function savePrivacy() {
     if (!['private', 'followers', 'public'].includes(contactVisibility.value)) {
-      formStatus.textContent = 'เลือกค่าความเป็นส่วนตัวที่ถูกต้อง';
+      formStatus.textContent = uiText('เลือกค่าความเป็นส่วนตัวที่ถูกต้อง');
       return;
     }
-    setBusy(privacyButton, true, 'กำลังบันทึก…');
+    setBusy(privacyButton, true, uiText('กำลังบันทึก…'));
     formStatus.textContent = '';
     try {
       await window.UniGoAuth.updateMyProfile({ contactVisibility: contactVisibility.value });
       committedState = store.getState();
       draft = createDraft(committedState);
-      formStatus.textContent = 'บันทึกความเป็นส่วนตัวแล้ว';
+      formStatus.textContent = uiText('บันทึกความเป็นส่วนตัวแล้ว');
     } catch (error) {
-      formStatus.textContent = apiErrorMessage(error, 'บันทึกความเป็นส่วนตัวไม่สำเร็จ กรุณาลองใหม่');
+      formStatus.textContent = apiErrorMessage(error, uiText('บันทึกความเป็นส่วนตัวไม่สำเร็จ กรุณาลองใหม่'));
     } finally {
       setBusy(privacyButton, false);
     }
@@ -232,7 +233,7 @@
     draft = createDraft(committedState);
     returnFocus = opener && document.contains(opener) ? opener : document.querySelector('#menu-toggle');
     fillFormFromState();
-    document.querySelector('#settings-deletion-status').textContent = 'การขอลบบัญชียังไม่มี API รองรับ';
+    window.UniGoSecurityPanel?.open();
     activateTab('account');
     dialog.showModal();
     document.body.classList.add('settings-modal-open');
@@ -277,7 +278,7 @@
   settingsNavigation.setAttribute('aria-orientation', window.matchMedia('(max-width: 760px)').matches ? 'horizontal' : 'vertical');
   document.querySelector('#settings-logout').addEventListener('click', event => {
     if (window.UniGoAccountActions?.openLogout) window.UniGoAccountActions.openLogout(event);
-    else formStatus.textContent = 'ออกจากระบบไม่พร้อมใช้งาน กรุณาใช้เมนูบัญชี';
+    else formStatus.textContent = uiText('ออกจากระบบไม่พร้อมใช้งาน กรุณาใช้เมนูบัญชี');
   });
 
   const initialUrl = new URL(window.location.href);

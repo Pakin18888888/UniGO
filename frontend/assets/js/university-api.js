@@ -1,5 +1,7 @@
 (function () {
   'use strict';
+  var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const api = window.UniGoApi;
   if (!api) throw new Error('UniGO API client is not loaded.');
@@ -15,7 +17,7 @@
   }
 
   function payloadData(payload, label) {
-    if (!payload || payload.success !== true || !payload.data) throw new Error(`ข้อมูล${label}จากระบบไม่ถูกต้อง`);
+    if (!payload || payload.success !== true || !payload.data) throw new Error(uiFormat`ข้อมูล${label}จากระบบไม่ถูกต้อง`);
     return payload.data;
   }
 
@@ -38,31 +40,31 @@
       page: options.page || 1,
       limit: options.limit || 10,
     };
-    const data = payloadData(await request(queryPath('/api/v1/universities', params)), 'รายการมหาวิทยาลัย');
-    if (!Array.isArray(data.items) || !data.pagination) throw new Error('รูปแบบรายการมหาวิทยาลัยไม่ถูกต้อง');
+    const data = payloadData(await request(queryPath('/api/v1/universities', params)), uiText('รายการมหาวิทยาลัย'));
+    if (!Array.isArray(data.items) || !data.pagination) throw new Error(uiText('รูปแบบรายการมหาวิทยาลัยไม่ถูกต้อง'));
     return { items: data.items.map(normalizeUniversity), pagination: data.pagination };
   }
 
   async function get(id) {
     const key = String(id);
-    if (!/^\d+$/.test(key)) throw new TypeError('รหัสมหาวิทยาลัยไม่ถูกต้อง');
-    return normalizeUniversity(payloadData(await request(`/api/v1/universities/${encodeURIComponent(key)}`), 'รายละเอียดมหาวิทยาลัย'));
+    if (!/^\d+$/.test(key)) throw new TypeError(uiText('รหัสมหาวิทยาลัยไม่ถูกต้อง'));
+    return normalizeUniversity(payloadData(await request(`/api/v1/universities/${encodeURIComponent(key)}`), uiText('รายละเอียดมหาวิทยาลัย')));
   }
 
   async function programs(id, options = {}) {
     const key = String(id);
-    if (!/^\d+$/.test(key)) throw new TypeError('รหัสมหาวิทยาลัยไม่ถูกต้อง');
+    if (!/^\d+$/.test(key)) throw new TypeError(uiText('รหัสมหาวิทยาลัยไม่ถูกต้อง'));
     const path = queryPath(`/api/v1/universities/${encodeURIComponent(key)}/programs`, {
       faculty_id: options.facultyId,
       q: options.q,
     });
-    const data = payloadData(await request(path), 'คณะและหลักสูตร');
-    if (!Array.isArray(data.faculties)) throw new Error('รูปแบบคณะและหลักสูตรไม่ถูกต้อง');
+    const data = payloadData(await request(path), uiText('คณะและหลักสูตร'));
+    if (!Array.isArray(data.faculties)) throw new Error(uiText('รูปแบบคณะและหลักสูตรไม่ถูกต้อง'));
     return { university: data.university ? normalizeUniversity(data.university) : null, faculties: data.faculties.map(normalizeFaculty) };
   }
 
   function normalizeUniversity(row) {
-    if (!row || row.id === undefined || row.id === null) throw new Error('ข้อมูลมหาวิทยาลัยไม่มีรหัส');
+    if (!row || row.id === undefined || row.id === null) throw new Error(uiText('ข้อมูลมหาวิทยาลัยไม่มีรหัส'));
     return {
       id: String(row.id), name: row.name_th || row.name_en || '', nameEn: row.name_en || '',
       shortName: row.short_name || '', type: row.type || '', province: row.province || '',

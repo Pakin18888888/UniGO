@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 // วาดพอร์ตของบัญชีปัจจุบันหรือไดเรกทอรีพอร์ตสาธารณะจาก API
 (function () {
   const cards = document.querySelector('#portfolio-cards');
@@ -26,7 +27,7 @@
     popular.replaceChildren();
     const message = document.createElement('p');
     message.className = 'popular-empty';
-    message.textContent = 'ยังไม่มี API สำหรับจัดอันดับความนิยมของมหาวิทยาลัย';
+    message.textContent = uiText('ยังไม่มี API สำหรับจัดอันดับความนิยมของมหาวิทยาลัย');
     popular.append(message);
   }
 
@@ -52,8 +53,8 @@
     });
     pagination.hidden = mode !== 'mine' || portfolios.length === 0;
     empty.textContent = mode === 'mine'
-      ? hasVerifiedAccount() ? 'คุณยังไม่มีพอร์ต ลองสร้างพอร์ตแรกของคุณ' : 'เข้าสู่ระบบเพื่อดูพอร์ตของคุณ'
-      : 'ยังไม่มีพอร์ตสาธารณะที่พร้อมให้เข้าชม';
+      ? hasVerifiedAccount() ? uiText('คุณยังไม่มีพอร์ต ลองสร้างพอร์ตแรกของคุณ') : uiText('เข้าสู่ระบบเพื่อดูพอร์ตของคุณ')
+      : uiText('ยังไม่มีพอร์ตสาธารณะที่พร้อมให้เข้าชม');
     empty.hidden = cards.childElementCount > 0;
     loadMore.hidden = mode !== 'public' || !publicHasMore;
   }
@@ -105,8 +106,8 @@
       if (generation !== loadGeneration) return portfolios;
       if (!append) portfolios = [];
       loadError.textContent = mode === 'public'
-        ? 'โหลดพอร์ตสาธารณะไม่สำเร็จ กรุณาลองอีกครั้ง'
-        : 'โหลดพอร์ตของคุณไม่สำเร็จ กรุณาลองอีกครั้ง';
+        ? uiText('โหลดพอร์ตสาธารณะไม่สำเร็จ กรุณาลองอีกครั้ง')
+        : uiText('โหลดพอร์ตของคุณไม่สำเร็จ กรุณาลองอีกครั้ง');
       loadError.hidden = false;
       renderCards();
       updateTabs();
@@ -138,11 +139,11 @@
     if (loadingMore || !publicHasMore) return;
     loadingMore = true;
     loadMore.disabled = true;
-    loadMore.textContent = 'กำลังโหลด…';
+    loadMore.textContent = uiText('กำลังโหลด…');
     await reload('public', true);
     loadingMore = false;
     loadMore.disabled = false;
-    loadMore.textContent = 'โหลดพอร์ตเพิ่มเติม';
+    loadMore.textContent = uiText('โหลดพอร์ตเพิ่มเติม');
   });
   document.addEventListener('portfolio:page-changed', renderCards);
   document.addEventListener('portfolio:removed', () => reload(mode));

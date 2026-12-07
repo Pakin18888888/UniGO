@@ -1,5 +1,7 @@
 (function () {
   'use strict';
+  var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const api = window.UniGoApi;
   const store = window.UniGoProfileStore;
@@ -58,7 +60,7 @@
 
   function cacheVerifiedProfile(user, profile) {
     if (!store || typeof store.saveState !== 'function') {
-      throw new Error('ระบบซิงก์โปรไฟล์ยังโหลดไม่พร้อม กรุณาลองใหม่');
+      throw new Error(uiText('ระบบซิงก์โปรไฟล์ยังโหลดไม่พร้อม กรุณาลองใหม่'));
     }
     const persisted = store.getState();
     if (persisted.profile?.userId !== user.id) {
@@ -71,7 +73,7 @@
     const educationSummary = serverProfile.educationType === 'school'
       ? [serverProfile.schoolName, serverProfile.gradeLevel].filter(Boolean).join(' · ')
       : serverProfile.educationType === 'university'
-        ? [serverProfile.universityName, serverProfile.universityYear ? `ปี ${serverProfile.universityYear}` : ''].filter(Boolean).join(' · ')
+        ? [serverProfile.universityName, serverProfile.universityYear ? uiFormat`ปี ${serverProfile.universityYear}` : ''].filter(Boolean).join(' · ')
         : serverProfile.educationType === 'general'
           ? serverProfile.schoolName || educationLabels.general
           : '';
@@ -151,7 +153,7 @@
       }
       const account = cacheVerifiedProfile(user, profile);
       if (!account?.user || account.user.id !== user.id || !account.profile) {
-        throw new Error('ยืนยันบัญชีและโปรไฟล์จากเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่');
+        throw new Error(uiText('ยืนยันบัญชีและโปรไฟล์จากเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่'));
       }
       return account;
     })();
@@ -186,7 +188,7 @@
   async function changeUsername({ currentPassword, newUsername }) {
     const existing = await getCurrentAccount();
     if (!existing?.user || typeof existing.user.id !== 'string') {
-      throw new Error('กรุณาเข้าสู่ระบบใหม่ก่อนเปลี่ยน Username');
+      throw new Error(uiText('กรุณาเข้าสู่ระบบใหม่ก่อนเปลี่ยน Username'));
     }
     const payload = await api.request('/api/v1/auth/username', {
       method: 'PATCH',
@@ -194,7 +196,7 @@
     });
     const user = payload?.data?.user;
     if (!user || user.id !== existing.user.id || user.username !== String(newUsername).trim()) {
-      throw new Error('เซิร์ฟเวอร์ยืนยันการเปลี่ยน Username ไม่สำเร็จ');
+      throw new Error(uiText('เซิร์ฟเวอร์ยืนยันการเปลี่ยน Username ไม่สำเร็จ'));
     }
 
     // The mutation response is server-confirmed. Keep the verified role and
@@ -214,7 +216,7 @@
       method: 'PATCH',
       json: { currentPassword, newPassword, confirmPassword },
     });
-    if (payload?.success !== true) throw new Error('เซิร์ฟเวอร์ยืนยันการเปลี่ยนรหัสผ่านไม่สำเร็จ');
+    if (payload?.success !== true) throw new Error(uiText('เซิร์ฟเวอร์ยืนยันการเปลี่ยนรหัสผ่านไม่สำเร็จ'));
     clearIdentityCache();
     return payload;
   }
@@ -331,10 +333,10 @@
     return request;
   }
 
-  async function login({ identifier, password }) {
+  async function login({ identifier, password, rememberMe }) {
     const loginPayload = await api.request('/api/v1/auth/login', {
       method: 'POST',
-      json: { identifier, password },
+      json: { identifier, password, ...(rememberMe === undefined ? {} : { rememberMe }) },
     });
     const loginUser = requireUser(loginPayload, 'Login failed');
     // The login response may establish a different session; discard the previous account before verification.
@@ -343,7 +345,7 @@
     try {
       user = await getCurrentUser();
     } catch (error) {
-      const verificationError = new Error('เข้าสู่ระบบแล้ว แต่ตรวจสอบ session หรือโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่');
+      const verificationError = new Error(uiText('เข้าสู่ระบบแล้ว แต่ตรวจสอบ session หรือโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่'));
       verificationError.code = 'SESSION_VERIFICATION_FAILED';
       verificationError.status = error?.status;
       verificationError.cachedUserId = error?.cachedUserId || '';
@@ -365,11 +367,11 @@
     try {
       const account = await getProfileForUser(user);
       if (!account?.user || account.user.id !== user.id || !account.profile) {
-        throw new Error('ยืนยันบัญชีและโปรไฟล์จากเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่');
+        throw new Error(uiText('ยืนยันบัญชีและโปรไฟล์จากเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่'));
       }
       return account;
     } catch (error) {
-      const verificationError = new Error('เข้าสู่ระบบแล้ว แต่ตรวจสอบ session หรือโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่');
+      const verificationError = new Error(uiText('เข้าสู่ระบบแล้ว แต่ตรวจสอบ session หรือโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่'));
       verificationError.code = 'SESSION_VERIFICATION_FAILED';
       verificationError.status = error?.status;
       verificationError.cachedUserId = error?.cachedUserId || '';

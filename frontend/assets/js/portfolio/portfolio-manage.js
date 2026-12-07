@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // เมนูในหน้าดูพอร์ต แสดงแก้ไข/ลบเฉพาะพอร์ตที่เราอัปโหลด
 (function () {
   const viewer = document.querySelector('#portfolio-viewer');
@@ -8,7 +10,7 @@
   toggle.type = 'button';
   toggle.className = 'portfolio-more-button';
   toggle.textContent = '•••';
-  toggle.setAttribute('aria-label', 'จัดการพอร์ต');
+  toggle.setAttribute('aria-label', uiText('จัดการพอร์ต'));
   toggle.setAttribute('aria-expanded', 'false');
   const menu = document.createElement('div');
   menu.className = 'portfolio-manage-menu';
@@ -31,15 +33,15 @@
     menu.append(button);
     return button;
   }
-  const editAction = action('แก้ไขพอร์ต', () => {
+  const editAction = action(uiText('แก้ไขพอร์ต'), () => {
     if (!window.UniGoPortfolio.isOwnPortfolio(current) || deleting) return;
     closeMenu();
     if (window.UniGoPortfolio.upload) window.UniGoPortfolio.upload.edit(current);
     else location.href = `Portfolio.html?edit=${encodeURIComponent(current.id)}`;
   });
-  const deleteAction = action('ลบพอร์ต', async () => {
+  const deleteAction = action(uiText('ลบพอร์ต'), async () => {
     if (!window.UniGoPortfolio.isOwnPortfolio(current) || deleting) return;
-    if (!window.confirm('ต้องการลบพอร์ตนี้พร้อมรูปภาพหรือไม่?')) return;
+    if (!window.confirm(uiText('ต้องการลบพอร์ตนี้พร้อมรูปภาพหรือไม่?'))) return;
     const portfolio = current;
     deleting = true;
     menu.querySelectorAll('button').forEach((button) => { button.disabled = true; });
@@ -48,14 +50,14 @@
       window.UniGoSaved.remove('portfolio', portfolio.id).catch(() => {});
       if (current?.id === portfolio.id) window.UniGoPortfolio.viewer.close();
       document.dispatchEvent(new CustomEvent('portfolio:removed', { detail: portfolio }));
-    } catch { window.alert('ลบพอร์ตไม่ได้ กรุณาลองอีกครั้ง'); }
+    } catch { window.alert(uiText('ลบพอร์ตไม่ได้ กรุณาลองอีกครั้ง')); }
     finally {
       deleting = false;
       menu.querySelectorAll('button').forEach((button) => { button.disabled = false; });
       closeMenu();
     }
   });
-  const restoreAction = action('กู้คืนพอร์ต', async () => {
+  const restoreAction = action(uiText('กู้คืนพอร์ต'), async () => {
     if (!window.UniGoPortfolio.isOwnPortfolio(current) || !current?.deletedAt || restoring) return;
     restoring = true;
     restoreAction.disabled = true;
@@ -64,7 +66,7 @@
       document.dispatchEvent(new Event('portfolio:changed'));
       window.UniGoPortfolio.viewer.close();
     } catch (error) {
-      window.alert(error.message || 'กู้คืนพอร์ตไม่ได้ กรุณาลองอีกครั้ง');
+      window.alert(error.message || uiText('กู้คืนพอร์ตไม่ได้ กรุณาลองอีกครั้ง'));
     } finally {
       restoring = false;
       restoreAction.disabled = false;
@@ -84,7 +86,7 @@
       (current?.deletedItems || []).forEach((item) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = `กู้คืนรูป: ${item.title || 'ผลงาน'}`;
+        button.textContent = uiFormat`กู้คืนรูป: ${item.title || uiText('ผลงาน')}`;
         button.addEventListener('click', async () => {
           if (restoring || !window.UniGoPortfolio.isOwnPortfolio(current)) return;
           restoring = true;
@@ -94,7 +96,7 @@
             document.dispatchEvent(new Event('portfolio:changed'));
             window.UniGoPortfolio.viewer.close();
           } catch (error) {
-            window.alert(error.message || 'กู้คืนรูปไม่ได้ กรุณาลองอีกครั้ง');
+            window.alert(error.message || uiText('กู้คืนรูปไม่ได้ กรุณาลองอีกครั้ง'));
           } finally {
             restoring = false;
             button.disabled = false;

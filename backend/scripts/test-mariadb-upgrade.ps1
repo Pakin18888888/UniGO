@@ -37,6 +37,7 @@ try {
     $env:DB_PORT = [string]$Port
     $env:DB_USER = Read-Host 'Dedicated migration account for the empty unigo_upgrade_test database'
 
+    if ([string]::IsNullOrWhiteSpace($env:DB_USER) -or $env:DB_USER -match '^(root|unigo_app)$') { throw 'Use a dedicated isolated migration account.' }
     $securePassword = Read-Host 'Database password' -AsSecureString
     $passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
     $plainPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)

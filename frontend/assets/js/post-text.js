@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 // ย่อข้อความตาม 5 บรรทัดที่แสดงจริง จึงรองรับความกว้างจอที่ต่างกัน
 (function () {
   function attach(content) {
@@ -11,7 +12,7 @@
     // เปลี่ยนเฉพาะการแสดงผล ไม่ตัดหรือแก้ข้อความต้นฉบับ
     function showText() {
       content.classList.toggle('is-collapsed', !expanded);
-      button.textContent = expanded ? 'แสดงน้อยลง' : 'แสดงเพิ่มเติม';
+      button.textContent = expanded ? uiText('แสดงน้อยลง') : uiText('แสดงเพิ่มเติม');
       button.setAttribute('aria-expanded', String(expanded));
     }
 

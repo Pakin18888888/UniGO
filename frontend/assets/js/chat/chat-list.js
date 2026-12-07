@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // จัดการรายการแชท คำค้น ตัวกรอง และเลือกห้องจากข้อมูลของระบบ
 (function () {
   const namespace = window.UniGoChat;
@@ -31,9 +33,9 @@
     if (Number.isNaN(date.getTime())) return '';
     const now = new Date();
     if (date.toDateString() === now.toDateString()) {
-      return new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit' }).format(date);
+      return new Intl.DateTimeFormat((window.UniGoPreferences?.locale || 'th-TH'), { hour: '2-digit', minute: '2-digit' }).format(date);
     }
-    return new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short' }).format(date);
+    return new Intl.DateTimeFormat((window.UniGoPreferences?.locale || 'th-TH'), { day: 'numeric', month: 'short' }).format(date);
   }
 
   function displayName(chat) {
@@ -118,7 +120,7 @@
       const unread = document.createElement('span');
       unread.className = 'chat-unread-count';
       unread.textContent = String(chat.unreadCount);
-      unread.setAttribute('aria-label', `${chat.unreadCount} ข้อความที่ยังไม่อ่าน`);
+      unread.setAttribute('aria-label', uiFormat`${chat.unreadCount} ข้อความที่ยังไม่อ่าน`);
       meta.append(unread);
     }
     row.append(meta);
@@ -148,11 +150,11 @@
       const empty = document.createElement('p');
       empty.className = 'chat-list-empty';
       if (state.chats.length === 0 && !state.query && state.filter === 'all') {
-        empty.textContent = 'ยังไม่มีรายการแชท';
+        empty.textContent = uiText('ยังไม่มีรายการแชท');
       } else if (state.query) {
-        empty.textContent = 'ไม่พบรายการแชทที่ตรงกับคำค้น';
+        empty.textContent = uiText('ไม่พบรายการแชทที่ตรงกับคำค้น');
       } else {
-        empty.textContent = 'ไม่พบแชทในหมวดนี้';
+        empty.textContent = uiText('ไม่พบแชทในหมวดนี้');
       }
       listItems.append(empty);
       return;
@@ -163,23 +165,23 @@
   // โหลดบัญชีปัจจุบันและรายการห้องจาก service; เมื่อไม่มี adapter จะแสดงสถานะจริง
   async function loadChats(expectedUserId = '') {
     const requestId = ++state.loadRequest;
-    setStatus('กำลังโหลดรายการแชท…', false);
-    roomEmptyStatus.textContent = 'รายการแชทจะแสดงเมื่อเชื่อมต่อระบบแล้ว';
+    setStatus(uiText('กำลังโหลดรายการแชท…'), false);
+    roomEmptyStatus.textContent = uiText('รายการแชทจะแสดงเมื่อเชื่อมต่อระบบแล้ว');
     if (!namespace.service.isReady()) {
       if (requestId !== state.loadRequest) return;
       state.loaded = false;
-      setStatus('ระบบบัญชีและแชทยังไม่พร้อมเชื่อมต่อ', true);
-      roomEmptyStatus.textContent = 'ระบบแชทยังไม่พร้อมเชื่อมต่อ';
+      setStatus(uiText('ระบบบัญชีและแชทยังไม่พร้อมเชื่อมต่อ'), true);
+      roomEmptyStatus.textContent = uiText('ระบบแชทยังไม่พร้อมเชื่อมต่อ');
       return;
     }
     let stage = 'session';
     try {
       const user = await namespace.service.getCurrentUser();
       if (requestId !== state.loadRequest) return;
-      if (!user || !user.id || (expectedUserId && String(user.id) !== String(expectedUserId))) throw new Error('ไม่พบข้อมูลบัญชีปัจจุบัน');
+      if (!user || !user.id || (expectedUserId && String(user.id) !== String(expectedUserId))) throw new Error(uiText('ไม่พบข้อมูลบัญชีปัจจุบัน'));
       const verifiedProfile = window.UniGoProfileStore.getVerifiedCurrentProfile();
       if (!verifiedProfile || verifiedProfile.userId !== String(user.id)) {
-        throw new Error('ยืนยันบัญชีแชทกับ session ปัจจุบันไม่ได้');
+        throw new Error(uiText('ยืนยันบัญชีแชทกับ session ปัจจุบันไม่ได้'));
       }
       stage = 'rooms';
       const chats = await namespace.service.listChats(String(user.id));
@@ -189,7 +191,7 @@
       state.chats = sortChats(Array.isArray(chats) ? chats.filter((chat) => chat && chat.id) : []);
       state.loaded = true;
       setStatus('', false);
-      roomEmptyStatus.textContent = state.chats.length ? 'เลือกแชทจากรายการเพื่อเริ่มสนทนา' : 'เมื่อมีรายการแชท รายการจะแสดงที่นี่';
+      roomEmptyStatus.textContent = state.chats.length ? uiText('เลือกแชทจากรายการเพื่อเริ่มสนทนา') : uiText('เมื่อมีรายการแชท รายการจะแสดงที่นี่');
       renderList();
     } catch (error) {
       if (requestId !== state.loadRequest) return;
@@ -201,13 +203,13 @@
       const path = stage === 'session' ? '/api/v1/auth/me' : '/api/v1/chat/rooms';
       const code = typeof error?.code === 'string' && /^[A-Z0-9_]{1,50}$/.test(error.code)
         ? error.code : (statusCode ? `HTTP_${statusCode}` : 'NETWORK_OR_RESPONSE_ERROR');
-      const message = statusCode === 401 ? 'กรุณาเข้าสู่ระบบใหม่เพื่อดูรายการแชท'
-        : statusCode === 403 ? 'บัญชีนี้ไม่มีสิทธิ์ดูรายการแชท'
-          : statusCode === 429 ? 'โหลดรายการแชทบ่อยเกินไป กรุณารอสักครู่'
-            : statusCode >= 500 ? 'ระบบแชทขัดข้องชั่วคราว'
-              : 'เชื่อมต่อรายการแชทไม่ได้';
+      const message = statusCode === 401 ? uiText('กรุณาเข้าสู่ระบบใหม่เพื่อดูรายการแชท')
+        : statusCode === 403 ? uiText('บัญชีนี้ไม่มีสิทธิ์ดูรายการแชท')
+          : statusCode === 429 ? uiText('โหลดรายการแชทบ่อยเกินไป กรุณารอสักครู่')
+            : statusCode >= 500 ? uiText('ระบบแชทขัดข้องชั่วคราว')
+              : uiText('เชื่อมต่อรายการแชทไม่ได้');
       setStatus(message, true, { operation: 'chat-room-list', method: 'GET', path, status: statusCode, code });
-      roomEmptyStatus.textContent = 'โหลดรายการแชทไม่ได้ในขณะนี้';
+      roomEmptyStatus.textContent = uiText('โหลดรายการแชทไม่ได้ในขณะนี้');
     }
   }
 
@@ -276,7 +278,7 @@
       state.selectedButton = null;
       renderList();
       namespace.messages.closeChat();
-      setStatus(account?.status === 'pending' ? 'กำลังตรวจสอบบัญชี' : 'กรุณาเข้าสู่ระบบเพื่อดูแชท', false);
+      setStatus(account?.status === 'pending' ? uiText('กำลังตรวจสอบบัญชี') : uiText('กรุณาเข้าสู่ระบบเพื่อดูแชท'), false);
       return;
     }
     if (state.user?.id !== account.user.id) {

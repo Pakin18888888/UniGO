@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 const resetLinkState = document.querySelector('#reset-link-state');
 const resetFormState = document.querySelector('#reset-form-state');
 const resetSuccess = document.querySelector('#reset-success');
@@ -21,10 +22,10 @@ function setResetFieldError(input, message) {
 // คืนข้อความ error โดยเปรียบเทียบรหัสผ่านตรงตามตัวอักษรทุกตัว
 function getResetFieldError(input) {
   if (input.value.length === 0) {
-    return input === resetPassword ? 'กรุณากรอกรหัสผ่านใหม่' : 'กรุณายืนยันรหัสผ่านใหม่';
+    return input === resetPassword ? uiText('กรุณากรอกรหัสผ่านใหม่') : uiText('กรุณายืนยันรหัสผ่านใหม่');
   }
   if (input === resetConfirmation && input.value !== resetPassword.value) {
-    return 'รหัสผ่านใหม่ไม่ตรงกัน';
+    return uiText('รหัสผ่านใหม่ไม่ตรงกัน');
   }
   return '';
 }
@@ -65,7 +66,7 @@ function toggleResetPasswordVisibility(event) {
   const visible = button.getAttribute('aria-pressed') !== 'true';
   input.type = visible ? 'text' : 'password';
   button.setAttribute('aria-pressed', String(visible));
-  button.textContent = visible ? 'ซ่อน' : 'แสดง';
+  button.textContent = visible ? uiText('ซ่อน') : uiText('แสดง');
 }
 
 // ส่งรหัสผ่านใหม่และล้างค่าลับเมื่อ Backend ยืนยันแล้ว
@@ -103,7 +104,7 @@ async function handleResetSubmit(event) {
   });
   resetToggleButtons.forEach((button) => {
     button.setAttribute('aria-pressed', 'false');
-    button.textContent = 'แสดง';
+    button.textContent = uiText('แสดง');
   });
   resetFormState.hidden = true;
   resetSuccess.hidden = false;
@@ -120,7 +121,7 @@ function initializeResetPage() {
     resetFormState.hidden = false;
     return;
   }
-  invalid.textContent = 'ลิงก์ตั้งรหัสผ่านไม่ถูกต้องหรือไม่มี token';
+  invalid.textContent = uiText('ลิงก์ตั้งรหัสผ่านไม่ถูกต้องหรือไม่มี token');
   invalid.hidden = false;
 }
 

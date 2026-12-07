@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const API_PREFIX = '/api/v1';
   const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -9,7 +10,10 @@
       const message = typeof payload?.message === 'string' && payload.message.trim()
         ? payload.message
         : fallbackMessage;
-      super(message);
+      const code = payload?.error?.code || payload?.code;
+      super(window.UniGoPreferences?.locale === 'en-GB'
+        ? window.UniGoEnglish?.[message] || window.UniGoPreferences.error({ code, status })
+        : message);
       this.name = 'ApiError';
       this.status = status;
       this.code = payload?.error?.code || payload?.code || null;
@@ -86,10 +90,10 @@
 
     if (!response.ok || payload?.success === false) {
       const fallback = response.status >= 500
-        ? 'ระบบขัดข้องชั่วคราว กรุณาลองใหม่'
+        ? uiText('ระบบขัดข้องชั่วคราว กรุณาลองใหม่')
         : response.status === 401
-          ? 'กรุณาเข้าสู่ระบบใหม่'
-          : 'คำขอไม่สำเร็จ กรุณาตรวจสอบข้อมูลแล้วลองใหม่';
+          ? uiText('กรุณาเข้าสู่ระบบใหม่')
+          : uiText('คำขอไม่สำเร็จ กรุณาตรวจสอบข้อมูลแล้วลองใหม่');
       throw new ApiError(response.status, payload, fallback);
     }
 

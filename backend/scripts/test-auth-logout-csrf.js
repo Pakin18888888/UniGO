@@ -5,7 +5,8 @@ const crypto = require('node:crypto');
 const mysql = require('mysql2/promise');
 
 const baseUrl = process.env.UNIGO_AUTH_TEST_BASE_URL || 'http://127.0.0.1:3111';
-const expectedDatabase = 'unigo_integration_test';
+const expectedDatabase = process.env.UNIGO_ACCOUNT_TEST_DATABASE || 'unigo_integration_test';
+assert(['unigo_integration_test','unigo_account_test'].includes(expectedDatabase), 'Database is not allowlisted');
 const origin = new URL(baseUrl).origin;
 const results = [];
 let connection;
@@ -85,7 +86,7 @@ function mysqlConfig() {
   const required = ['APP_DB_HOST', 'APP_DB_PORT', 'APP_DB_USER', 'APP_DB_PASSWORD', 'APP_DB_NAME'];
   for (const key of required) assert(process.env[key], `Missing isolated database setting: ${key}`);
   assert(process.env.UNIGO_ISOLATED_TEST === '1', 'Isolated test mode is required');
-  assert(process.env.APP_DB_NAME === expectedDatabase, 'Refusing any database other than unigo_integration_test');
+  assert(process.env.APP_DB_NAME === expectedDatabase && ['unigo_integration_test','unigo_account_test'].includes(expectedDatabase), 'Refusing non-allowlisted isolated database');
   assert(!/^(root|unigo_app)$/i.test(process.env.APP_DB_USER), 'Dedicated non-production database account required');
   return {
     host: process.env.APP_DB_HOST,
@@ -111,7 +112,7 @@ async function verifyDatabase() {
     "SELECT COUNT(*) AS total FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
   );
   const [[migrationCount]] = await connection.query('SELECT COUNT(*) AS total FROM schema_migrations');
-  assert(Number(tableCount.total) === 25 && Number(migrationCount.total) === 24,
+  assert(Number(tableCount.total) === 26 && Number(migrationCount.total) === 25,
     'Integrated test schema identity check failed');
   const [required] = await connection.query(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('users','profiles','sessions','schema_migrations')"

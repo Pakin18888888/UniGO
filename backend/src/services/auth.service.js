@@ -58,7 +58,7 @@ async function registerUser(data) {
 async function loginUser(identifier, password) {
     const [rows] = await pool.execute(
         `SELECT
-       id,
+       CAST(id AS CHAR) AS id,
        username,
        email,
        password_hash,
@@ -104,7 +104,7 @@ function createAuthError(status, code, message) {
 
 async function lockAndVerifyPassword(connection, userId, sessionVersion, currentPassword) {
     const [rows] = await connection.execute(
-        `SELECT CAST(id AS CHAR) AS id, password_hash, is_active, session_version
+        `SELECT CAST(id AS CHAR) AS id, email, role, password_hash, is_active, session_version
          FROM users WHERE id = ? FOR UPDATE`,
         [String(userId)]
     );
@@ -173,6 +173,8 @@ async function changePassword(userId, sessionVersion, currentPassword, newPasswo
 }
 
 module.exports = {
+    lockAndVerifyPassword,
+    createAuthError,
     registerUser,
     loginUser,
     changeUsername,

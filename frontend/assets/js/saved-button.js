@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // สร้างปุ่มบันทึกแบบเดียวกันให้โพสต์ พอร์ต และข้อสอบ
 window.createSavedButton = function (item) {
   const button = document.createElement("button");
@@ -15,9 +17,9 @@ window.createSavedButton = function (item) {
     button.setAttribute("aria-pressed", String(saved));
     if (icon) {
       const label = item.type === 'portfolio' ? 'พอร์ต' : item.type === 'exam' ? 'ข้อสอบ' : 'โพสต์';
-      button.setAttribute("aria-label", saved ? `ยกเลิกบันทึก${label}` : `บันทึก${label}`);
+      button.setAttribute("aria-label", saved ? uiFormat`ยกเลิกบันทึก${label}` : uiFormat`บันทึก${label}`);
       icon.src = saved ? "assets/icons/save-active.svg" : "assets/icons/save.svg";
-    } else button.textContent = saved ? "★ บันทึกแล้ว" : "☆ บันทึก";
+    } else button.textContent = saved ? uiText("★ บันทึกแล้ว") : uiText("☆ บันทึก");
   }
   showState(false);
 
@@ -30,8 +32,8 @@ window.createSavedButton = function (item) {
     showState(saved);
   }).catch(() => {
     button.disabled = true;
-    button.setAttribute("aria-label", "บันทึกไม่ได้");
-    if (!icon) button.textContent = "บันทึกไม่ได้";
+    button.setAttribute("aria-label", uiText("บันทึกไม่ได้"));
+    if (!icon) button.textContent = uiText("บันทึกไม่ได้");
   });
 
   button.addEventListener("click", async () => {
@@ -42,8 +44,8 @@ window.createSavedButton = function (item) {
       else await window.UniGoSaved.save(item);
       showState(!saved);
     } catch {
-      button.setAttribute("aria-label", "บันทึกไม่สำเร็จ ลองใหม่");
-      if (!icon) button.textContent = "ลองใหม่";
+      button.setAttribute("aria-label", uiText("บันทึกไม่สำเร็จ ลองใหม่"));
+      if (!icon) button.textContent = uiText("ลองใหม่");
     }
     button.disabled = false;
   });

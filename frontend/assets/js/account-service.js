@@ -1,11 +1,12 @@
 // Shared account facade. Authentication is always verified by the server.
 (function () {
   'use strict';
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const store = window.UniGoProfileStore;
 
   function auth() {
-    if (!window.UniGoAuth) throw new Error('ระบบบัญชียังเชื่อมต่อไม่พร้อม');
+    if (!window.UniGoAuth) throw new Error(uiText('ระบบบัญชียังเชื่อมต่อไม่พร้อม'));
     return window.UniGoAuth;
   }
 
@@ -37,7 +38,7 @@
   async function request(method, data) {
     const adapter = auth();
     if (typeof adapter[method] !== 'function') {
-      throw new Error('ฟีเจอร์นี้ยังไม่รองรับโดย Backend');
+      throw new Error(uiText('ฟีเจอร์นี้ยังไม่รองรับโดย Backend'));
     }
     return adapter[method](data);
   }

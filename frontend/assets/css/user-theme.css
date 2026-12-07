@@ -1,0 +1,34 @@
+html[data-user-theme="dark"] {
+  color-scheme: dark;
+  --background: #111d2b; --ink: #e7f0fa; --soft: #203043; --pale: #263e57; --muted: #b2c4d8;
+  --card-bg: #1c2b3c; --border-color: #486078;
+  --user-surface: #1c2b3c; --user-border: #486078;
+  background: var(--background); color: var(--ink);
+}
+html[data-user-theme="dark"] :is(body, main, .login-page, .login-panel, .profile-page, .page-layout) { background-color: var(--background); color: var(--ink); }
+html[data-user-theme="dark"] :is(dialog, aside, article, nav, input, textarea, select, [role="menu"], [class*="-card"], [class*="-panel"], [class*="-sidebar"], [class*="-dropdown"], [class*="-bubble"], .settings-navigation, .settings-footer, .settings-panels) {
+  background-color: var(--user-surface); color: var(--ink); border-color: var(--user-border);
+}
+html[data-user-theme="dark"] :is(h1,h2,h3,h4,h5,label,legend,p,small,time, [class*="-title"],[class*="-caption"],[class*="-name"]) { color: inherit; }
+html[data-user-theme="dark"] :is(input,textarea)::placeholder { color: var(--muted); }
+html[data-user-theme="dark"] a { color: #85c5ff; }
+html[data-user-theme="dark"] :focus-visible { outline: 2px solid #84c7ff; outline-offset: 2px; }
+
+html[data-user-theme="dark"] :is(.chat-workspace, .chat-room-pane, .chat-room-header, .chat-composer, .chat-add-dialog, .chat-group-menu, .settings-menu, .settings-form, .exam-record, .university-faculty-accordion, .university-admission-item) {
+  background: var(--user-surface);
+  color: var(--ink);
+  border-color: var(--user-border);
+}
+html[data-user-theme="dark"] :is(.chat-message-list, .chat-room-empty, .settings-nav-tab, .chat-filter, .login-field input) {
+  color: var(--ink);
+  background-color: var(--soft);
+}
+html[data-user-theme="dark"] :is(.nav-link.active, .settings-nav-tab.is-active, .chat-filter.is-selected, .chat-message.is-own .chat-message-bubble) {
+  color: #eaf5ff;
+  background-color: #174c80;
+}
+html[data-user-theme="dark"] :is(.chat-message-meta, .exam-record-meta, .university-result-subtitle) { color: var(--muted); }
+html[data-user-theme="dark"] .topbar a { color: white; }
+html[data-user-theme="dark"] .login-hero { background: linear-gradient(145deg, #1d4267, #0754a5); }
+html[data-user-theme="dark"] .login-brand { color: white; }
+html[data-user-theme="dark"] :is(.login-field-error, .is-error, .field-error) { color: #ffb2ac; }

@@ -41,8 +41,8 @@ async function checkDatabase() {
     console.log('Tables:', tableRows[0].total_tables);
     console.log('Users:', userRows[0].total_users);
 
-    if (Number(tableRows[0].total_tables) !== 25) {
-      throw new Error('Expected 25 tables (24 application tables plus schema_migrations).');
+    if (Number(tableRows[0].total_tables) !== 26) {
+      throw new Error('Expected 26 tables (25 application tables plus schema_migrations).');
     }
 
     console.log('Database check passed.');

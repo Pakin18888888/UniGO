@@ -140,4 +140,19 @@ function validatePasswordChange(body) {
     return { ok: true, data: { currentPassword, newPassword } };
 }
 
-module.exports = { validateRegister, validateUsernameChange, validatePasswordChange };
+function validateSecurityAction(action, body) {
+    const fields = { requestEmail: ['currentPassword', 'newEmail'], confirmEmail: ['token'], deactivate: ['currentPassword', 'confirm'] }[action];
+    const invalid = (code, status = 422) => ({ ok: false, code, status });
+    if (!fields || !isPlainBody(body) || Object.keys(body).some(key => !fields.includes(key))) return invalid('INVALID_FIELDS', 400);
+    if (action === 'confirmEmail') return typeof body.token === 'string' && /^[a-f0-9]{64}$/.test(body.token)
+        ? { ok: true, token: body.token } : invalid('INVALID_VERIFICATION', 400);
+    const password = body.currentPassword;
+    if (typeof password !== 'string' || !password || Buffer.byteLength(password) > 72) return invalid('PASSWORD_REQUIRED');
+    if (action === 'deactivate') return body.confirm === true ? { ok: true, password } : invalid('CONFIRM_REQUIRED');
+    const email = typeof body.newEmail === 'string' && body.newEmail.trim().toLowerCase();
+    // A single mailbox, never an SMTP recipient list or formatted address.
+    if (!email || email.length > 254 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email)) return invalid('INVALID_EMAIL');
+    return { ok: true, password, email };
+}
+
+module.exports = { validateSecurityAction, validateRegister, validateUsernameChange, validatePasswordChange };

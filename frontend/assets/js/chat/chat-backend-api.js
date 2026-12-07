@@ -1,5 +1,7 @@
 (function () {
   'use strict';
+  var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const api = window.UniGoApi;
   const store = window.UniGoProfileStore;
@@ -7,12 +9,12 @@
   const socketUrl = '/socket.io/socket.io.js';
   const state = { socket: null, userId: '', accountId: '', active: null, generation: 0 };
   const userCache = new Map();
-  if (!api || !store || !auth) throw new Error('ระบบแชทต้องใช้ API และบัญชีที่ผ่านการตรวจสอบ');
+  if (!api || !store || !auth) throw new Error(uiText('ระบบแชทต้องใช้ API และบัญชีที่ผ่านการตรวจสอบ'));
 
   function chatError(code, message) { const error = new Error(message); error.code = code; return error; }
-  function assertId(value, label = 'รหัส') {
+  function assertId(value, label = uiText('รหัส')) {
     const id = String(value ?? '');
-    if (!/^\d+$/.test(id)) throw chatError('CHAT_INVALID_ID', `${label}ไม่ถูกต้อง`);
+    if (!/^\d+$/.test(id)) throw chatError('CHAT_INVALID_ID', uiFormat`${label}ไม่ถูกต้อง`);
     return id;
   }
 
@@ -22,7 +24,7 @@
     const profile = store.getVerifiedCurrentProfile();
     if (typeof userId !== 'string' || !/^\d+$/.test(userId) || !profile || profile.userId !== userId
       || !store.isCurrentAccountVerified(userId)) {
-      throw chatError('CHAT_ACCOUNT_UNVERIFIED', 'กรุณายืนยันบัญชีและโปรไฟล์ก่อนใช้แชท');
+      throw chatError('CHAT_ACCOUNT_UNVERIFIED', uiText('กรุณายืนยันบัญชีและโปรไฟล์ก่อนใช้แชท'));
     }
     if (state.accountId !== userId) {
       destroySocket(); userCache.clear(); state.accountId = userId;
@@ -46,7 +48,7 @@
     const type = room.room_type === 'group' ? 'group' : 'direct';
     return {
       id: String(room.id), type,
-      displayName: type === 'group' ? (room.name || 'กลุ่มแชท') : (other?.display_name || other?.username || 'บัญชีผู้ใช้'),
+      displayName: type === 'group' ? (room.name || uiText('กลุ่มแชท')) : (other?.display_name || other?.username || uiText('บัญชีผู้ใช้')),
       role: '', avatarUrl: type === 'direct' ? (other?.avatar_url || '') : '', username: type === 'direct' ? (other?.username || '') : '',
       friend: type === 'direct' && other ? { id: String(other.user_id), displayName: other.display_name || other.username || '', username: other.username || '', role: '', avatarUrl: other.avatar_url || '' } : null,
       participants: participants.map((person) => ({ user_id: String(person.user_id), username: person.username || '', display_name: person.display_name || '', avatar_url: person.avatar_url || '' })),
@@ -61,7 +63,7 @@
     const { userId } = await verifiedAccount();
     const payload = await api.request('/api/v1/chat/rooms');
     const rooms = payload?.data?.rooms;
-    if (!Array.isArray(rooms)) throw chatError('CHAT_BAD_RESPONSE', 'รูปแบบรายการห้องแชทไม่ถูกต้อง');
+    if (!Array.isArray(rooms)) throw chatError('CHAT_BAD_RESPONSE', uiText('รูปแบบรายการห้องแชทไม่ถูกต้อง'));
     return rooms.map((room) => normalizeRoom(room, userId));
   }
 
@@ -69,7 +71,7 @@
     const term = String(query || '').trim();
     if (!term) return [];
     const social = window.UniGoSocialApi;
-    if (typeof social?.searchUsers !== 'function') throw chatError('CHAT_SEARCH_UNAVAILABLE', 'ระบบค้นหาผู้ใช้ยังไม่พร้อม');
+    if (typeof social?.searchUsers !== 'function') throw chatError('CHAT_SEARCH_UNAVAILABLE', uiText('ระบบค้นหาผู้ใช้ยังไม่พร้อม'));
     let result;
     try {
       result = await social.searchUsers(term, { limit: 20 });
@@ -78,9 +80,9 @@
       throw error;
     }
     const users = result?.users;
-    if (!Array.isArray(users)) throw chatError('CHAT_BAD_RESPONSE', 'รูปแบบผลค้นหาผู้ใช้ไม่ถูกต้อง');
+    if (!Array.isArray(users)) throw chatError('CHAT_BAD_RESPONSE', uiText('รูปแบบผลค้นหาผู้ใช้ไม่ถูกต้อง'));
     const currentUserId = store.getVerifiedCurrentUserId();
-    if (typeof currentUserId !== 'string' || !store.isCurrentAccountVerified(currentUserId)) throw chatError('CHAT_ACCOUNT_UNVERIFIED', 'กรุณายืนยันบัญชีก่อนค้นหาผู้ใช้');
+    if (typeof currentUserId !== 'string' || !store.isCurrentAccountVerified(currentUserId)) throw chatError('CHAT_ACCOUNT_UNVERIFIED', uiText('กรุณายืนยันบัญชีก่อนค้นหาผู้ใช้'));
     const mapped = users.filter((user) => String(user.id) !== currentUserId).map((user) => ({
       id: String(user.id), username: user.username || '', displayName: user.displayName || user.display_name || user.username || '',
       avatarUrl: user.avatarUrl || user.avatar_url || '', role: user.role || '',
@@ -90,17 +92,17 @@
   }
 
   function emitJoin(socket, subscription) {
-    if (!socket || !socket.connected || state.active !== subscription) return Promise.reject(chatError('CHAT_SOCKET_OFFLINE', 'การเชื่อมต่อแชทขาดหาย'));
+    if (!socket || !socket.connected || state.active !== subscription) return Promise.reject(chatError('CHAT_SOCKET_OFFLINE', uiText('การเชื่อมต่อแชทขาดหาย')));
     subscription.joined = false;
     const generation = ++state.generation;
     return new Promise((resolve, reject) => {
-      subscription.joinTimer = window.setTimeout(() => reject(chatError('CHAT_JOIN_TIMEOUT', 'เข้าห้องแชทไม่สำเร็จ กรุณาลองใหม่')), 10000);
+      subscription.joinTimer = window.setTimeout(() => reject(chatError('CHAT_JOIN_TIMEOUT', uiText('เข้าห้องแชทไม่สำเร็จ กรุณาลองใหม่'))), 10000);
       socket.timeout(10000).emit('chat:join', { roomId: subscription.roomId }, (timeoutError, response) => {
         if (subscription.joinTimer) window.clearTimeout(subscription.joinTimer);
-        if (state.active !== subscription || generation !== state.generation) return reject(chatError('CHAT_ROOM_CHANGED', 'ห้องแชทเปลี่ยนแล้ว'));
-        if (timeoutError) return reject(chatError('CHAT_JOIN_TIMEOUT', 'ยืนยันการเข้าห้องแชทไม่สำเร็จ'));
+        if (state.active !== subscription || generation !== state.generation) return reject(chatError('CHAT_ROOM_CHANGED', uiText('ห้องแชทเปลี่ยนแล้ว')));
+        if (timeoutError) return reject(chatError('CHAT_JOIN_TIMEOUT', uiText('ยืนยันการเข้าห้องแชทไม่สำเร็จ')));
         if (!response?.success || String(response.data?.roomId) !== subscription.roomId) {
-          return reject(chatError(response?.error?.code || 'CHAT_JOIN_REJECTED', response?.error?.message || 'ไม่มีสิทธิ์เข้าห้องแชทนี้'));
+          return reject(chatError(response?.error?.code || 'CHAT_JOIN_REJECTED', response?.error?.message || uiText('ไม่มีสิทธิ์เข้าห้องแชทนี้')));
         }
         subscription.joined = true;
         resolve(response.data);
@@ -110,16 +112,16 @@
 
   async function getMessagesPage(chatId, options = {}) {
     await verifiedAccount();
-    const id = assertId(chatId, 'รหัสห้อง');
+    const id = assertId(chatId, uiText('รหัสห้อง'));
     const params = new URLSearchParams({ page: String(options.page || 1), limit: String(options.limit || 100) });
     const payload = await api.request(`/api/v1/chat/rooms/${encodeURIComponent(id)}/messages?${params.toString()}`);
     const data = payload?.data;
-    if (!data || !Array.isArray(data.messages) || !data.pagination) throw chatError('CHAT_BAD_RESPONSE', 'รูปแบบประวัติข้อความไม่ถูกต้อง');
+    if (!data || !Array.isArray(data.messages) || !data.pagination) throw chatError('CHAT_BAD_RESPONSE', uiText('รูปแบบประวัติข้อความไม่ถูกต้อง'));
     return { messages: data.messages.map(normalizeMessage), pagination: data.pagination };
   }
 
   function notifyError(error) {
-    window.dispatchEvent(new CustomEvent('unigo-chat-error', { detail: { code: error?.code || 'CHAT_ERROR', message: error?.message || 'เกิดข้อผิดพลาดในแชท' } }));
+    window.dispatchEvent(new CustomEvent('unigo-chat-error', { detail: { code: error?.code || 'CHAT_ERROR', message: error?.message || uiText('เกิดข้อผิดพลาดในแชท') } }));
   }
 
   function revalidateSocketSession(socket, subscription) {
@@ -136,7 +138,7 @@
     state.generation += 1;
     if (state.active?.joinTimer) window.clearTimeout(state.active.joinTimer);
     if (state.active?.readyTimer) window.clearTimeout(state.active.readyTimer);
-    state.active?.rejectReady?.(chatError('CHAT_ROOM_CHANGED', 'ห้องแชทถูกปิดหรือเปลี่ยนแล้ว'));
+    state.active?.rejectReady?.(chatError('CHAT_ROOM_CHANGED', uiText('ห้องแชทถูกปิดหรือเปลี่ยนแล้ว')));
     state.active = null;
     const socket = state.socket;
     state.socket = null;
@@ -145,7 +147,7 @@
   }
 
   function createSocket(userId) {
-    if (typeof window.io !== 'function') throw chatError('CHAT_SOCKET_UNAVAILABLE', 'ไม่พบ Socket.IO client');
+    if (typeof window.io !== 'function') throw chatError('CHAT_SOCKET_UNAVAILABLE', uiText('ไม่พบ Socket.IO client'));
     const socket = window.io({ autoConnect: false, withCredentials: true });
     state.socket = socket;
     state.userId = userId;
@@ -161,7 +163,7 @@
       active.onMessage(normalizeMessage(message));
     });
     socket.on('chat:error', (error) => {
-      const safe = chatError(error?.code || 'CHAT_ERROR', error?.message || 'เกิดข้อผิดพลาดในแชท');
+      const safe = chatError(error?.code || 'CHAT_ERROR', error?.message || uiText('เกิดข้อผิดพลาดในแชท'));
       notifyError(safe);
       if (safe.code === 'UNAUTHORIZED') {
         socket.disconnect();
@@ -172,10 +174,10 @@
   }
 
   function subscribeToChat({ chatId, onMessage }) {
-    const roomId = assertId(chatId, 'รหัสห้อง');
+    const roomId = assertId(chatId, uiText('รหัสห้อง'));
     if (typeof onMessage !== 'function') throw new TypeError('Chat listener is required.');
     const userId = store.getVerifiedCurrentUserId();
-    if (!userId || !store.isCurrentAccountVerified(userId)) throw chatError('CHAT_ACCOUNT_UNVERIFIED', 'กรุณายืนยันบัญชีก่อนเข้าห้องแชท');
+    if (!userId || !store.isCurrentAccountVerified(userId)) throw chatError('CHAT_ACCOUNT_UNVERIFIED', uiText('กรุณายืนยันบัญชีก่อนเข้าห้องแชท'));
     if (state.accountId !== userId) {
       destroySocket(); userCache.clear(); state.accountId = userId;
     }
@@ -192,11 +194,11 @@
       subscription.resolveReady = resolve; subscription.rejectReady = reject;
     });
     subscription.readyTimer = window.setTimeout(() => {
-      subscription.rejectReady?.(chatError('CHAT_SOCKET_CONNECTION_TIMEOUT', 'เชื่อมต่อห้องแชทไม่สำเร็จ กรุณาลองใหม่'));
+      subscription.rejectReady?.(chatError('CHAT_SOCKET_CONNECTION_TIMEOUT', uiText('เชื่อมต่อห้องแชทไม่สำเร็จ กรุณาลองใหม่')));
       subscription.rejectReady = null;
     }, 15000);
     socket.on('connect_error', () => {
-      const error = chatError('CHAT_SOCKET_CONNECTION_FAILED', 'เชื่อมต่อ Live Chat ไม่สำเร็จ');
+      const error = chatError('CHAT_SOCKET_CONNECTION_FAILED', uiText('เชื่อมต่อ Live Chat ไม่สำเร็จ'));
       notifyError(error);
       subscription.rejectReady?.(error); subscription.rejectReady = null;
     });
@@ -232,17 +234,17 @@
 
   async function sendMessage({ chatId, text }) {
     const { userId } = await verifiedAccount();
-    const roomId = assertId(chatId, 'รหัสห้อง');
+    const roomId = assertId(chatId, uiText('รหัสห้อง'));
     const content = String(text || '').trim();
-    if (!content || content.length > 2000) throw chatError('CHAT_INVALID_MESSAGE', 'ข้อความต้องมีความยาวไม่เกิน 2,000 ตัวอักษร');
+    if (!content || content.length > 2000) throw chatError('CHAT_INVALID_MESSAGE', uiText('ข้อความต้องมีความยาวไม่เกิน 2,000 ตัวอักษร'));
     const socket = state.socket; const subscription = state.active;
     if (!socket?.connected || !subscription?.joined || subscription.roomId !== roomId || state.userId !== userId) {
-      throw chatError('CHAT_SOCKET_OFFLINE', 'ยังไม่ได้เชื่อมต่อห้องแชท กรุณารอแล้วลองส่งอีกครั้ง');
+      throw chatError('CHAT_SOCKET_OFFLINE', uiText('ยังไม่ได้เชื่อมต่อห้องแชท กรุณารอแล้วลองส่งอีกครั้ง'));
     }
     const response = await new Promise((resolve, reject) => {
       socket.timeout(10000).emit('chat:send', { roomId, content }, (timeoutError, ack) => {
-        if (timeoutError) return reject(chatError('CHAT_ACK_TIMEOUT', 'ยังไม่ได้รับคำยืนยันจากระบบ ข้อความอาจถูกบันทึกแล้ว จึงไม่ส่งซ้ำอัตโนมัติ'));
-        if (!ack?.success || !ack.data?.id) return reject(chatError(ack?.error?.code || 'CHAT_SEND_REJECTED', ack?.error?.message || 'ระบบไม่ยืนยันการบันทึกข้อความ'));
+        if (timeoutError) return reject(chatError('CHAT_ACK_TIMEOUT', uiText('ยังไม่ได้รับคำยืนยันจากระบบ ข้อความอาจถูกบันทึกแล้ว จึงไม่ส่งซ้ำอัตโนมัติ')));
+        if (!ack?.success || !ack.data?.id) return reject(chatError(ack?.error?.code || 'CHAT_SEND_REJECTED', ack?.error?.message || uiText('ระบบไม่ยืนยันการบันทึกข้อความ')));
         resolve(ack.data);
       });
     });
@@ -256,7 +258,7 @@
     },
     async listChats({ userId } = {}) {
       const verified = await verifiedAccount();
-      if (userId && String(userId) !== verified.userId) throw chatError('CHAT_ACCOUNT_CHANGED', 'บัญชีแชทเปลี่ยนแล้ว');
+      if (userId && String(userId) !== verified.userId) throw chatError('CHAT_ACCOUNT_CHANGED', uiText('บัญชีแชทเปลี่ยนแล้ว'));
       return fetchRoomList();
     },
     async searchCurrentUserFriends({ userId, query } = {}) {
@@ -266,17 +268,17 @@
         if (error && typeof error === 'object') { error.method ||= 'GET'; error.path ||= '/api/v1/auth/me'; }
         throw error;
       }
-      if (userId && String(userId) !== verified.userId) throw chatError('CHAT_ACCOUNT_CHANGED', 'บัญชีแชทเปลี่ยนแล้ว');
+      if (userId && String(userId) !== verified.userId) throw chatError('CHAT_ACCOUNT_CHANGED', uiText('บัญชีแชทเปลี่ยนแล้ว'));
       return searchUsers(query);
     },
     async openDirectChat({ userId, friendId }) {
       const verified = await verifiedAccount();
-      if (userId && String(userId) !== verified.userId) throw chatError('CHAT_ACCOUNT_CHANGED', 'บัญชีแชทเปลี่ยนแล้ว');
-      const targetUserId = assertId(friendId, 'รหัสผู้ใช้');
-      if (targetUserId === verified.userId) throw chatError('CHAT_INVALID_TARGET', 'ไม่สามารถเริ่มแชทกับบัญชีตัวเองได้');
+      if (userId && String(userId) !== verified.userId) throw chatError('CHAT_ACCOUNT_CHANGED', uiText('บัญชีแชทเปลี่ยนแล้ว'));
+      const targetUserId = assertId(friendId, uiText('รหัสผู้ใช้'));
+      if (targetUserId === verified.userId) throw chatError('CHAT_INVALID_TARGET', uiText('ไม่สามารถเริ่มแชทกับบัญชีตัวเองได้'));
       const payload = await api.request('/api/v1/chat/rooms', { method: 'POST', json: { roomType: 'direct', targetUserId } });
       const room = payload?.data?.room;
-      if (!room?.id) throw chatError('CHAT_BAD_RESPONSE', 'ระบบไม่ยืนยันห้องแชท');
+      if (!room?.id) throw chatError('CHAT_BAD_RESPONSE', uiText('ระบบไม่ยืนยันห้องแชท'));
       const participants = Array.isArray(room.participants) ? room.participants : [];
       const mapped = normalizeRoom({ ...room, participants, last_message: null }, verified.userId);
       if (!mapped.friend && room.room_type === 'direct') {
@@ -287,17 +289,17 @@
     },
     async createGroupChat({ userId, name, participantIds } = {}) {
       const verified = await verifiedAccount();
-      if (userId && String(userId) !== verified.userId) throw chatError('CHAT_ACCOUNT_CHANGED', 'บัญชีแชทเปลี่ยนแล้ว');
+      if (userId && String(userId) !== verified.userId) throw chatError('CHAT_ACCOUNT_CHANGED', uiText('บัญชีแชทเปลี่ยนแล้ว'));
       const groupName = String(name || '').trim();
-      if (!groupName || groupName.length > 150) throw chatError('CHAT_INVALID_GROUP', 'ชื่อกลุ่มต้องมีความยาว 1–150 ตัวอักษร');
-      if (!Array.isArray(participantIds)) throw chatError('CHAT_INVALID_GROUP', 'เลือกรายชื่อสมาชิกอย่างน้อยหนึ่งคน');
-      const members = [...new Set(participantIds.map((id) => assertId(id, 'รหัสผู้ใช้')).filter((id) => id !== verified.userId))];
-      if (!members.length) throw chatError('CHAT_INVALID_GROUP', 'เลือกสมาชิกคนอื่นอย่างน้อยหนึ่งคน');
+      if (!groupName || groupName.length > 150) throw chatError('CHAT_INVALID_GROUP', uiText('ชื่อกลุ่มต้องมีความยาว 1–150 ตัวอักษร'));
+      if (!Array.isArray(participantIds)) throw chatError('CHAT_INVALID_GROUP', uiText('เลือกรายชื่อสมาชิกอย่างน้อยหนึ่งคน'));
+      const members = [...new Set(participantIds.map((id) => assertId(id, uiText('รหัสผู้ใช้'))).filter((id) => id !== verified.userId))];
+      if (!members.length) throw chatError('CHAT_INVALID_GROUP', uiText('เลือกสมาชิกคนอื่นอย่างน้อยหนึ่งคน'));
       const payload = await api.request('/api/v1/chat/rooms', {
         method: 'POST', json: { roomType: 'group', name: groupName, participantIds: members },
       });
       const room = payload?.data?.room;
-      if (!room?.id) throw chatError('CHAT_BAD_RESPONSE', 'ระบบไม่ยืนยันห้องกลุ่ม');
+      if (!room?.id) throw chatError('CHAT_BAD_RESPONSE', uiText('ระบบไม่ยืนยันห้องกลุ่ม'));
       return normalizeRoom({ ...room, participants: Array.isArray(room.participants) ? room.participants : [], last_message: null }, verified.userId);
     },
     async getMessages({ chatId, page, limit } = {}) {

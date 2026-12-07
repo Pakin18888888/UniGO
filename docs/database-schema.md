@@ -3,13 +3,29 @@
 
 ## Integrated Schema Status
 
-The current integrated schema is defined by migrations `001`–`024` in the MySQL and MariaDB migration directories. The MariaDB source is compatible with MariaDB 10.11.16.
+The current integrated schema is defined by migrations `001`–`025` in the MySQL and MariaDB migration directories. The MariaDB source is compatible with MariaDB 10.11.16.
 
-- 24 application tables plus `schema_migrations` = 25 tables total.
-- 24 application primary keys plus the migration tracker primary key = 25 primary keys.
-- 27 foreign-key constraints, 9 unique constraints/indexes, and 30 ordinary secondary index declarations (39 secondary indexes total when unique indexes are included).
+- 25 application tables plus `schema_migrations` = 26 tables total.
+- 25 application primary keys plus the migration tracker primary key = 26 primary keys.
+- 28 foreign-key constraints, 11 unique constraints/indexes, and 30 ordinary secondary index declarations (41 secondary indexes total when unique indexes are included).
 - Kin owns migrations `001`–`015`; University Explorer, Exam Library, and Chat use additive migrations `016`–`024`.
 - The previous design notes below include planning-era status text; the checked-in migrations are authoritative for the integrated schema.
+
+### Migration 025 and isolated testing
+
+`025_create_email_change_tokens.sql` adds a dedicated table in both dialects. The unique user foreign key permits one pending address per account. A second unique index protects the token digest. The expiry and session-version conditions bind its use. Earlier migration history remains valid.
+
+From the repository root, run these commands in PowerShell, in order:
+
+```powershell
+.\backend\scripts\test-mariadb-integration.ps1
+.\backend\scripts\test-account-settings.ps1
+.\backend\scripts\test-auth-logout-csrf.ps1
+.\backend\scripts\test-chat-integration.ps1
+.\backend\scripts\start-isolated-frontend.ps1 -ManualSmtp
+```
+
+Use the isolated migration account on `unigo_integration_test` (table creation, foreign-key references, tracker reads and inserts). Use a separate runtime account with SELECT, INSERT, UPDATE and DELETE on that database only. Migration tests verify identity, counts and repeatability. The account security tests intercept mail in process. For manual SMTP testing, supply your own test SMTP account to the launcher, register an isolated ordinary user with an address you control, then request a change to a second address you control. Open the received link in the same browser, explicitly confirm, verify the former-address notice and log in with the new address. Do not put tokens or SMTP credentials in screenshots or shell history.
 
 ## Database
 - Name: unigo_db
@@ -1003,13 +1019,7 @@ The session store may also store cookie metadata.
 - Do not save passwords in session data.
 
 ### Remember Me
-Proposed policy:
-- Normal login: 2-hour server-side idle timeout.
-- Remember Me: persistent session, up to 7 days.
-- Enforce server-side expiration.
-- Configure cookie lifetime appropriately.
-- Enforce an absolute session lifetime as well.
-- Final timeout values must be agreed upon.
+Normal login uses a browser-session cookie with a fixed 24-hour server lifetime. Remember Me sets a persistent cookie and store expiry at a fixed 30-day deadline. Logout destroys either session. Changing account credentials or deactivation invalidates prior session versions.
 
 ### Cookie Security
 - HttpOnly: true

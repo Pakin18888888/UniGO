@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
+  <script src="assets/js/user-preferences.js"></script>
+  <script src="assets/js/user-strings.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>โปรไฟล์ของฉัน | UniGO!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,11 +42,13 @@
   <script src="assets/js/edit-profile.js" defer></script>
   <script src="assets/js/settings.js" defer></script>
   <script src="assets/js/account-actions.js" defer></script>
+  <script src="assets/js/account-security.js" defer></script>
   <script src="assets/js/exam-service.js" defer></script>
   <script src="assets/js/global-search-data.js" defer></script>
   <script src="assets/js/global-search.js" defer></script>
   <script src="assets/js/community-discovery.js" defer></script>
   <script src="assets/js/community-recommendations.js" defer></script>
+  <link rel="stylesheet" href="assets/css/user-theme.css">
 </head>
 <body class="profile-body" data-auth-required="profile">
   <header class="topbar">
@@ -229,7 +233,11 @@
             <div class="settings-field"><label for="settings-username">ชื่อผู้ใช้</label><input id="settings-username" type="text" autocomplete="username" maxlength="30" aria-describedby="settings-username-help settings-username-error"><span class="settings-help" id="settings-username-help">ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข หรือ _ จำนวน 3–30 ตัว · ต้องยืนยันรหัสผ่านปัจจุบัน</span><span class="settings-error" id="settings-username-error" hidden></span></div>
             <div class="settings-field"><label for="settings-username-current-password">รหัสผ่านปัจจุบันเพื่อยืนยัน</label><input id="settings-username-current-password" type="password" autocomplete="current-password" aria-describedby="settings-username-password-error"><span class="settings-error" id="settings-username-password-error" hidden></span></div>
             <button class="settings-save-button settings-action-button" id="save-settings-username" type="button">บันทึก Username</button>
-            <div class="settings-field"><label for="settings-email">อีเมล</label><input id="settings-email" type="email" autocomplete="email" readonly aria-describedby="settings-email-help settings-email-verification-state settings-email-error"><span class="settings-help" id="settings-email-help">การแก้ไขและยืนยันอีเมลยังไม่รองรับ</span><p class="settings-email-verification" id="settings-email-verification-state"></p><button class="settings-verify-email" id="verify-new-email" type="button" hidden disabled>ยืนยันอีเมล</button><p class="settings-email-status" id="settings-email-status" role="status" aria-live="polite"></p><span class="settings-error" id="settings-email-error" hidden></span></div>
+            <div class="settings-field"><label for="settings-email">อีเมลปัจจุบัน</label><input id="settings-email" type="email" readonly></div>
+            <div class="settings-field"><label for="new-account-email">อีเมลใหม่</label><input id="new-account-email" type="email" autocomplete="email" maxlength="254"></div>
+            <div class="settings-field"><label for="email-password">รหัสผ่านปัจจุบัน</label><input id="email-password" type="password" autocomplete="current-password"></div>
+            <button class="settings-save-button" type="button" id="request-email">ส่งลิงก์ยืนยัน</button>
+            <p role="status" id="pending-email"></p>
           </section>
 
           <section class="settings-panel" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-security-heading" data-settings-panel="security" hidden>
@@ -250,16 +258,14 @@
 
           <section class="settings-panel" id="settings-panel-appearance" role="tabpanel" aria-labelledby="settings-appearance-heading" data-settings-panel="appearance" hidden>
             <h3 id="settings-appearance-heading">ธีมและภาษา</h3><p class="settings-panel-intro">การตั้งค่าธีมและภาษาเป็น preference เฉพาะอุปกรณ์ ไม่ได้ส่งไปยังบัญชีหรือฐานข้อมูล</p>
-            <p class="settings-help">หน้าผู้ใช้ปัจจุบันใช้ธีมและภาษาตามค่าเริ่มต้นของเว็บไซต์ การตั้งค่าร่วมกันระหว่างอุปกรณ์ยังไม่รองรับ</p>
+            <div class="settings-field"><label for="user-theme">ธีม</label><select id="user-theme"><option value="light">สว่าง</option><option value="dark">มืด</option></select></div>
+            <div class="settings-field"><label for="user-language">ภาษา</label><select id="user-language"><option value="th">ไทย</option><option value="en">English</option></select></div>
           </section>
 
           <section class="settings-panel" id="settings-panel-manage" role="tabpanel" aria-labelledby="settings-manage-heading" data-settings-panel="manage" hidden>
-            <h3 id="settings-manage-heading">จัดการบัญชี</h3><p class="settings-panel-intro">การขอลบบัญชียังไม่รองรับ</p>
-            <p class="settings-deletion-status" id="settings-deletion-status" role="status"></p>
-            <section class="account-actions-section" aria-labelledby="account-actions-title">
-              <h4 id="account-actions-title">ขอลบบัญชี</h4><p>ฟังก์ชันนี้ยังไม่มี Backend API</p>
-              <div class="account-actions-buttons"><button class="account-delete-button" id="open-delete-dialog" type="button" disabled>ยังไม่รองรับ</button><button class="settings-cancel-button" id="settings-logout" type="button">ออกจากระบบ</button></div>
-            </section>
+            <h3 id="settings-manage-heading">จัดการบัญชี</h3><p>การปิดบัญชีจะออกจากระบบทุกอุปกรณ์ ข้อมูลของคุณจะถูกเก็บไว้ ติดต่อผู้ดูแลระบบเพื่อเปิดบัญชีอีกครั้ง</p>
+            <button class="account-delete-button" type="button" id="open-deactivate">ปิดใช้งานบัญชี</button>
+            <button class="settings-cancel-button" id="settings-logout" type="button">ออกจากระบบ</button>
           </section>
         </div>
         <p class="settings-form-status" id="settings-form-status" role="alert" aria-live="assertive"></p>
@@ -273,22 +279,12 @@
     <div class="account-dialog-actions"><button class="settings-cancel-button" id="cancel-logout" type="button">ยกเลิก</button><button class="account-logout-button" id="confirm-logout" type="button">ออกจากระบบ</button></div>
   </dialog>
 
-  <dialog class="account-dialog account-delete-dialog" id="delete-dialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">
-    <h2 id="delete-title">ขอลบบัญชี</h2><p id="delete-description">การขอลบบัญชียังไม่มี Backend API รองรับ</p>
-    <form id="delete-account-form" novalidate>
-      <fieldset class="account-reason-group" aria-describedby="delete-reasons-error"><legend>เหตุผลที่ขอลบบัญชี (เลือกได้หลายข้อ)</legend>
-        <label><input type="checkbox" name="delete-reason" value="ไม่ได้ใช้งานแล้ว"> ไม่ได้ใช้งานแล้ว</label>
-        <label><input type="checkbox" name="delete-reason" value="กังวลเรื่องความเป็นส่วนตัว"> กังวลเรื่องความเป็นส่วนตัว</label>
-        <label><input type="checkbox" name="delete-reason" value="พบปัญหาการใช้งาน"> พบปัญหาการใช้งาน</label>
-        <label><input type="checkbox" name="delete-reason" value="มีบัญชีอื่น"> มีบัญชีอื่น</label>
-        <label><input type="checkbox" id="delete-reason-other" name="delete-reason" value="อื่น ๆ"> อื่น ๆ</label>
-        <label class="account-other-reason" id="delete-other-reason-wrap" for="delete-other-reason-detail" hidden>รายละเอียดเพิ่มเติม (ไม่บังคับ)<textarea id="delete-other-reason-detail" rows="2"></textarea></label>
-        <span class="account-error" id="delete-reasons-error" hidden></span>
-      </fieldset>
-      <label class="account-consent" for="delete-consent"><input id="delete-consent" type="checkbox" aria-describedby="delete-consent-error"><span>ฉันรับทราบว่าบัญชีจะถูกลบเมื่อครบ 30 วัน</span></label>
-      <span class="account-error" id="delete-consent-error" hidden></span>
-      <p class="account-form-status" id="delete-form-status" role="alert" aria-live="assertive"></p>
-      <div class="account-dialog-actions"><button class="settings-cancel-button" id="cancel-delete" type="button">ยกเลิก</button><button class="account-delete-button" id="confirm-delete" type="submit">ยืนยันคำขอลบบัญชี</button></div>
+  <dialog class="account-dialog" id="deactivate-dialog" aria-labelledby="deactivate-title">
+    <form id="deactivate-form">
+      <h2 id="deactivate-title">ยืนยันการปิดบัญชี</h2>
+      <label class="settings-field">รหัสผ่านปัจจุบัน<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+      <label><input type="checkbox" name="confirm" required>ฉันเข้าใจว่าข้อมูลจะถูกเก็บไว้ และผู้ดูแลระบบเท่านั้นที่เปิดบัญชีกลับได้</label>
+      <p role="alert"></p><div class="account-dialog-actions"><button type="button" id="cancel-deactivate">ยกเลิก</button><button class="account-delete-button" type="submit">ปิดใช้งานบัญชี</button></div>
     </form>
   </dialog>
 
@@ -341,5 +337,6 @@
       <footer class="edit-profile-footer"><button class="primary-button" type="submit">บันทึกการแก้ไข</button></footer>
     </form>
   </dialog>
+  <script src="assets/js/localize-page.js"></script>
 </body>
 </html>

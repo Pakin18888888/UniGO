@@ -49,7 +49,7 @@ test('เปิดรูปจากแท็บสื่อ ใช้ราย�
   document.querySelector = selector => selector === '#report-overlay' ? report : column;
   document.createElement = tag => new Element(tag);
   document.createComment = () => new Element('comment');
-  const context = vm.createContext({ document,
+  const context = vm.createContext({ uiText: text => text, uiFormat: (parts, ...values) => String.raw({raw:parts}, ...values), document,
     window: { UniGoSocialApi: { getPost: async id => ({ id, images: ['first.png', 'second.png'], content: '', author: { id: '1' }, media: [] }) } },
     currentPosts: [{ id: 'one', images: ['first.png', 'second.png'] }],
     postList: { querySelectorAll: () => [displayedPost] }, mediaList: new Element(),
@@ -91,7 +91,7 @@ test('แท็บสื่อแสดงรูปแรกต่อโพส�
   mediaList.replaceChildren = (...items) => { mediaList.children = []; mediaList.append(...items); };
   const empty = new Element();
   const opened = [];
-  const context = vm.createContext({
+  const context = vm.createContext({ uiText: text => text, uiFormat: (parts, ...values) => String.raw({raw:parts}, ...values),
     currentPosts: [
       { id: 'album', authorId: 'me', images: ['a.png', 'b.png', 'c.png', 'd.png'] },
       { id: 'single', authorId: 'me', images: ['single.png'] },
@@ -133,7 +133,7 @@ for (const images of [[], ['first.png', 'second.png']]) {
     const window = { UniGoPublicPosts: [] };
     let createdCard;
     let cleaned = false;
-    const context = vm.createContext({
+    const context = vm.createContext({ uiText: text => text, uiFormat: (parts, ...values) => String.raw({raw:parts}, ...values),
       document, window, postList, savedPostObjectUrls: [],
       revokeUrls() { cleaned = true; },
       createPost(post) {
@@ -203,7 +203,7 @@ function createProfilePostEditorHarness({ save, reload }) {
     UniGoSocialApi: { formatMutationError: (_error, fallback) => fallback }
   };
   const currentPosts = [{ id: '39', authorId: '7', text: 'old text', images: ['/uploads/post.webp'], media: [{ id: '5', url: '/uploads/post.webp' }] }];
-  const context = vm.createContext({
+  const context = vm.createContext({ uiText: text => text, uiFormat: (parts, ...values) => String.raw({raw:parts}, ...values),
     document, window, currentPosts, profileStatus, postsReadFailed: false,
     renderProfilePosts() {}, renderProfileMedia() {}, loadProfileContent: reload,
     Event: class { constructor(type) { this.type = type; } },
@@ -270,6 +270,6 @@ test('Profile edit keeps the editor open when the PATCH itself fails', async () 
 test('Profile post editor overrides the later two-column profile form styles', () => {
   const css = fs.readFileSync(path.join(root, 'assets/css/peak-pages.css'), 'utf8');
   assert.match(css, /#profile-post-editor \.profile-post-edit-content\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-  assert.match(css, /#profile-post-editor \.profile-post-edit-content > #profile-post-edit-text[\s\S]*?width:\s*100%/);
-  assert.match(css, /#profile-post-editor \.profile-post-edit-content > label[\s\S]*?text-align:\s*left/);
+  assert.match(css, /#profile-post-editor \.profile-post-edit-content\s*>\s*#profile-post-edit-text[\s\S]*?width:\s*100%/);
+  assert.match(css, /#profile-post-editor \.profile-post-edit-content\s*>\s*label[\s\S]*?text-align:\s*left/);
 });

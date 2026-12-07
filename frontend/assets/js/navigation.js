@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // เมนูซ้ายและเมนูบัญชีใช้รายการและไอคอนชุดเดียวกันทุกหน้า
 (function () {
   const navigation = document.querySelector('.navigation');
@@ -26,7 +28,7 @@
     link.className = 'nav-link';
     link.href = routeConfig[key];
     link.dataset.routeKey = key;
-    link.setAttribute('aria-label', label);
+    link.setAttribute('aria-label', uiText(label));
     link.classList.toggle('active', active);
     if (active) link.setAttribute('aria-current', 'page');
     const icon = document.createElement('span');
@@ -47,7 +49,7 @@
     }
     const text = document.createElement('span');
     text.className = 'nav-label';
-    text.textContent = label;
+    text.textContent = uiText(label);
     link.append(icon, text);
     navigation.append(link);
   });
@@ -60,17 +62,17 @@
     document.body.dataset.onboardingComplete = profile ? String(Boolean(profile.onboardingCompletedAt)) : '';
     if (menuToggle) {
       const label = profile?.displayName || account?.user?.username;
-      menuToggle.setAttribute('aria-label', label ? `เมนูบัญชี ${label}` : 'เมนูบัญชี');
+      menuToggle.setAttribute('aria-label', label ? uiFormat`เมนูบัญชี ${label}` : uiText('เมนูบัญชี'));
     }
     const statusNode = document.querySelector('[data-account-load-status]');
     if (statusNode) {
       statusNode.textContent = status === 'pending'
-        ? 'กำลังตรวจสอบบัญชี'
+        ? uiText('กำลังตรวจสอบบัญชี')
         : status === 'authenticated'
-          ? 'ยืนยันบัญชีแล้ว'
+          ? uiText('ยืนยันบัญชีแล้ว')
           : status === 'unavailable'
-            ? 'ตรวจสอบบัญชีไม่ได้ กรุณาลองใหม่'
-            : 'กำลังใช้งานในฐานะผู้เยี่ยมชม';
+            ? uiText('ตรวจสอบบัญชีไม่ได้ กรุณาลองใหม่')
+            : uiText('กำลังใช้งานในฐานะผู้เยี่ยมชม');
     }
     document.querySelectorAll('[data-current-user-name]').forEach((element) => {
       element.textContent = profile?.displayName || (account?.user ? account.user.username : '');
@@ -80,7 +82,7 @@
     });
     document.querySelectorAll('[data-current-user-education]').forEach((element) => {
       const labels = { school: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' };
-      element.textContent = labels[profile?.educationType] || '';
+      element.textContent = uiText(labels[profile?.educationType] || '');
     });
     document.querySelectorAll('[data-current-user-bio]').forEach((element) => {
       element.textContent = profile?.bio || '';
@@ -117,7 +119,7 @@
     button.type = 'button';
     button.setAttribute('role', 'menuitem');
     button.dataset.menuAction = action;
-    button.textContent = label;
+    button.textContent = uiText(label);
     settingsMenu.append(button);
   });
   const menuItems = [...settingsMenu.querySelectorAll('[data-menu-action]')];
@@ -138,12 +140,12 @@
   // ออกจากระบบและกลับไปยังหน้าเข้าสู่ระบบ (index.html)
   async function openAccountLogout() {
     try {
-      if (!window.UniGoAuth?.logout) throw new Error('บัญชียังไม่พร้อมใช้งาน');
+      if (!window.UniGoAuth?.logout) throw new Error(uiText('บัญชียังไม่พร้อมใช้งาน'));
       await window.UniGoAuth.logout();
       window.location.assign(routeConfig.login || 'index.html');
     } catch {
       if (window.UniGoProfile?.showStatus) {
-        window.UniGoProfile.showStatus('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
+        window.UniGoProfile.showStatus(uiText('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง'));
       }
     }
   }

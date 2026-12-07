@@ -1,5 +1,7 @@
 (function () {
   'use strict';
+  var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+  var uiText = window.UniGoPreferences?.t || (text => text);
 
   const service = window.UniGoExamService;
   const tabList = document.querySelector('.exam-tabs');
@@ -59,7 +61,7 @@
   }
 
   function showInvalidDetailId() {
-    setStatus('รหัสข้อสอบไม่ถูกต้อง', true);
+    setStatus(uiText('รหัสข้อสอบไม่ถูกต้อง'), true);
     reportApiFailure({ code: 'INVALID_ID' }, '/api/v1/exams/:id', 'GET', 400);
   }
 
@@ -81,7 +83,7 @@
 
   function renderTabs() {
     tabList.replaceChildren();
-    const tabs = [{ slug: '', name: 'ทั้งหมด' }, ...state.categories];
+    const tabs = [{ slug: '', name: uiText('ทั้งหมด') }, ...state.categories];
     tabs.forEach((category, index) => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = `exam-tab${category.slug === state.category ? ' is-selected' : ''}`;
@@ -105,18 +107,18 @@
   }
 
   function renderDetail(exam) {
-    dialogTitle.textContent = `${exam.title || 'ข้อสอบ'}${exam.exam_year ? ` · ${exam.exam_year}` : ''}`;
+    dialogTitle.textContent = `${exam.title || uiText('ข้อสอบ')}${exam.exam_year ? ` · ${exam.exam_year}` : ''}`;
     dialogContent.replaceChildren();
-    appendField(dialogContent, 'หมวดหมู่', exam.category_name);
-    appendField(dialogContent, 'วิชา', exam.subject);
-    appendField(dialogContent, 'ปี', exam.exam_year);
-    appendField(dialogContent, 'ระดับความยาก', exam.difficulty);
-    appendField(dialogContent, 'ระยะเวลา (นาที)', exam.duration_minutes);
-    appendField(dialogContent, 'จำนวนข้อ', exam.total_questions);
-    appendField(dialogContent, 'รายละเอียด', exam.summary);
+    appendField(dialogContent, uiText('หมวดหมู่'), exam.category_name);
+    appendField(dialogContent, uiText('วิชา'), exam.subject);
+    appendField(dialogContent, uiText('ปี'), exam.exam_year);
+    appendField(dialogContent, uiText('ระดับความยาก'), exam.difficulty);
+    appendField(dialogContent, uiText('ระยะเวลา (นาที)'), exam.duration_minutes);
+    appendField(dialogContent, uiText('จำนวนข้อ'), exam.total_questions);
+    appendField(dialogContent, uiText('รายละเอียด'), exam.summary);
     const links = document.createElement('p');
-    const file = resourceLink(exam.file_url, 'เปิดแหล่งข้อสอบ ↗');
-    const answer = resourceLink(exam.answer_key_url, 'เปิดเฉลย ↗');
+    const file = resourceLink(exam.file_url, uiText('เปิดแหล่งข้อสอบ ↗'));
+    const answer = resourceLink(exam.answer_key_url, uiText('เปิดเฉลย ↗'));
     if (file) links.append(file);
     if (file && answer) links.append(document.createTextNode(' · '));
     if (answer) links.append(answer);
@@ -127,7 +129,7 @@
   async function openDetail(id, button = null, updateHistory = true) {
     const key = String(id);
     if (!/^[1-9]\d{0,9}$/.test(key)) {
-      setStatus('รหัสข้อสอบไม่ถูกต้อง', true); reportApiFailure({ code: 'INVALID_ID' }, '/api/v1/exams/:id', 'GET', 400); return;
+      setStatus(uiText('รหัสข้อสอบไม่ถูกต้อง'), true); reportApiFailure({ code: 'INVALID_ID' }, '/api/v1/exams/:id', 'GET', 400); return;
     }
     const requestId = ++state.detailRequestId;
     if (button) button.disabled = true;
@@ -140,7 +142,7 @@
     } catch (error) {
       if (requestId !== state.detailRequestId) return;
       const missing = error?.status === 404;
-      setStatus(missing ? 'ไม่พบข้อสอบรายการนี้' : (error.message || 'โหลดรายละเอียดข้อสอบไม่ได้'), true);
+      setStatus(missing ? uiText('ไม่พบข้อสอบรายการนี้') : (error.message || uiText('โหลดรายละเอียดข้อสอบไม่ได้')), true);
       reportApiFailure(error, `/api/v1/exams/${key}`);
     } finally { if (button) button.disabled = false; }
   }
@@ -161,20 +163,20 @@
       const copy = document.createElement('div'); copy.className = 'exam-record-copy';
       copy.tabIndex = 0;
       copy.setAttribute('role', 'button');
-      copy.setAttribute('aria-label', `ดูรายละเอียดข้อสอบ ${exam.title || ''}`.trim());
+      copy.setAttribute('aria-label', uiFormat`ดูรายละเอียดข้อสอบ ${exam.title || ''}`.trim());
       const openDetails = () => openDetail(exam.id);
       copy.addEventListener('click', openDetails);
       copy.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault(); openDetails();
       });
-      const title = document.createElement('h3'); title.textContent = exam.title || 'ข้อสอบ';
+      const title = document.createElement('h3'); title.textContent = exam.title || uiText('ข้อสอบ');
       const meta = document.createElement('p'); meta.className = 'exam-record-meta';
       meta.textContent = [
         exam.category_name,
-        exam.exam_year !== undefined && exam.exam_year !== null ? `ปี ${exam.exam_year}` : '',
-        exam.duration_minutes !== undefined && exam.duration_minutes !== null ? `${exam.duration_minutes} นาที` : '',
-        exam.total_questions !== undefined && exam.total_questions !== null ? `${exam.total_questions} ข้อ` : '',
+        exam.exam_year !== undefined && exam.exam_year !== null ? uiFormat`ปี ${exam.exam_year}` : '',
+        exam.duration_minutes !== undefined && exam.duration_minutes !== null ? uiFormat`${exam.duration_minutes} นาที` : '',
+        exam.total_questions !== undefined && exam.total_questions !== null ? uiFormat`${exam.total_questions} ข้อ` : '',
       ].filter(Boolean).join(' · ');
       copy.append(title, meta);
       if (exam.subject || exam.summary) {
@@ -186,11 +188,11 @@
       if (typeof window.createSavedButton === 'function') {
         actions.append(window.createSavedButton({ type: 'exam', id: String(exam.id), title: title.textContent, detail: exam.summary || exam.subject || '', url: safeLink(exam.file_url) || safeLink(exam.answer_key_url) || '' }));
       }
-      const detail = document.createElement('button'); detail.type = 'button'; detail.className = 'exam-record-link exam-record-detail'; detail.textContent = 'ดูรายละเอียดข้อสอบ';
+      const detail = document.createElement('button'); detail.type = 'button'; detail.className = 'exam-record-link exam-record-detail'; detail.textContent = uiText('ดูรายละเอียดข้อสอบ');
       detail.addEventListener('click', () => openDetail(exam.id, detail)); actions.append(detail);
-      const file = resourceLink(exam.file_url, 'เปิดแหล่งข้อสอบ ↗');
+      const file = resourceLink(exam.file_url, uiText('เปิดแหล่งข้อสอบ ↗'));
       if (file) { file.className = 'exam-record-link'; actions.append(file); }
-      const answer = resourceLink(exam.answer_key_url, 'เปิดเฉลย ↗');
+      const answer = resourceLink(exam.answer_key_url, uiText('เปิดเฉลย ↗'));
       if (answer) { answer.className = 'exam-record-link'; actions.append(answer); }
       row.append(copy, actions); recordsNode.append(row);
     });
@@ -198,7 +200,7 @@
 
   async function load() {
     const requestId = ++state.requestId;
-    state.loading = true; recordsNode.replaceChildren(); setStatus('กำลังโหลดข้อสอบจากระบบ…'); pager.hidden = true;
+    state.loading = true; recordsNode.replaceChildren(); setStatus(uiText('กำลังโหลดข้อสอบจากระบบ…')); pager.hidden = true;
     try {
       const requestedCategory = state.category;
       const result = await service.listExams({ category: state.category, q: state.query, page: state.page, limit: state.limit });
@@ -218,21 +220,21 @@
       renderItems(result.items);
       pager.hidden = totalPages <= 1;
       previous.disabled = currentPage <= 1; next.disabled = currentPage >= totalPages;
-      pageStatus.textContent = `หน้า ${currentPage} / ${totalPages}`;
+      pageStatus.textContent = uiFormat`หน้า ${currentPage} / ${totalPages}`;
       const rendered = result.items.length;
       const categoryName = state.category
-        ? (state.categories.find((item) => item.slug === state.category)?.name || 'คลังข้อสอบ')
-        : 'ข้อสอบทั้งหมด';
-      panelTitle.textContent = `${categoryName} · แสดง ${rendered} จาก ${total} รายการ`;
+        ? (state.categories.find((item) => item.slug === state.category)?.name || uiText('คลังข้อสอบ'))
+        : uiText('ข้อสอบทั้งหมด');
+      panelTitle.textContent = uiFormat`${categoryName} · แสดง ${rendered} จาก ${total} รายการ`;
       if (state.invalidDetailId) showInvalidDetailId();
       else if (rendered > 0) setStatus('');
       else if (total > 0) {
-        setStatus(`ระบบรายงานว่ามี ${total} รายการ แต่ไม่ได้ส่งรายการข้อสอบกลับมา`, true);
+        setStatus(uiFormat`ระบบรายงานว่ามี ${total} รายการ แต่ไม่ได้ส่งรายการข้อสอบกลับมา`, true);
         reportApiFailure({ code: 'EXAM_RESPONSE_INCONSISTENT' }, '/api/v1/exams', 'GET', 200);
-      } else setStatus(state.query ? 'ไม่พบข้อสอบที่ตรงกับคำค้น' : (state.category ? 'ยังไม่มีข้อสอบในหมวดนี้' : 'ยังไม่มีข้อสอบในระบบ'));
+      } else setStatus(state.query ? uiText('ไม่พบข้อสอบที่ตรงกับคำค้น') : (state.category ? uiText('ยังไม่มีข้อสอบในหมวดนี้') : uiText('ยังไม่มีข้อสอบในระบบ')));
     } catch (error) {
       if (requestId !== state.requestId) return;
-      recordsNode.replaceChildren(); setStatus(error.message || 'โหลดข้อสอบไม่ได้ กรุณาลองใหม่', true);
+      recordsNode.replaceChildren(); setStatus(error.message || uiText('โหลดข้อสอบไม่ได้ กรุณาลองใหม่'), true);
       reportApiFailure(error, '/api/v1/exams');
       if (state.invalidDetailId) showInvalidDetailId();
     } finally { if (requestId === state.requestId) state.loading = false; }
@@ -269,7 +271,7 @@
     if (dialog.open) dialog.close();
     load();
     if (state.invalidDetailId) {
-      setStatus('รหัสข้อสอบไม่ถูกต้อง', true); reportApiFailure({ code: 'INVALID_ID' }, '/api/v1/exams/:id', 'GET', 400);
+      setStatus(uiText('รหัสข้อสอบไม่ถูกต้อง'), true); reportApiFailure({ code: 'INVALID_ID' }, '/api/v1/exams/:id', 'GET', 400);
     } else if (state.detailId) openDetail(state.detailId, null, false);
   });
   readRoute();

@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 // เมนูจัดการโพสต์ของเรา: แก้ไขผ่านฟอร์มเดิม หรือลบหลังยืนยัน
 (function () {
   const posts = document.querySelector('#posts, .profile-column');
@@ -14,7 +15,7 @@
       window.UniGoPostEditor(post);
       return;
     }
-    if (!window.confirm('ต้องการลบโพสต์นี้หรือไม่?')) return;
+    if (!window.confirm(uiText('ต้องการลบโพสต์นี้หรือไม่?'))) return;
     deleting = true;
     try {
       await window.UniGoPostStorage.remove(post.id);
@@ -24,7 +25,7 @@
       window.UniGoPublicPosts = window.UniGoPublicPosts.filter((item) => item.id !== post.id);
       document.querySelector('#posts-empty, #profile-posts-empty').hidden = window.UniGoPublicPosts.length > 0;
       document.dispatchEvent(new Event('social:post-created'));
-    } catch { window.alert('ลบโพสต์ไม่ได้ กรุณาลองอีกครั้ง'); }
+    } catch { window.alert(uiText('ลบโพสต์ไม่ได้ กรุณาลองอีกครั้ง')); }
     finally { deleting = false; }
   });
 }());

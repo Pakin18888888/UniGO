@@ -1,13 +1,16 @@
 param(
     [string]$HostName = '127.0.0.1',
     [ValidateRange(1,65535)][int]$DatabasePort = 3306,
-    [ValidateRange(1,65535)][int]$ApiPort = 3112
+    [ValidateRange(1,65535)][int]$ApiPort = 3112,
+    [ValidateSet('unigo_integration_test','unigo_account_test')][string]$DatabaseName = 'unigo_integration_test',
+    [switch]$AccountOnly
 )
 
 $ErrorActionPreference = 'Stop'
 $backend = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Push-Location $backend
 $envNames = @(
+    'UNIGO_ACCOUNT_TEST_DATABASE',
     'UNIGO_ISOLATED_TEST','APP_DB_HOST','APP_DB_PORT','APP_DB_USER','APP_DB_PASSWORD',
     'APP_DB_NAME','APP_DB_CONNECTION_LIMIT','SESSION_SECRET','APP_PORT','NODE_ENV',
     'POST_ALLOWED_ORIGINS','UNIGO_ACCOUNT_TEST_BASE_URL','UNIGO_TEST_AVATAR_DIR','SMTP_HOST','SMTP_PORT',
@@ -28,7 +31,8 @@ try {
     $env:UNIGO_ISOLATED_TEST = '1'
     $env:APP_DB_HOST = $HostName
     $env:APP_DB_PORT = [string]$DatabasePort
-    $env:APP_DB_NAME = 'unigo_integration_test'
+    $env:APP_DB_NAME = $DatabaseName
+    $env:UNIGO_ACCOUNT_TEST_DATABASE = $DatabaseName
     $env:APP_DB_CONNECTION_LIMIT = '5'
     $env:NODE_ENV = 'test'
     $env:APP_PORT = [string]$ApiPort
@@ -36,7 +40,13 @@ try {
     $env:POST_ALLOWED_ORIGINS = $env:UNIGO_ACCOUNT_TEST_BASE_URL
     $env:UNIGO_TEST_AVATAR_DIR = $avatarTestDir
 
-    $env:APP_DB_USER = Read-Host 'Dedicated unigo_integration_test runtime account'
+    $env:APP_DB_USER = Read-Host "Dedicated isolated runtime account for $DatabaseName"
+    if ($DatabaseName -eq 'unigo_account_test' -and $env:APP_DB_USER -cne 'unigo_media_test') {
+        throw 'Use unigo_media_test for unigo_account_test (not the migration account).'
+    }
+    if ([string]::IsNullOrWhiteSpace($env:APP_DB_USER) -or $env:APP_DB_USER -match '^(root|unigo_app|unigo_migrator|unigo_upgrade_runner)$') {
+        throw 'Use a dedicated isolated runtime account.'
+    }
     $secure = Read-Host 'Isolated database password' -AsSecureString
     $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
@@ -60,11 +70,18 @@ try {
         [Environment]::SetEnvironmentVariable($name, '', 'Process')
     }
 
+    if (-not $AccountOnly -and -not (Test-Path -LiteralPath 'scripts/test-email-security.js' -PathType Leaf)) { throw 'Missing email-security suite. Use -AccountOnly only for the separate legacy account suite.' }
     & node scripts/test-account-settings.js --preflight-only
     $preflightExit = $LASTEXITCODE
     if ($null -eq $preflightExit -or $preflightExit -ne 0) {
         throw 'Isolated database identity/schema preflight failed; API was not started.'
     }
+
+    $null = Get-Command Get-NetTCPConnection -ErrorAction Stop
+    $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $ApiPort)
+    try { $probe.Start() }
+    catch { throw "Port $ApiPort is already occupied; no existing process was stopped." }
+    finally { $probe.Stop() }
 
     $serverProcess = Start-Process -FilePath 'node' -ArgumentList 'src/server.js' `
         -WorkingDirectory $backend -PassThru -WindowStyle Hidden `
@@ -74,6 +91,11 @@ try {
     for ($i = 0; $i -lt 30; $i++) {
         $serverProcess.Refresh()
         if ($serverProcess.HasExited) { break }
+        $listeners = @(Get-NetTCPConnection -LocalPort $ApiPort -State Listen -ErrorAction SilentlyContinue)
+        if ($listeners.Count -gt 0 -and @($listeners | Where-Object { $_.OwningProcess -ne $serverProcess.Id }).Count -gt 0) {
+            throw 'Test port is owned by a different process; refusing HTTP tests.'
+        }
+        if ($listeners.Count -eq 0) { Start-Sleep -Milliseconds 500; continue }
         try {
             $null = Invoke-WebRequest -UseBasicParsing "$($env:UNIGO_ACCOUNT_TEST_BASE_URL)/api/health" -TimeoutSec 1 -ErrorAction Stop
             $serverProcess.Refresh()
@@ -82,12 +104,38 @@ try {
             Start-Sleep -Milliseconds 500
         }
     }
-    if (!$ready) { throw 'Isolated API server failed to start on the dedicated test port.' }
+    if (!$ready) {
+    Write-Host "`n===== API SERVER DIAGNOSTICS =====" -ForegroundColor Yellow
+
+    foreach ($log in @($stdout, $stderr)) {
+        if (Test-Path -LiteralPath $log) {
+            $message = Get-Content -LiteralPath $log -Raw
+
+            foreach ($secretValue in @($env:APP_DB_PASSWORD, $env:SESSION_SECRET, $env:SMTP_PASS)) {
+                if ($secretValue -and $message) {
+                    $message = $message.Replace($secretValue, '[REDACTED]')
+                }
+            }
+
+            Write-Host $message
+        }
+    }
+
+    Write-Host "===== END DIAGNOSTICS ====="
+    throw 'Isolated API server failed to start on the dedicated test port.'
+}
 
     & node scripts/test-account-settings.js
     $exitCode = $LASTEXITCODE
     if ($null -eq $exitCode) { throw 'Account settings test process exit code is unknown.' }
     if ($exitCode -ne 0) { throw "Account settings integration runner failed with exit code $exitCode." }
+    if ($AccountOnly) {
+        Write-Host 'NOT RUN: email-change and deactivation suite (AccountOnly selected).'
+    } else {
+        & node scripts/test-email-security.js
+        $exitCode = $LASTEXITCODE
+        if ($null -eq $exitCode -or $exitCode -ne 0) { throw 'Email and deactivation integration suite failed.' }
+    }
 }
 finally {
     if ($serverProcess) {

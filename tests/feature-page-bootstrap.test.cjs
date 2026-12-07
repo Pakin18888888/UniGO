@@ -475,7 +475,7 @@ test('Exam cards override the legacy blue block style and expose a visible detai
   assert.match(css, /\.exam-body button\.exam-record-detail\s*\{[^}]*background:\s*var\(--blue,[^}]*color:\s*#fff/s);
   const script = source('frontend/assets/js/exam/exam-live.js');
   assert.match(script, /row\.dataset\.examId\s*=\s*String\(exam\.id\)/);
-  assert.match(script, /textContent\s*=\s*'ดูรายละเอียดข้อสอบ'/);
+  assert.match(script, /textContent\s*=\s*uiText\('ดูรายละเอียดข้อสอบ'\)/);
   assert.match(script, /event\.key !== 'Enter'.*event\.key !== ' '/s);
 });
 

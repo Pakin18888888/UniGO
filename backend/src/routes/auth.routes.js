@@ -74,4 +74,15 @@ router.post(
 );
 
 
+const security = require('../controllers/account-security.controller');
+function securityLimiter() {
+    return rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
+        keyGenerator: req => String(req.authUser.id),
+        message: { success: false, error: { code: 'RATE_LIMITED' }, message: 'ส่งคำขอบ่อยเกินไป' } });
+}
+router.get('/email/pending', requireAuth, security.pending);
+router.post('/email/change-request', requireAuth, requirePostCsrf, securityLimiter(), security.mutate('requestEmail'));
+router.post('/email/change-confirm', requireAuth, requirePostCsrf, securityLimiter(), security.mutate('confirmEmail'));
+router.post('/deactivate', requireAuth, requirePostCsrf, securityLimiter(), security.mutate('deactivate'));
+
 module.exports = router;

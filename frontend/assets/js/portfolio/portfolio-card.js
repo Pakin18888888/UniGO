@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // สร้างการ์ดพอร์ตแบบเดียวกันในหน้าพอร์ตและหน้าผลค้นหา
 window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
   if (portfolio.source === 'api') {
@@ -6,7 +8,7 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
     const openCover = document.createElement('button');
     openCover.type = 'button';
     openCover.className = 'portfolio-open-cover';
-    openCover.setAttribute('aria-label', 'เปิดพอร์ต ' + portfolio.title);
+    openCover.setAttribute('aria-label', uiText('เปิดพอร์ต') + ' ' + portfolio.title);
     if (portfolio.cover) {
       const image = document.createElement('img');
       image.className = 'portfolio-card-cover';
@@ -17,7 +19,7 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
     } else {
       const placeholder = document.createElement('span');
       placeholder.className = 'portfolio-card-placeholder';
-      placeholder.textContent = portfolio.deletedAt ? 'พอร์ตถูกลบชั่วคราว' : 'ยังไม่มีรูปผลงาน';
+      placeholder.textContent = portfolio.deletedAt ? uiText('พอร์ตถูกลบชั่วคราว') : uiText('ยังไม่มีรูปผลงาน');
       openCover.append(placeholder);
     }
     const details = document.createElement('span');
@@ -26,14 +28,14 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
     const authorLine = document.createElement('span');
     authorLine.className = 'portfolio-card-author';
     const authorName = document.createElement('b');
-    authorName.textContent = author.displayName || author.username || 'ผู้ใช้ UniGO';
+    authorName.textContent = author.displayName || author.username || uiText('ผู้ใช้ UniGO');
     authorLine.append(authorName);
     const title = document.createElement('strong');
     title.className = 'portfolio-card-faculty';
     title.textContent = portfolio.title || 'Portfolio';
     const visibility = document.createElement('span');
     visibility.className = 'portfolio-card-university';
-    visibility.textContent = portfolio.deletedAt ? 'ลบชั่วคราว' : (portfolio.visibility === 'public' ? 'สาธารณะ' : 'ส่วนตัว');
+    visibility.textContent = portfolio.deletedAt ? uiText('ลบชั่วคราว') : (portfolio.visibility === 'public' ? uiText('สาธารณะ') : uiText('ส่วนตัว'));
     details.append(authorLine, title, visibility);
     const openDetails = document.createElement('button');
     openDetails.type = 'button';
@@ -62,11 +64,11 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
         if (portfolio.directory) {
           const records = await window.UniGoPortfolio.storage.getForUser(portfolio.authorId);
           detail = records[0];
-          if (!detail) throw new Error('พอร์ตนี้ไม่พร้อมให้เข้าชมแล้ว');
+          if (!detail) throw new Error(uiText('พอร์ตนี้ไม่พร้อมให้เข้าชมแล้ว'));
         }
         window.UniGoPortfolio.viewer.open(detail, opener);
       } catch {
-        cardError.textContent = 'เปิดพอร์ตไม่สำเร็จ หรือเจ้าของเปลี่ยนการมองเห็นแล้ว';
+        cardError.textContent = uiText('เปิดพอร์ตไม่สำเร็จ หรือเจ้าของเปลี่ยนการมองเห็นแล้ว');
         cardError.hidden = false;
       }
     }
@@ -83,12 +85,12 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
       const openCover = document.createElement('button');
       openCover.type = 'button';
       openCover.className = 'portfolio-open-cover';
-      openCover.setAttribute('aria-label', `เปิดพอร์ต ${university.name} · ${faculty.name}`);
+      openCover.setAttribute('aria-label', uiFormat`เปิดพอร์ต ${university.name} · ${faculty.name}`);
       const cover = document.createElement('img');
       cover.className = 'portfolio-card-cover';
       cover.src = URL.createObjectURL(portfolio.cover);
       objectUrls.push(cover.src);
-      cover.alt = 'หน้าปกพอร์ต';
+      cover.alt = uiText('หน้าปกพอร์ต');
       const details = document.createElement('span');
       details.className = 'portfolio-card-details';
       const facultyName = document.createElement('strong');
@@ -102,7 +104,7 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
       const authorLine = document.createElement('span');
       authorLine.className = 'portfolio-card-author';
       const authorName = document.createElement('b');
-      authorName.textContent = authorInfo.displayName || 'คุณ';
+      authorName.textContent = authorInfo.displayName || uiText('คุณ');
       authorLine.append(authorName);
       if (authorInfo.role) {
         const role = document.createElement('span');
@@ -128,7 +130,7 @@ window.UniGoPortfolio.createCard = function (portfolio, objectUrls = []) {
       wrapper.dataset.portfolioId = portfolio.id;
       wrapper.append(card, window.createSavedButton({
         type: 'portfolio', id: portfolio.id,
-        title: `พอร์ต ${faculty.name} · ${university.name}`,
+        title: uiFormat`พอร์ต ${faculty.name} · ${university.name}`,
         detail: portfolio.caption || '', image: portfolio.cover,
         demo: Boolean(portfolio.demo), iconOnly: true
       }));

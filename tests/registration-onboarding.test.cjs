@@ -16,7 +16,7 @@ test('ลงทะเบียนต้องกรอกชื่อเล่�
   Object.entries(inputs).forEach(([id, value]) => { get('#register-' + id).value = value; });
   let submitted;
   let destination;
-  const context = vm.createContext({ document: { querySelector: get }, URL, URLSearchParams, window: {
+  const context = vm.createContext({ uiText: text => text, uiFormat: (parts, ...values) => String.raw({raw:parts}, ...values), document: { querySelector: get }, URL, URLSearchParams, window: {
     UniGoAccount: { register: async fields => { submitted = fields; } }, UniGoRoutes: { login: 'index.html' },
     location: { href: 'http://localhost:3000/frontend/register.html', assign: value => { destination = value; } },
   } });
@@ -39,7 +39,7 @@ test('หน้าสรุปแสดงปก รูป ชื่อเล่
   }
   const summary = element('div');
   const profile = { nickname: 'แจน', username: 'jan', coverUrl: 'cover.png' };
-  const context = vm.createContext({
+  const context = vm.createContext({ uiText: text => text, uiFormat: (parts, ...values) => String.raw({raw:parts}, ...values),
     document: { createElement: element, querySelector: () => summary },
     window: { UniGoProfileStore: {
       getState: () => ({ profile }),

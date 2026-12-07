@@ -1,6 +1,7 @@
 // Submit reports to the API; status remains server-owned and read-only for this UI.
 (function () {
   'use strict';
+  var uiText = window.UniGoPreferences?.t || (text => text);
   const posts = document.querySelector('#posts, .profile-column');
   const overlay = document.querySelector('#report-overlay');
   const form = document.querySelector('#report-form');
@@ -64,13 +65,13 @@
     try {
       await window.UniGoSocialApi.reportPost(selectedPost.dataset.id, reason, description);
       form.hidden = true;
-      status.textContent = 'ส่งรายงานแล้ว สถานะปัจจุบันคือ “รอตรวจสอบ”';
+      status.textContent = uiText('ส่งรายงานแล้ว สถานะปัจจุบันคือ “รอตรวจสอบ”');
       status.hidden = false;
       document.dispatchEvent(new Event('social:report-created'));
     } catch (error) {
       status.textContent = error.status === 409
-        ? 'คุณรายงานโพสต์นี้ไว้แล้ว'
-        : (error.message || 'ส่งรายงานไม่ได้ กรุณาลองใหม่');
+        ? uiText('คุณรายงานโพสต์นี้ไว้แล้ว')
+        : (error.message || uiText('ส่งรายงานไม่ได้ กรุณาลองใหม่'));
       status.hidden = false;
     } finally {
       submitting = false;
@@ -82,19 +83,19 @@
     if (reportsButton.disabled) return;
     reportsButton.disabled = true;
     reportsList.hidden = false;
-    reportsList.textContent = 'กำลังโหลดรายงาน…';
+    reportsList.textContent = uiText('กำลังโหลดรายงาน…');
     try {
       const result = await window.UniGoSocialApi.listMyReports({ limit: 20 });
       reportsList.replaceChildren();
       if (!result.reports.length) {
-        reportsList.textContent = 'ยังไม่มีรายงาน';
+        reportsList.textContent = uiText('ยังไม่มีรายงาน');
         return;
       }
       result.reports.forEach((report) => {
         const row = document.createElement('article');
         row.className = 'my-report-row';
         const title = document.createElement('strong');
-        title.textContent = 'โพสต์ #' + report.postId;
+        title.textContent = uiText('โพสต์') + ' #' + report.postId;
         const detail = document.createElement('p');
         detail.textContent = report.description || report.reason;
         const state = document.createElement('small');
@@ -103,7 +104,7 @@
         reportsList.append(row);
       });
     } catch (error) {
-      reportsList.textContent = error.message || 'โหลดรายงานไม่ได้ กรุณาลองใหม่';
+      reportsList.textContent = error.message || uiText('โหลดรายงานไม่ได้ กรุณาลองใหม่');
     } finally { reportsButton.disabled = false; }
   });
 }());

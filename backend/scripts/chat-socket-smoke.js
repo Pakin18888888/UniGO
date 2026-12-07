@@ -335,7 +335,22 @@ function reportSendDiagnostics(scenario, acknowledgement, failure, persisted) {
   }
 }
 
+function validateIsolatedConfig() {
+  const env = process.env;
+  assert(env.UNIGO_ISOLATED_TEST === '1', 'Isolated test mode required');
+  assert(['unigo_integration_test', 'unigo_account_test'].includes(env.APP_DB_NAME),
+    'Refusing non-allowlisted test database');
+  assert(env.APP_DB_USER && !/^(root|unigo_app|unigo_migrator|unigo_upgrade_runner)$/i.test(env.APP_DB_USER),
+    'Dedicated runtime account required');
+  assert(env.APP_DB_NAME !== 'unigo_account_test' || env.APP_DB_USER === 'unigo_media_test',
+    'Account-test database requires unigo_media_test');
+  const url = new URL(origin);
+  assert(url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.origin === origin &&
+    url.port === String(env.APP_PORT), 'Refusing non-isolated API origin');
+}
+
 async function verifyDatabaseAndFixtures() {
+  validateIsolatedConfig();
   db = await mysql.createConnection({
     host: process.env.APP_DB_HOST,
     port: Number(process.env.APP_DB_PORT),
@@ -346,7 +361,7 @@ async function verifyDatabaseAndFixtures() {
   const [[identity]] = await db.query(
     "SELECT DATABASE() AS db, CURRENT_USER() AS account, SUBSTRING_INDEX(CURRENT_USER(),'@',1) AS account_user, VERSION() AS version"
   );
-  assert(identity.db === 'unigo_integration_test', 'Test database identity mismatch');
+  assert(identity.db === process.env.APP_DB_NAME, 'Test database identity mismatch');
   assert(identity.account_user === process.env.APP_DB_USER, 'Runtime database account identity mismatch');
   assert(/mariadb/i.test(identity.version), 'Expected MariaDB runtime');
   assert(fixtures.length === 3, 'Expected exactly three tracked user fixtures');
@@ -842,6 +857,7 @@ async function runGuest() {
 (async () => {
   let fatal = null;
   try {
+    validateIsolatedConfig();
     if (process.argv[2] === 'guest') await runGuest();
     else if (process.argv[2] === 'focused') await runFocused();
     else await run();

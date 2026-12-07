@@ -8,14 +8,22 @@ const os = require('node:os');
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
 
-dotenv.config({
-    path: path.resolve(__dirname, '../.env'),
-    quiet: true
-});
+// Explicit account-test modes must never fall back to the local .env.
+const TEST_MODE = process.env.UNIGO_MIGRATION_TEST_MODE || '';
+const ACCOUNT_TEST = ['fresh-account', 'repeat-account'].includes(TEST_MODE);
+if (!ACCOUNT_TEST) {
+    dotenv.config({
+        path: path.resolve(__dirname, '../.env'),
+        quiet: true
+    });
+}
 
 const DB_DIALECT = process.env.DB_DIALECT || 'mysql';
 const DB_NAME = process.env.DB_NAME;
 const DB_TARGET = process.env.DB_MIGRATION_TARGET;
+const MIGRATION_TARGETS = new Set(['unigo_integration_test', 'unigo_account_test', 'unigo_upgrade_test']);
+const FRESH_ACCOUNT_TEST = TEST_MODE === 'fresh-account';
+const REPEAT_ACCOUNT_TEST = TEST_MODE === 'repeat-account';
 
 function resolveMigrationDirectory() {
     const requestedDirectory = process.env.DB_MIGRATION_DIRECTORY;
@@ -85,7 +93,7 @@ const INITIAL_TABLES = [
 function validateConfig() {
     if (
         !DB_NAME ||
-        !/^unigo_[a-z0-9_]+$/.test(DB_NAME) ||
+        !MIGRATION_TARGETS.has(DB_NAME) ||
         DB_NAME !== DB_TARGET
     ) {
         throw new Error(
@@ -99,8 +107,20 @@ function validateConfig() {
         );
     }
 
-    if (!process.env.DB_USER) {
-        throw new Error('DB_USER is missing.');
+    if (!process.env.DB_USER || /^(root|unigo_app)$/i.test(process.env.DB_USER)) {
+        throw new Error('A dedicated isolated migration account is required.');
+    }
+
+    if (ACCOUNT_TEST || DB_NAME === 'unigo_account_test') {
+        if (!ACCOUNT_TEST || DB_NAME !== 'unigo_account_test' ||
+            process.env.NODE_ENV !== 'test' || DB_DIALECT !== 'mariadb' ||
+            process.env.DB_HOST !== '127.0.0.1' ||
+            process.env.DB_USER !== 'unigo_migrator' || !process.env.DB_PASSWORD ||
+            process.env.DB_MIGRATION_DIRECTORY ||
+            !Number.isInteger(Number(process.env.DB_PORT)) ||
+            Number(process.env.DB_PORT) < 1 || Number(process.env.DB_PORT) > 65535) {
+            throw new Error('Account-test mode requires explicit local isolated MariaDB settings and unigo_migrator.');
+        }
     }
 
     if (!['mysql', 'mariadb'].includes(DB_DIALECT)) {
@@ -197,11 +217,52 @@ async function getTables(connection) {
     return new Set(rows.map(row => row.name));
 }
 
+const ACCOUNT_TABLES = [...INITIAL_TABLES,
+    'universities', 'faculties', 'programs', 'admission_details',
+    'exam_categories', 'exams', 'chat_rooms', 'chat_participants',
+    'chat_messages', 'email_change_tokens'
+];
+
+async function getSchemaObjects(connection) {
+    const [rows] = await connection.execute(
+        'SELECT TABLE_NAME AS name, TABLE_TYPE AS type FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?',
+        [DB_NAME]
+    );
+    return rows;
+}
+
+async function assertAccountSchema(connection, migrations) {
+    const objects = await getSchemaObjects(connection);
+    const expected = ['schema_migrations', ...ACCOUNT_TABLES].sort();
+    const actual = objects.filter(row => row.type === 'BASE TABLE').map(row => row.name).sort();
+    if (objects.length !== expected.length || JSON.stringify(actual) !== JSON.stringify(expected)) {
+        throw new Error('Account-test schema must contain exactly the expected 26 base tables.');
+    }
+    const [history] = await connection.query('SELECT file_name, checksum FROM schema_migrations');
+    const applied = new Map(history.map(row => [row.file_name, row.checksum]));
+    if (history.length !== migrations.length || migrations.some(m => applied.get(m.file) !== m.hash)) {
+        throw new Error('Account-test migration history is incomplete or has a checksum mismatch.');
+    }
+    const [[keys]] = await connection.execute(
+        `SELECT SUM(CONSTRAINT_TYPE = 'PRIMARY KEY') AS pk,
+                SUM(CONSTRAINT_TYPE = 'FOREIGN KEY') AS fk
+         FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = ?`, [DB_NAME]
+    );
+    if (Number(keys.pk) !== 26 || Number(keys.fk) !== 28) {
+        throw new Error(`Unexpected account-test keys: PK=${keys.pk}, FK=${keys.fk}.`);
+    }
+    console.log('Account-test schema PASS: 26 tables, 26 primary keys, 28 foreign keys, 25 migrations.');
+}
+
 async function runMigrations() {
     validateConfig();
 
     // Preflight all files before any database changes.
     const migrations = loadMigrations();
+    if (ACCOUNT_TEST && (migrations.length !== ACCOUNT_TABLES.length ||
+        migrations.some((m, i) => m.table !== ACCOUNT_TABLES[i]))) {
+        throw new Error('Account-test mode requires the exact migration sequence 001–025.');
+    }
 
     let connection;
     let locked = false;
@@ -222,7 +283,7 @@ async function runMigrations() {
 
 
         const [dbRows] = await connection.query(
-            'SELECT DATABASE() AS db, VERSION() AS version'
+            'SELECT DATABASE() AS db, VERSION() AS version, CURRENT_USER() AS account'
         );
 
         // ตรวจชื่อ Database
@@ -240,6 +301,13 @@ async function runMigrations() {
             );
         }
 
+        if (ACCOUNT_TEST) {
+            if (!/^10\.11\.16(?:[-.]|$).*mariadb/i.test(dbRows[0].version) ||
+                !/^unigo_migrator@(localhost|127\.0\.0\.1)$/i.test(dbRows[0].account)) {
+                throw new Error('Account-test MariaDB version or migration account does not match.');
+            }
+            console.log(`Verified account: ${dbRows[0].account}`);
+        }
         console.log(`Database: ${dbRows[0].db}`);
         console.log(`Database Version: ${dbRows[0].version}`);
 
@@ -258,6 +326,20 @@ async function runMigrations() {
 
         const existingTables = await getTables(connection);
         const hasHistory = existingTables.has('schema_migrations');
+
+        // Check before creating even the migration tracker, while holding the lock.
+        if (FRESH_ACCOUNT_TEST) {
+            const objects = await getSchemaObjects(connection);
+            if (objects.length !== 0) {
+                throw new Error('Fresh account test database must be empty before migration. No writes made.');
+            }
+            console.log('Verified fresh account-test database is empty.');
+        }
+        if (REPEAT_ACCOUNT_TEST) {
+            // The repeat mode is verification-only: never apply missing migrations.
+            if (!hasHistory) throw new Error('Repeat requires an existing migration history.');
+            await assertAccountSchema(connection, migrations);
+        }
 
         // Do not adopt an existing unmanaged database.
         if (existingTables.size > 0 && !hasHistory) {
@@ -350,6 +432,12 @@ async function runMigrations() {
             count++;
         }
 
+        if (ACCOUNT_TEST) {
+            if (count !== (FRESH_ACCOUNT_TEST ? 25 : 0)) {
+                throw new Error(`Unexpected account-test migration count: ${count}`);
+            }
+            await assertAccountSchema(connection, migrations);
+        }
         console.log(`Done. New migrations: ${count}`);
         console.log(`Total available: ${migrations.length}`);
     } finally {
@@ -371,7 +459,9 @@ async function runMigrations() {
 }
 
 runMigrations().catch(error => {
-    console.error('Migration failed:', error.message);
+    const secret = process.env.DB_PASSWORD;
+    const message = secret ? String(error.message).split(secret).join('[REDACTED]') : error.message;
+    console.error('Migration failed:', message);
     console.error(
         'Check the database state before retrying.'
     );

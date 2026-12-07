@@ -1,8 +1,9 @@
-param(
+﻿param(
     [string]$HostName = '127.0.0.1',
     [ValidateRange(1,65535)][int]$DatabasePort = 3306,
     [ValidateRange(1,65535)][int]$ApiPort = 3108,
-    [switch]$FocusedSocket
+    [switch]$FocusedSocket,
+    [ValidateSet('unigo_integration_test','unigo_account_test')][string]$DatabaseName = 'unigo_integration_test'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,7 +11,7 @@ $backend = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $processExitModule = (Resolve-Path (Join-Path $PSScriptRoot 'chat-process-exit.psm1')).Path
 $processExitRegressionScript = (Resolve-Path (Join-Path $PSScriptRoot 'test-chat-process-exit.ps1')).Path
 Import-Module $processExitModule -Force
-$envNames = @('UNIGO_ISOLATED_TEST','APP_DB_HOST','APP_DB_PORT','APP_DB_USER','APP_DB_PASSWORD','APP_DB_NAME','APP_DB_CONNECTION_LIMIT','SESSION_SECRET','APP_PORT','NODE_ENV','CHAT_TEST_ORIGIN','CHAT_TEST_ROOM_ID','CHAT_TEST_USER_ID','CHAT_TEST_COOKIE','CHAT_TEST_COOKIE_A','CHAT_TEST_COOKIE_B','CHAT_TEST_COOKIE_C','CHAT_TEST_FIXTURES','CHAT_TEST_ROOM_FIXTURE','CHAT_TEST_RUN_ID','CHAT_TEST_LOGIN_COOKIE','CHAT_TEST_EXPECTED_USER_ID','CHAT_TEST_PASSWORD')
+$envNames = @('POST_ALLOWED_ORIGINS','UNIGO_ISOLATED_TEST','APP_DB_HOST','APP_DB_PORT','APP_DB_USER','APP_DB_PASSWORD','APP_DB_NAME','APP_DB_CONNECTION_LIMIT','SESSION_SECRET','APP_PORT','NODE_ENV','CHAT_TEST_ORIGIN','CHAT_TEST_ROOM_ID','CHAT_TEST_USER_ID','CHAT_TEST_COOKIE','CHAT_TEST_COOKIE_A','CHAT_TEST_COOKIE_B','CHAT_TEST_COOKIE_C','CHAT_TEST_FIXTURES','CHAT_TEST_ROOM_FIXTURE','CHAT_TEST_RUN_ID','CHAT_TEST_LOGIN_COOKIE','CHAT_TEST_EXPECTED_USER_ID','CHAT_TEST_PASSWORD')
 $saved = @{}
 foreach ($name in $envNames) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 
@@ -329,11 +330,18 @@ try {
     $env:UNIGO_ISOLATED_TEST='1'
     $env:APP_DB_HOST=$HostName
     $env:APP_DB_PORT=[string]$DatabasePort
-    $env:APP_DB_NAME='unigo_integration_test'
+    $env:APP_DB_NAME=$DatabaseName
     $env:APP_DB_CONNECTION_LIMIT='5'
     $env:APP_PORT=[string]$ApiPort
+    $env:POST_ALLOWED_ORIGINS=$base
     $env:NODE_ENV='development'
-    $env:APP_DB_USER=Read-Host 'Dedicated unigo_integration_test runtime DB username'
+    $env:APP_DB_USER=Read-Host "Dedicated runtime DB username for $DatabaseName"
+    if ($DatabaseName -eq 'unigo_account_test' -and $env:APP_DB_USER -cne 'unigo_media_test') {
+        throw 'Use unigo_media_test for unigo_account_test (not the migration account).'
+    }
+    if ([string]::IsNullOrWhiteSpace($env:APP_DB_USER) -or $env:APP_DB_USER -match '^(root|unigo_app|unigo_migrator|unigo_upgrade_runner)$') {
+        throw 'Use a dedicated isolated runtime account.'
+    }
     $secure=Read-Host 'Isolated test database password' -AsSecureString
     $bstr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     try { $plain=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
@@ -359,7 +367,10 @@ const mysql=require('mysql2/promise');
 (async()=>{let c;try{
  c=await mysql.createConnection({host:process.env.APP_DB_HOST,port:Number(process.env.APP_DB_PORT),user:process.env.APP_DB_USER,password:process.env.APP_DB_PASSWORD,database:process.env.APP_DB_NAME});
  const [[r]]=await c.query("SELECT DATABASE() AS db,CURRENT_USER() AS account,SUBSTRING_INDEX(CURRENT_USER(),'@',1) AS account_user,VERSION() AS version");
- if(r.db!=='unigo_integration_test'||r.account_user!==process.env.APP_DB_USER||!/mariadb/i.test(r.version))throw Error('Isolated database/account/version identity mismatch');
+ if((!['unigo_integration_test','unigo_account_test'].includes(r.db)||r.db!==process.env.APP_DB_NAME)||r.account_user!==process.env.APP_DB_USER||!/mariadb/i.test(r.version))throw Error('Isolated database/account/version identity mismatch');
+ const [[tc]]=await c.query("SELECT COUNT(*) AS total FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");
+ const [[mc]]=await c.query('SELECT COUNT(*) AS total FROM schema_migrations');
+ if(Number(tc.total)!==26||Number(mc.total)!==25)throw Error('Integrated schema count mismatch');
  const [tables]=await c.execute("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('users','profiles','sessions','chat_rooms','chat_participants','chat_messages')");
  const names=new Set(tables.map(row=>row.TABLE_NAME));
  for(const name of ['users','profiles','sessions','chat_rooms','chat_participants','chat_messages'])if(!names.has(name))throw Error('Required integrated table is missing');
@@ -455,7 +466,7 @@ const mysql=require('mysql2/promise');
  const sessionId=signed.slice(0,separator);
  c=await mysql.createConnection({host:process.env.APP_DB_HOST,port:Number(process.env.APP_DB_PORT),user:process.env.APP_DB_USER,password:process.env.APP_DB_PASSWORD,database:process.env.APP_DB_NAME});
  const [[identity]]=await c.query('SELECT DATABASE() AS db,CURRENT_USER() AS account_user,VERSION() AS version');
- if(identity.db!=='unigo_integration_test'||identity.account_user.split('@')[0]!==process.env.APP_DB_USER||!/mariadb/i.test(identity.version))throw Error('Session diagnostic database identity mismatch');
+ if((!['unigo_integration_test','unigo_account_test'].includes(identity.db)||identity.db!==process.env.APP_DB_NAME)||identity.account_user.split('@')[0]!==process.env.APP_DB_USER||!/mariadb/i.test(identity.version))throw Error('Session diagnostic database identity mismatch');
  const [sessions]=await c.execute('SELECT data FROM sessions WHERE session_id=? LIMIT 1',[sessionId]);
  if(!sessions.length)throw Error('Login session ID has no server-side store row');
  const session=typeof sessions[0].data==='string'?JSON.parse(sessions[0].data):sessions[0].data;
@@ -592,7 +603,7 @@ const mysql=require('mysql2/promise');
 (async()=>{let c;try{
  c=await mysql.createConnection({host:process.env.APP_DB_HOST,port:Number(process.env.APP_DB_PORT),user:process.env.APP_DB_USER,password:process.env.APP_DB_PASSWORD,database:process.env.APP_DB_NAME});
     const [[identity]]=await c.query("SELECT DATABASE() AS db,CURRENT_USER() AS account_user,VERSION() AS version");
-    if(identity.db!=='unigo_integration_test'||identity.account_user.split('@')[0]!==process.env.APP_DB_USER||!/mariadb/i.test(identity.version))throw Error('Cleanup identity mismatch');
+    if((!['unigo_integration_test','unigo_account_test'].includes(identity.db)||identity.db!==process.env.APP_DB_NAME)||identity.account_user.split('@')[0]!==process.env.APP_DB_USER||!/mariadb/i.test(identity.version))throw Error('Cleanup identity mismatch');
  const fixtures=JSON.parse(process.env.CHAT_TEST_FIXTURES||'[]');
  const room=JSON.parse(process.env.CHAT_TEST_ROOM_FIXTURE||'null');
  const cleanedRoomIds=[];

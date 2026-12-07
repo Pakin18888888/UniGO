@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 // จัดการ draft และรูป Blob สำหรับ Edit Profile แยกจาก Account Settings
 (function () {
   const store = window.UniGoProfileStore;
@@ -135,7 +136,7 @@
       document.documentElement.classList.add('edit-profile-open');
       nickname.focus();
     } catch {
-      profileApi.showStatus('อ่านรูปโปรไฟล์ไม่สำเร็จ กรุณาลองเปิดแก้ไขใหม่อีกครั้ง');
+      profileApi.showStatus(uiText('อ่านรูปโปรไฟล์ไม่สำเร็จ กรุณาลองเปิดแก้ไขใหม่อีกครั้ง'));
     }
   }
 
@@ -145,11 +146,11 @@
     imageInputs[kind].value = '';
     if (!file) return;
     if (!allowedImageTypes.has(file.type)) {
-      status.textContent = 'เลือกรูป JPEG, PNG หรือ WebP เท่านั้น';
+      status.textContent = uiText('เลือกรูป JPEG, PNG หรือ WebP เท่านั้น');
       return;
     }
     if (file.size > MAX_IMAGE_SIZE) {
-      status.textContent = 'รูปต้องมีขนาดไม่เกิน 5 MB';
+      status.textContent = uiText('รูปต้องมีขนาดไม่เกิน 5 MB');
       return;
     }
     const url = URL.createObjectURL(file);
@@ -157,7 +158,7 @@
       const image = new Image();
       image.src = url;
       await image.decode();
-      if (!image.naturalWidth || !image.naturalHeight) throw new Error('ไฟล์นี้เปิดเป็นรูปไม่ได้');
+      if (!image.naturalWidth || !image.naturalHeight) throw new Error(uiText('ไฟล์นี้เปิดเป็นรูปไม่ได้'));
       revokeDraftUrl(kind);
       draftAssets[kind] = file;
       draftExternalUrls[kind] = '';
@@ -167,7 +168,7 @@
       status.textContent = '';
     } catch {
       URL.revokeObjectURL(url);
-      status.textContent = 'เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปไฟล์อื่น';
+      status.textContent = uiText('เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปไฟล์อื่น');
     }
   }
 
@@ -199,13 +200,13 @@
     const normalizedNickname = nickname.value.trim();
     let firstInvalid = null;
     if (!normalizedNickname) {
-      errors.nickname.textContent = 'กรุณากรอกชื่อเล่น';
+      errors.nickname.textContent = uiText('กรุณากรอกชื่อเล่น');
       errors.nickname.hidden = false;
       nickname.setAttribute('aria-invalid', 'true');
       firstInvalid = nickname;
     }
     if (bio.value.length > 200) {
-      errors.bio.textContent = 'ข้อความแนะนำตัวต้องไม่เกิน 200 ตัวอักษร';
+      errors.bio.textContent = uiText('ข้อความแนะนำตัวต้องไม่เกิน 200 ตัวอักษร');
       errors.bio.hidden = false;
       bio.setAttribute('aria-invalid', 'true');
       firstInvalid ||= bio;
@@ -213,13 +214,13 @@
     const education = getEducationPayload(editingProfile || {});
     let educationMessage = '';
     if (!Number.isInteger(education?.age) || education.age < 13 || education.age > 120) {
-      educationMessage = 'อายุต้องอยู่ระหว่าง 13 ถึง 120 ปี';
+      educationMessage = uiText('อายุต้องอยู่ระหว่าง 13 ถึง 120 ปี');
     } else if (education?.educationType === 'school' && (!education.schoolName || !education.gradeLevel)) {
-      educationMessage = 'กรุณากรอกสถานศึกษาและระดับชั้น';
+      educationMessage = uiText('กรุณากรอกสถานศึกษาและระดับชั้น');
     } else if (education?.educationType === 'university' && (!education.universityName || !Number.isInteger(education.universityYear) || education.universityYear < 1 || education.universityYear > 10)) {
-      educationMessage = 'กรุณากรอกมหาวิทยาลัยและชั้นปีระหว่าง 1 ถึง 10';
+      educationMessage = uiText('กรุณากรอกมหาวิทยาลัยและชั้นปีระหว่าง 1 ถึง 10');
     } else if (!education) {
-      educationMessage = 'ไม่พบประเภทการศึกษาที่ Backend รองรับ';
+      educationMessage = uiText('ไม่พบประเภทการศึกษาที่ Backend รองรับ');
     }
     educationError.textContent = educationMessage;
     educationError.hidden = !educationMessage;
@@ -251,7 +252,7 @@
     const saveButton = form.querySelector('[type="submit"]');
     saveButton.disabled = true;
     cancelButton.disabled = true;
-    status.textContent = 'กำลังบันทึกโปรไฟล์…';
+    status.textContent = uiText('กำลังบันทึกโปรไฟล์…');
     try {
       const education = getEducationPayload(editingProfile || {});
       await window.UniGoAuth.updateMyProfile({
@@ -271,12 +272,12 @@
         else await window.UniGoAuth.deleteAvatar();
       }
       await window.UniGoAuth.getMyProfile();
-      profileApi.showStatus('บันทึกโปรไฟล์แล้ว');
+      profileApi.showStatus(uiText('บันทึกโปรไฟล์แล้ว'));
       revokeDraftUrl('cover');
       revokeDraftUrl('avatar');
       dialog.close();
     } catch {
-      status.textContent = 'บันทึกไม่สำเร็จ ข้อมูลและรูปตัวอย่างยังอยู่ กรุณาลองอีกครั้ง';
+      status.textContent = uiText('บันทึกไม่สำเร็จ ข้อมูลและรูปตัวอย่างยังอยู่ กรุณาลองอีกครั้ง');
     } finally {
       isSaving = false;
       saveButton.disabled = false;

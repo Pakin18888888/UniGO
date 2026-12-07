@@ -30,8 +30,12 @@ for (const key of required) {
 
 // ป้องกันไม่ให้ Backend ใช้บัญชี Migration หรือ root
 if (isolatedTestMode) {
-  if (process.env.APP_DB_NAME !== 'unigo_integration_test') {
-    throw new Error('Isolated test mode only permits unigo_integration_test.');
+  if (!['unigo_integration_test', 'unigo_account_test'].includes(process.env.APP_DB_NAME)) {
+    throw new Error('Isolated test mode only permits an allowlisted test database.');
+  }
+  if (/^(root|unigo_app|unigo_migrator|unigo_upgrade_runner)$/i.test(process.env.APP_DB_USER) ||
+      (process.env.APP_DB_NAME === 'unigo_account_test' && process.env.APP_DB_USER !== 'unigo_media_test')) {
+    throw new Error('Use the dedicated isolated runtime account (unigo_media_test for account tests).');
   }
 } else if (
   process.env.APP_DB_USER !== 'unigo_app' ||

@@ -1,3 +1,4 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
 // การ์ดโพสต์กลาง ใช้ร่วมกันในฟีด ผลค้นหา และโปรไฟล์
 window.UniGoPublicPosts = window.UniGoPublicPosts || [];
 
@@ -60,7 +61,7 @@ function createPost(post) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'post-image';
-      button.setAttribute('aria-label', `ดูรูปภาพที่ ${index + 1} จาก ${images.length} รูป`);
+      button.setAttribute('aria-label', uiFormat`ดูรูปภาพที่ ${index + 1} จาก ${images.length} รูป`);
       const image = document.createElement('img');
       image.src = url;
       image.alt = '';

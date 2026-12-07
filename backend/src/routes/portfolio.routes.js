@@ -9,8 +9,8 @@ const controller = require('../controllers/portfolio.controller');
 
 const router = express.Router();
 const isolatedPortfolioTestMode = process.env.UNIGO_ISOLATED_TEST === '1';
-if (isolatedPortfolioTestMode && process.env.APP_DB_NAME !== 'unigo_integration_test') {
-    throw new Error('Isolated Portfolio rate-limit mode requires APP_DB_NAME=unigo_integration_test.');
+if (isolatedPortfolioTestMode && !['unigo_integration_test', 'unigo_account_test'].includes(process.env.APP_DB_NAME)) {
+    throw new Error('Isolated Portfolio rate-limit mode requires an allowlisted test database.');
 }
 
 const portfolioWriteLimiter = rateLimit({

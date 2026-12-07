@@ -164,7 +164,7 @@ Login credential failures must use a generic message.
 - identifier is required.
 - password is required.
 - identifier accepts username or email.
-- Remember Me is not supported by the current backend and is not accepted as an authentication setting.
+- Login accepts an optional boolean `rememberMe` (default false). Unknown options are rejected.
 - Reject incorrect credentials.
 - Reject inactive accounts.
 - Use a generic message for invalid credentials.
@@ -194,7 +194,7 @@ Login credential failures must use a generic message.
 - Return the session cookie using Set-Cookie.
 - Configure HttpOnly and other cookie protections.
 - Store only necessary session information.
-- The session uses the configured one-day lifetime; Remember Me is not implemented.
+- The browser-session cookie has a 24-hour absolute server lifetime. With `rememberMe: true`, cookie and database session expire at the same fixed 30-day deadline. Requests cannot extend the deadline.
 
 #### Errors
 
@@ -442,10 +442,20 @@ Login credential failures must use a generic message.
 - 422: Invalid username or current-password input
 - 429: Account-security rate limit exceeded
 
-### Authentication features not currently supported
+### Email verification and self-service deactivation
 
-- Email address replacement is disabled because the backend has no email ownership verification flow, purpose-bound email verification token, or confirmation endpoint.
-- Remember Me, 2FA, account deletion, and advanced device/session management are not implemented.
+All four routes below require the currently authenticated active account. Each POST requires the existing CSRF header and Origin check, accepts only the listed fields, and has a separate limit of five requests per authenticated account per 15 minutes. Responses use the existing success envelope.
+
+| Method and path under `/api/v1/auth` | JSON body | Success `data` |
+|---|---|---|
+| GET `/email/pending` | — | `pendingEmail` (address or null), no-store |
+| POST `/email/change-request` | `currentPassword`, `newEmail` | `pendingEmail` after SMTP acceptance |
+| POST `/email/change-confirm` | `token` | `notificationAccepted` for the notice to the former address |
+| POST `/deactivate` | `currentPassword`, `confirm: true` | `{}` |
+
+The current address remains valid until confirmation. The server generates 32 random bytes, sends a fragment link to the new address, and stores a SHA-256 digest bound to the account, normalized address, session version and a 15-minute deadline. A new request replaces the previous token. Opening the link performs no mutation. Sign in as the matching account and explicitly confirm. After refresh, reopen the email link to recover the fragment. A transaction locks the account, checks token validity and email uniqueness, updates the address, consumes the token, invalidates reset links and increments the session version. REST and Socket.IO revalidate sessions. A failed old-address notification does not undo a confirmed change. SMTP acceptance is not proof of inbox delivery.
+
+Invalid or previously used confirmations return 400, invalid sessions 401, incorrect password or disallowed operation 403, conflicting email 409, invalid fields/unchanged email 422, exhausted rate budget 429 and failed verification-mail submission 503. Unknown body keys return 400. Administrators cannot self-deactivate. Self-deactivation retains associated records, disables login and revokes sessions and outstanding recovery links. The existing authorized Admin reactivation workflow is the sole path back for both forms of deactivation. Permanent deletion, 2FA and device management are unsupported.
 
 ---
 
@@ -524,11 +534,11 @@ Login credential failures must use a generic message.
 - Exam Library: 2
 - Live Chat REST: 3
 
-Current mounted source inventory: 75 unique REST method/path combinations under `/api/v1`, including 67 Kin modules and 8 Ball modules. Endpoint-specific requirements and response formats remain defined below.
+Current mounted source inventory: 79 unique REST method/path combinations under `/api/v1`, including 71 Kin modules and 8 Ball modules. Endpoint-specific requirements and response formats remain defined below.
 
 ### 5.2 Integration Status
 
-- The 67 Kin-module endpoints are implemented in the current backend source.
+- The 71 Kin-module endpoints are implemented in the current backend source.
 - University Explorer (3), Exam Library (2), and Chat REST (3) add 8 Ball-module endpoints.
 - Frontend integration and deployment verification are tracked separately from this API contract.
 
@@ -568,7 +578,7 @@ Current mounted source inventory: 75 unique REST method/path combinations under 
 - Password policy is currently at least 8 characters and at most 72 UTF-8 bytes; registration does not automatically log in.
 - State-changing authenticated requests use `X-UniGO-CSRF: 1` and the shared Origin validator.
 - Username and password change routes and password reset routes have the rate limits documented above. Login has no route-specific rate limiter in the current Auth router.
-- Terms acceptance recording, email verification/replacement, production cookie/domain policy, and final team approval remain pending.
+- Terms acceptance recording, production cookie/domain policy, and final team approval remain pending.
 
 ---
 
@@ -6468,7 +6478,7 @@ Session validation:
 Expiration:
 - Enforce idle timeout on the server.
 - Enforce absolute timeout on the server.
-- Remember Me requires a separate approved policy.
+- Remember Me uses the fixed 30-day login policy above.
 - Final timeout durations are pending approval.
 
 Session storage:
@@ -6778,4 +6788,4 @@ Jan Live Chat should connect with same-origin credentials, join a room with `cha
 
 ## Integrated REST Endpoint Inventory
 
-Static inspection of the mounted route source finds 75 unique REST method/path combinations under `/api/v1`: 67 Kin-module endpoints and 8 Ball-module endpoints. Counting all registered Express HTTP method/path combinations adds the 8 legacy `/api/auth` routes, `GET /api/health`, `GET /`, and two protected image-serving routes, for 87 total. The legacy authentication routes are distinct path combinations; they are not included in the versioned 75. Socket.IO uses four application events (`chat:join`, `chat:send`, `chat:message`, `chat:error`), counted separately.
+Static inspection of the mounted route source finds 79 unique REST method/path combinations under `/api/v1`: 71 Kin-module endpoints and 8 Ball-module endpoints. Counting all registered Express HTTP method/path combinations adds the 12 legacy `/api/auth` routes, `GET /api/health`, `GET /`, and two protected image-serving routes, for 95 total. The legacy authentication routes are distinct path combinations; they are not included in the versioned 79. Socket.IO uses four application events (`chat:join`, `chat:send`, `chat:message`, `chat:error`), counted separately.

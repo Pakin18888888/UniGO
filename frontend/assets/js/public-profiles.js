@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 // รวมโปรไฟล์สาธารณะและชื่อผู้ใช้ปัจจุบันไว้ที่เดียว
 (function () {
   const store = window.UniGoProfileStore;
@@ -16,12 +17,12 @@
   function getDisplayName(profile) {
     const cachedUserId = store.getState().profile.userId;
     if (profile?.userId && profile.userId === cachedUserId && !store.isCurrentAccountVerified?.(cachedUserId)) {
-      return 'ผู้ใช้ UniGO';
+      return uiText('ผู้ใช้ UniGO');
     }
     if (profile && profile.userId === currentUserId()) return store.getDisplayName(profile);
     return [profile && profile.nickname, profile && profile.displayName,
       `${profile && profile.firstName || ''} ${profile && profile.lastName || ''}`]
-      .find((name) => typeof name === 'string' && name.trim())?.trim() || 'ผู้ใช้ UniGO';
+      .find((name) => typeof name === 'string' && name.trim())?.trim() || uiText('ผู้ใช้ UniGO');
   }
 
   // อ่านโปรไฟล์ตาม userId โดยไม่สร้างผู้ใช้ตัวอย่าง
@@ -91,7 +92,7 @@
     const date = new Date(createdAt);
     if (!Number.isNaN(date.getTime())) {
       time.dateTime = date.toISOString();
-      time.textContent = Date.now() - date.getTime() < 60000 ? 'เมื่อสักครู่' : date.toLocaleString('th-TH');
+      time.textContent = Date.now() - date.getTime() < 60000 ? uiText('เมื่อสักครู่') : date.toLocaleString((window.UniGoPreferences?.locale || 'th-TH'));
       heading.append(time);
     }
     const message = document.createElement('p');
@@ -154,7 +155,7 @@
     if (!container) return;
     const note = document.createElement('p');
     note.className = 'panel-subtitle';
-    note.textContent = 'การแนะนำสมาชิกยังไม่มี API รองรับ — ใช้ช่องค้นหาเพื่อค้นหาสมาชิกจริง';
+    note.textContent = uiText('การแนะนำสมาชิกยังไม่มี API รองรับ — ใช้ช่องค้นหาเพื่อค้นหาสมาชิกจริง');
     container.replaceChildren(note);
   }
 
@@ -163,7 +164,7 @@
     const button = event.target.closest('.follow-button');
     if (!button) return;
     window.UniGoFollowing?.set(button.dataset.followUser, button.getAttribute('aria-pressed') !== 'true')
-      .catch((error) => { button.title = error.message || 'เปลี่ยนสถานะติดตามไม่ได้'; });
+      .catch((error) => { button.title = error.message || uiText('เปลี่ยนสถานะติดตามไม่ได้'); });
   }
 
   document.querySelectorAll('[data-current-user-avatar]').forEach((element) => {

@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // จัดการฟอร์มไฟล์ผลงานและบันทึก Portfolio ผ่าน API
 (function () {
   const overlay = document.querySelector('#portfolio-form-overlay');
@@ -13,7 +15,7 @@
   const facultySelect = document.querySelector('#portfolio-faculty');
   const status = document.querySelector('#portfolio-form-status');
   const options = window.UniGoPortfolio.options;
-  window.UniGoPortfolio.fillSelect(universitySelect, options.universities, 'เลือกมหาวิทยาลัย');
+  window.UniGoPortfolio.fillSelect(universitySelect, options.universities, uiText('เลือกมหาวิทยาลัย'));
   window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
   universitySelect.addEventListener('change', () => {
     window.UniGoPortfolio.updateFacultySelect(facultySelect, universitySelect.value, true);
@@ -45,8 +47,8 @@
   }
 
   function isValidImage(file) {
-    if (!allowedTypes.has(file.type)) return 'รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP';
-    if (file.size > maxFileBytes) return 'ไฟล์แต่ละรูปต้องมีขนาดไม่เกิน 5 MB ตาม API';
+    if (!allowedTypes.has(file.type)) return uiText('รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP');
+    if (file.size > maxFileBytes) return uiText('ไฟล์แต่ละรูปต้องมีขนาดไม่เกิน 5 MB ตาม API');
     return '';
   }
 
@@ -66,7 +68,7 @@
     remove.type = 'button';
     remove.className = 'portfolio-preview-remove';
     remove.textContent = '×';
-    remove.setAttribute('aria-label', `ลบ${label}`);
+    remove.setAttribute('aria-label', uiFormat`ลบ${label}`);
     remove.addEventListener('click', () => { imageFiles.splice(index, 1); renderPreviews(); });
     const order = document.createElement('div');
     order.className = 'portfolio-preview-order';
@@ -74,7 +76,7 @@
     up.type = 'button';
     up.textContent = '↑';
     up.disabled = index === 0;
-    up.setAttribute('aria-label', `เลื่อน${label}ขึ้น`);
+    up.setAttribute('aria-label', uiFormat`เลื่อน${label}ขึ้น`);
     up.addEventListener('click', () => {
       if (index < 1) return;
       [imageFiles[index - 1], imageFiles[index]] = [imageFiles[index], imageFiles[index - 1]];
@@ -84,7 +86,7 @@
     down.type = 'button';
     down.textContent = '↓';
     down.disabled = index >= imageFiles.length - 1;
-    down.setAttribute('aria-label', `เลื่อน${label}ลง`);
+    down.setAttribute('aria-label', uiFormat`เลื่อน${label}ลง`);
     down.addEventListener('click', () => {
       if (index >= imageFiles.length - 1) return;
       [imageFiles[index], imageFiles[index + 1]] = [imageFiles[index + 1], imageFiles[index]];
@@ -98,7 +100,7 @@
   function renderPreviews() {
     clearPreviewUrls();
     imagesPreview.replaceChildren();
-    imageFiles.forEach((file, index) => imagesPreview.append(makePreview(file, index, `รูปผลงานลำดับที่ ${index + 1}`)));
+    imageFiles.forEach((file, index) => imagesPreview.append(makePreview(file, index, uiFormat`รูปผลงานลำดับที่ ${index + 1}`)));
   }
 
   // รับรูปจาก input หรือพื้นที่ลากวาง พร้อมใช้กฎไฟล์เดียวกันทั้งสองทาง
@@ -111,11 +113,11 @@
       const error = isValidImage(file);
       if (error) { problems.push(`${file.name}: ${error}`); return; }
       if (imageFiles.length + accepted.length >= maxPortfolioImages) {
-        problems.push(`เลือกได้ไม่เกิน ${maxPortfolioImages} รูปภายในพอร์ต`);
+        problems.push(uiFormat`เลือกได้ไม่เกิน ${maxPortfolioImages} รูปภายในพอร์ต`);
         return;
       }
       if (totalBytes + file.size > maxTotalBytes) {
-        problems.push('ขนาดรูปผลงานทั้งหมดต้องไม่เกิน 50 MB');
+        problems.push(uiText('ขนาดรูปผลงานทั้งหมดต้องไม่เกิน 50 MB'));
         return;
       }
       accepted.push(file);
@@ -140,8 +142,8 @@
     form.reset();
     editingPortfolio = null;
     pendingItemIds = [];
-    document.querySelector('#portfolio-form-title').textContent = 'แชร์พอร์ตโฟลิโอของคุณ';
-    submitButton.textContent = 'แชร์พอร์ต';
+    document.querySelector('#portfolio-form-title').textContent = uiText('แชร์พอร์ตโฟลิโอของคุณ');
+    submitButton.textContent = uiText('แชร์พอร์ต');
     imageFiles = [];
     showStatus('', false);
     renderPreviews();
@@ -167,8 +169,8 @@
     document.querySelector('#portfolio-caption').value = portfolio.caption || '';
     document.querySelector('#portfolio-summary').value = portfolio.summary || '';
     document.querySelector('#portfolio-visibility').value = portfolio.visibility || 'private';
-    document.querySelector('#portfolio-form-title').textContent = 'แก้ไขพอร์ตโฟลิโอ';
-    submitButton.textContent = 'บันทึกการแก้ไข';
+    document.querySelector('#portfolio-form-title').textContent = uiText('แก้ไขพอร์ตโฟลิโอ');
+    submitButton.textContent = uiText('บันทึกการแก้ไข');
     renderPreviews();
     window.UniGoPortfolio.viewer.close();
     openForm();
@@ -226,10 +228,10 @@
     if (saving) return;
     if (editingPortfolio && !window.UniGoPortfolio.isOwnPortfolio(editingPortfolio)) return;
     const title = document.querySelector('#portfolio-caption').value.trim();
-    if (!title) { showStatus('กรุณาระบุชื่อพอร์ต', true); document.querySelector('#portfolio-caption').focus(); return; }
-    if (Array.from(title).length > 150) { showStatus('ชื่อพอร์ตต้องไม่เกิน 150 ตัวอักษรตาม API', true); return; }
+    if (!title) { showStatus(uiText('กรุณาระบุชื่อพอร์ต'), true); document.querySelector('#portfolio-caption').focus(); return; }
+    if (Array.from(title).length > 150) { showStatus(uiText('ชื่อพอร์ตต้องไม่เกิน 150 ตัวอักษรตาม API'), true); return; }
     setSaving(true);
-    showStatus('กำลังบันทึกพอร์ตใน UniGO!…', false);
+    showStatus(uiText('กำลังบันทึกพอร์ตใน UniGO!…'), false);
     try {
       const portfolio = {
         ...(editingPortfolio || {}),
@@ -250,7 +252,7 @@
       closeForm(true);
     } catch (error) {
       setSaving(false);
-      showStatus(window.UniGoPortfolio.storage.formatError(error, 'บันทึกพอร์ตไม่สำเร็จ ข้อมูลในฟอร์มยังอยู่ กรุณาลองใหม่'), true);
+      showStatus(window.UniGoPortfolio.storage.formatError(error, uiText('บันทึกพอร์ตไม่สำเร็จ ข้อมูลในฟอร์มยังอยู่ กรุณาลองใหม่')), true);
     }
   });
 }());

@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 const postsContainer = document.querySelector('#posts');
 const overlay = document.querySelector('#composer-overlay');
 const postText = document.querySelector('#post-text');
@@ -48,7 +50,7 @@ postsContainer.after(feedStatus);
 const moreFeedButton = document.createElement('button');
 moreFeedButton.type = 'button';
 moreFeedButton.className = 'primary-button feed-load-more';
-moreFeedButton.textContent = 'โหลดโพสต์เพิ่มเติม';
+moreFeedButton.textContent = uiText('โหลดโพสต์เพิ่มเติม');
 moreFeedButton.hidden = true;
 feedStatus.after(moreFeedButton);
 
@@ -61,12 +63,12 @@ async function loadFeed(reset) {
   const generation = ++feedGeneration;
   feedLoading = true;
   moreFeedButton.disabled = true;
-  moreFeedButton.textContent = 'กำลังโหลด…';
+  moreFeedButton.textContent = uiText('กำลังโหลด…');
   if (reset) {
     postsContainer.replaceChildren();
     window.UniGoPublicPosts = [];
     feedCursor = null;
-    document.querySelector('#posts-empty').textContent = 'กำลังโหลดโพสต์…';
+    document.querySelector('#posts-empty').textContent = uiText('กำลังโหลดโพสต์…');
     document.querySelector('#posts-empty').hidden = false;
     feedStatus.hidden = true;
   }
@@ -77,21 +79,21 @@ async function loadFeed(reset) {
     feedCursor = result.nextCursor;
     feedHasMore = Boolean(result.hasMore && feedCursor);
     document.querySelector('#posts-empty').textContent = feedFilters.q || feedFilters.hashtag
-      ? 'ไม่พบโพสต์ที่ตรงกับตัวกรอง' : 'ยังไม่มีโพสต์ เริ่มแบ่งปันเรื่องราวของคุณได้เลย';
+      ? uiText('ไม่พบโพสต์ที่ตรงกับตัวกรอง') : uiText('ยังไม่มีโพสต์ เริ่มแบ่งปันเรื่องราวของคุณได้เลย');
     document.querySelector('#posts-empty').hidden = postsContainer.childElementCount > 0;
     moreFeedButton.hidden = !feedHasMore;
     feedStatus.hidden = true;
     document.dispatchEvent(new Event('social:post-created'));
   } catch (error) {
     if (generation !== feedGeneration) return;
-    feedStatus.textContent = error.message || 'โหลดโพสต์ไม่ได้ กรุณาลองใหม่';
+    feedStatus.textContent = error.message || uiText('โหลดโพสต์ไม่ได้ กรุณาลองใหม่');
     feedStatus.hidden = false;
     if (reset) document.querySelector('#posts-empty').hidden = true;
     moreFeedButton.hidden = true;
   } finally {
     feedLoading = false;
     moreFeedButton.disabled = false;
-    moreFeedButton.textContent = 'โหลดโพสต์เพิ่มเติม';
+    moreFeedButton.textContent = uiText('โหลดโพสต์เพิ่มเติม');
     if (reloadAfterLoad) {
       reloadAfterLoad = false;
       loadFeed(true);
@@ -129,8 +131,8 @@ function closeComposer() {
     selectedImages = [];
     renderAttachments();
   }
-  document.querySelector('#submit-post').textContent = 'โพสต์';
-  overlay.querySelector('[role="dialog"]').setAttribute('aria-label', 'สร้างโพสต์');
+  document.querySelector('#submit-post').textContent = uiText('โพสต์');
+  overlay.querySelector('[role="dialog"]').setAttribute('aria-label', uiText('สร้างโพสต์'));
   document.querySelector('#open-composer').focus();
 }
 // เติมข้อความและรูปเดิมลงในฟอร์ม โดยยังไม่เปลี่ยนโพสต์จนกดบันทึก
@@ -142,8 +144,8 @@ window.UniGoPostEditor = function (post) {
   selectedImages = [...(post.images || (post.image ? [post.image] : []))];
   renderAttachments();
   document.querySelector('#post-error').hidden = true;
-  document.querySelector('#submit-post').textContent = 'บันทึกการแก้ไข';
-  overlay.querySelector('[role="dialog"]').setAttribute('aria-label', 'แก้ไขโพสต์');
+  document.querySelector('#submit-post').textContent = uiText('บันทึกการแก้ไข');
+  overlay.querySelector('[role="dialog"]').setAttribute('aria-label', uiText('แก้ไขโพสต์'));
   openComposer();
 };
 document.querySelector('#open-composer').addEventListener('click', openComposer);
@@ -158,11 +160,11 @@ function renderAttachments() {
     item.className = 'attachment-item';
     const image = document.createElement('img');
     image.src = url;
-    image.alt = `รูปที่แนบ ${index + 1}`;
+    image.alt = uiFormat`รูปที่แนบ ${index + 1}`;
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.textContent = '×';
-    remove.setAttribute('aria-label', `ลบรูปที่ ${index + 1}`);
+    remove.setAttribute('aria-label', uiFormat`ลบรูปที่ ${index + 1}`);
     remove.addEventListener('click', () => { selectedImages.splice(index, 1); renderAttachments(); });
     item.append(image, remove);
     preview.append(item);
@@ -178,7 +180,7 @@ imageInput.addEventListener('change', async () => {
   if (!files.length || readingImages) return;
   if (selectedImages.length + files.length > 4 || files.some((file) => file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
     const error = document.querySelector('#post-error');
-    error.textContent = 'โพสต์แนบรูปได้ไม่เกิน 4 รูป รูปละ 5 MB และรองรับ JPEG, PNG หรือ WebP';
+    error.textContent = uiText('โพสต์แนบรูปได้ไม่เกิน 4 รูป รูปละ 5 MB และรองรับ JPEG, PNG หรือ WebP');
     error.hidden = false;
     imageInput.value = '';
     return;
@@ -196,7 +198,7 @@ imageInput.addEventListener('change', async () => {
     renderAttachments();
   } catch {
     const error = document.querySelector('#post-error');
-    error.textContent = 'อ่านรูปภาพไม่ได้ กรุณาลองเลือกใหม่';
+    error.textContent = uiText('อ่านรูปภาพไม่ได้ กรุณาลองเลือกใหม่');
     error.hidden = false;
   } finally {
     readingImages = false;
@@ -210,12 +212,12 @@ document.querySelector('#submit-post').addEventListener('click', async () => {
   const submit = document.querySelector('#submit-post');
   if (submit.disabled || readingImages) return;
   const text = postText.value.trim();
-  if (!text && !selectedImages.length) { document.querySelector('#post-error').textContent = 'กรุณาเขียนข้อความหรือเพิ่มรูปภาพก่อนโพสต์'; document.querySelector('#post-error').hidden = false; return; }
+  if (!text && !selectedImages.length) { document.querySelector('#post-error').textContent = uiText('กรุณาเขียนข้อความหรือเพิ่มรูปภาพก่อนโพสต์'); document.querySelector('#post-error').hidden = false; return; }
   const tags = [...new Set((text.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).map((tag) => tag.slice(1)))];
   const user = window.UniGoPortfolio.currentUser;
   if (!user.id || !window.UniGoProfileStore.isCurrentAccountVerified?.(user.id)) {
     const error = document.querySelector('#post-error');
-    error.textContent = 'กรุณาเข้าสู่ระบบและยืนยันบัญชีก่อนโพสต์';
+    error.textContent = uiText('กรุณาเข้าสู่ระบบและยืนยันบัญชีก่อนโพสต์');
     error.hidden = false;
     return;
   }
@@ -224,7 +226,7 @@ document.querySelector('#submit-post').addEventListener('click', async () => {
   const oldCard = original ? document.getElementById(`post-${original.id}`) : null;
   let post = original
     ? { ...original, authorId: original.authorId || user.id, text, tags, images: [...selectedImages], updatedAt: new Date().toISOString(), likes: Number(oldCard?.dataset.likes ?? original.likes), comments: Number(oldCard?.dataset.comments ?? original.comments), shares: Number(oldCard?.dataset.shares ?? original.shares ?? 0) }
-    : { id: crypto.randomUUID(), authorId: user.id, name: user.displayName, role: user.role, time: 'เมื่อสักครู่', text, tags, likes: 0, comments: 0, images: [...selectedImages], createdAt: new Date().toISOString() };
+    : { id: crypto.randomUUID(), authorId: user.id, name: user.displayName, role: user.role, time: uiText('เมื่อสักครู่'), text, tags, likes: 0, comments: 0, images: [...selectedImages], createdAt: new Date().toISOString() };
   delete post.image;
   submit.disabled = true;
   try { post = await window.UniGoPostStorage.save(post); }
@@ -235,9 +237,9 @@ document.querySelector('#submit-post').addEventListener('click', async () => {
     if (error.partialSave && error.persistedPost && oldCard) {
       const persisted = createPost(error.persistedPost);
       oldCard.replaceWith(persisted);
-      document.querySelector('#post-error').textContent = `ข้อความถูกบันทึกแล้ว แต่การอัปเดตสื่อไม่ครบ: ${formatError(error, 'ตรวจสอบสื่อแล้วลองอีกครั้ง')}`;
+      document.querySelector('#post-error').textContent = uiFormat`ข้อความถูกบันทึกแล้ว แต่การอัปเดตสื่อไม่ครบ: ${formatError(error, uiText('ตรวจสอบสื่อแล้วลองอีกครั้ง'))}`;
     } else {
-      document.querySelector('#post-error').textContent = formatError(error, 'บันทึกโพสต์ไม่ได้ กรุณาลองใหม่');
+      document.querySelector('#post-error').textContent = formatError(error, uiText('บันทึกโพสต์ไม่ได้ กรุณาลองใหม่'));
     }
     document.querySelector('#post-error').hidden = false;
     submit.disabled = false;

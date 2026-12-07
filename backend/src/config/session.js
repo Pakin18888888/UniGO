@@ -12,9 +12,10 @@ if (!secret || Buffer.byteLength(secret, 'utf8') < 32) {
   throw new Error('SESSION_SECRET must be at least 32 bytes');
 }
 
-const ONE_DAY = 24 * 60 * 60 * 1000;
+const { DAY, withAbsoluteExpiry, fixCookie } = require('./session-lifetime');
+const SessionStore = withAbsoluteExpiry(MySQLStore);
 
-const sessionStore = new MySQLStore({
+const sessionStore = new SessionStore({
   host: process.env.APP_DB_HOST,
   port: Number(process.env.APP_DB_PORT || 3306),
   user: process.env.APP_DB_USER,
@@ -23,7 +24,8 @@ const sessionStore = new MySQLStore({
 
   createDatabaseTable: false,
   clearExpired: true,
-  expiration: ONE_DAY,
+  disableTouch: true,
+  expiration: DAY,
   connectionLimit: 5,
 
   schema: {
@@ -36,7 +38,7 @@ const sessionStore = new MySQLStore({
   }
 });
 
-const sessionMiddleware = session({
+const loadSession = session({
   name: 'unigo.sid',
   secret,
   store: sessionStore,
@@ -46,10 +48,16 @@ const sessionMiddleware = session({
   cookie: {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: ONE_DAY
+    sameSite: 'lax'
   }
 });
+
+function sessionMiddleware(req, res, next) {
+  loadSession(req, res, error => {
+    if (!error) fixCookie(req.session);
+    next(error);
+  });
+}
 
 module.exports = {
   sessionMiddleware,

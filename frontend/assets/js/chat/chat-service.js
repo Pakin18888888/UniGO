@@ -1,3 +1,4 @@
+var uiText = window.UniGoPreferences?.t || (text => text);
 // กำหนดจุดเชื่อมข้อมูลแชทจากระบบของทีม โดยไม่สมมติ URL หรือรูปแบบ API
 (function () {
   const namespace = window.UniGoChat = window.UniGoChat || {};
@@ -54,7 +55,7 @@
   async function callBackend(method, data) {
     const backend = adapter();
     if (!backend || typeof backend[method] !== 'function') {
-      throw serviceError('CHAT_SERVICE_NOT_READY', 'ระบบบัญชีและแชทยังไม่พร้อมเชื่อมต่อ');
+      throw serviceError('CHAT_SERVICE_NOT_READY', uiText('ระบบบัญชีและแชทยังไม่พร้อมเชื่อมต่อ'));
     }
     try {
       return await backend[method](data);
@@ -63,7 +64,7 @@
         if (!error.code) error.code = 'CHAT_API_ERROR';
         throw error;
       }
-      throw serviceError('CHAT_CONNECTION_ERROR', 'เชื่อมต่อบริการแชทไม่ได้');
+      throw serviceError('CHAT_CONNECTION_ERROR', uiText('เชื่อมต่อบริการแชทไม่ได้'));
     }
   }
 
@@ -77,30 +78,30 @@
     },
     async listChats(userId) {
       const chats = await callBackend('listChats', { userId });
-      if (!Array.isArray(chats)) throw serviceError('CHAT_BAD_RESPONSE', 'รูปแบบรายการแชทไม่ถูกต้อง');
+      if (!Array.isArray(chats)) throw serviceError('CHAT_BAD_RESPONSE', uiText('รูปแบบรายการแชทไม่ถูกต้อง'));
       return chats;
     },
     // ค้นผู้ใช้ที่ active ผ่าน Search API; สิทธิ์เข้าห้องยังตรวจโดย server
     async searchCurrentUserFriends(userId, query) {
       const friends = await callBackend('searchCurrentUserFriends', { userId, query });
-      if (!Array.isArray(friends)) throw serviceError('CHAT_BAD_RESPONSE', 'รูปแบบรายการเพื่อนไม่ถูกต้อง');
+      if (!Array.isArray(friends)) throw serviceError('CHAT_BAD_RESPONSE', uiText('รูปแบบรายการเพื่อนไม่ถูกต้อง'));
       return friends;
     },
     // ให้ Server คืนห้องเดิมถ้ามี เพื่อป้องกันห้องบุคคลซ้ำ
     async openDirectChat(userId, friendId) {
       const chat = await callBackend('openDirectChat', { userId, friendId });
-      if (!chat || !chat.id) throw serviceError('CHAT_BAD_RESPONSE', 'Server ไม่ได้ยืนยันห้องแชท');
+      if (!chat || !chat.id) throw serviceError('CHAT_BAD_RESPONSE', uiText('Server ไม่ได้ยืนยันห้องแชท'));
       return chat;
     },
     async createGroupChat(userId, name, participantIds) {
       const chat = await callBackend('createGroupChat', { userId, name, participantIds });
-      if (!chat || !chat.id || chat.type !== 'group') throw serviceError('CHAT_BAD_RESPONSE', 'Server ไม่ได้ยืนยันห้องกลุ่ม');
+      if (!chat || !chat.id || chat.type !== 'group') throw serviceError('CHAT_BAD_RESPONSE', uiText('Server ไม่ได้ยืนยันห้องกลุ่ม'));
       return chat;
     },
     async getMessages(chatId, options = {}) {
       const result = await callBackend('getMessages', { chatId: String(chatId), ...options });
       const messages = Array.isArray(result) ? result : result?.messages;
-      if (!Array.isArray(messages)) throw serviceError('CHAT_BAD_RESPONSE', 'รูปแบบข้อความไม่ถูกต้อง');
+      if (!Array.isArray(messages)) throw serviceError('CHAT_BAD_RESPONSE', uiText('รูปแบบข้อความไม่ถูกต้อง'));
       return messages;
     },
     async getMessagesPage(chatId, options = {}) {
@@ -110,13 +111,13 @@
         return { messages, pagination: { page: 1, totalPages: 1 } };
       }
       const result = await callBackend('getMessagesPage', { chatId: String(chatId), ...options });
-      if (!result || !Array.isArray(result.messages) || !result.pagination) throw serviceError('CHAT_BAD_RESPONSE', 'รูปแบบประวัติข้อความไม่ถูกต้อง');
+      if (!result || !Array.isArray(result.messages) || !result.pagination) throw serviceError('CHAT_BAD_RESPONSE', uiText('รูปแบบประวัติข้อความไม่ถูกต้อง'));
       return result;
     },
     async sendMessage(chatId, text) {
       const response = await callBackend('sendMessage', { chatId, text });
       if (!response || response.confirmed !== true) {
-        throw serviceError('CHAT_SEND_NOT_CONFIRMED', 'Server ยังไม่ยืนยันการส่งข้อความ');
+        throw serviceError('CHAT_SEND_NOT_CONFIRMED', uiText('Server ยังไม่ยืนยันการส่งข้อความ'));
       }
       return response;
     },

@@ -30,13 +30,14 @@ async function requestPasswordReset(email) {
     const tokenHash = hashToken(token);
 
     // Store only the hash; expiry is recorded in UTC.
-    await pool.execute(
+    const [inserted] = await pool.execute(
         `INSERT INTO password_reset_tokens
        (user_id, token_hash, expires_at)
-     VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 MINUTE))`,
-        [user.id, tokenHash]
+     SELECT id, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 MINUTE) FROM users WHERE id = ? AND email = ? AND is_active = 1 LOCK IN SHARE MODE`,
+        [tokenHash, user.id, email]
     );
 
+    if (!inserted.affectedRows) return;
     try {
         await sendResetEmail(user.email, token);
     } catch (error) {
@@ -68,8 +69,7 @@ async function resetPassword(token, newPassword) {
          used_at,
          expires_at
        FROM password_reset_tokens
-       WHERE token_hash = ?
-       FOR UPDATE`,
+       WHERE token_hash = ?`,
             [tokenHash]
         );
 
@@ -80,13 +80,14 @@ async function resetPassword(token, newPassword) {
             return false;
         }
 
+        await connection.execute('SELECT id FROM users WHERE id = ? FOR UPDATE', [record.user_id]);
         // Verify expiry using the same UTC clock as insertion.
         const [validRows] = await connection.execute(
             `SELECT id
        FROM password_reset_tokens
        WHERE id = ?
          AND used_at IS NULL
-         AND expires_at > UTC_TIMESTAMP()`,
+         AND expires_at > UTC_TIMESTAMP() FOR UPDATE`,
             [record.id]
         );
 

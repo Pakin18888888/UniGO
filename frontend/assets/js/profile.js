@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // แสดงข้อมูลโปรไฟล์จาก committed state และโพสต์จากแหล่งเดียวกับหน้าฟีด
 (async function () {
   const store = window.UniGoProfileStore;
@@ -41,8 +43,8 @@
     savedSnapshots = [];
     postInteractions.clear();
     notFoundPanel.hidden = false;
-    notFoundTitle.textContent = 'กำลังตรวจสอบบัญชี';
-    notFoundMessage.textContent = 'กำลังโหลดข้อมูลโปรไฟล์';
+    notFoundTitle.textContent = uiText('กำลังตรวจสอบบัญชี');
+    notFoundMessage.textContent = uiText('กำลังโหลดข้อมูลโปรไฟล์');
     currentUser = null;
     viewedUser = null;
   }
@@ -54,8 +56,8 @@
     if (!viewedUser) return;
     profileLayout.hidden = false;
     notFoundPanel.hidden = true;
-    notFoundTitle.textContent = 'ไม่พบผู้ใช้';
-    notFoundMessage.textContent = 'ไม่พบโปรไฟล์ที่ตรงกับรหัสผู้ใช้นี้';
+    notFoundTitle.textContent = uiText('ไม่พบผู้ใช้');
+    notFoundMessage.textContent = uiText('ไม่พบโปรไฟล์ที่ตรงกับรหัสผู้ใช้นี้');
     updateProfileHeader();
     loadFollowSummary();
     loadProfileContent();
@@ -63,7 +65,7 @@
   if (!viewedUser) {
     profileLayout.hidden = true;
     notFoundPanel.hidden = false;
-    document.title = 'ไม่พบผู้ใช้ | UniGO!';
+    document.title = uiText('ไม่พบผู้ใช้ | UniGO!');
     resolveProfileReady();
     return;
   }
@@ -131,7 +133,7 @@
       const card = button.closest('.portfolio-card');
       const saved = card && store.hasSavedItem('portfolio', card.dataset.portfolioId);
       button.setAttribute('aria-pressed', String(Boolean(saved)));
-      button.setAttribute('aria-label', `${saved ? 'ยกเลิกบันทึก' : 'บันทึก'}พอร์ต`);
+      button.setAttribute('aria-label', uiFormat`${saved ? uiText('ยกเลิกบันทึก') : uiText('บันทึก')}พอร์ต`);
     });
   }
 
@@ -159,7 +161,7 @@
     education.hidden = !preferences.showEducationOnProfile || !profile.education;
     document.querySelector('#open-edit-profile').hidden = !isOwnProfile;
     const avatar = document.querySelector('#profile-avatar');
-    avatar.setAttribute('aria-label', `รูปโปรไฟล์ของ ${publicProfiles.getDisplayName(profile)}`);
+    avatar.setAttribute('aria-label', uiFormat`รูปโปรไฟล์ของ ${publicProfiles.getDisplayName(profile)}`);
     publicProfiles.renderAvatar(avatar, profile);
     renderProfileCover(profile);
   }
@@ -179,12 +181,12 @@
         const viewerId = store.getVerifiedCurrentUserId?.();
         followButton.hidden = isOwnProfile || !viewerId || viewerId === profileId;
         followButton.disabled = false;
-        followButton.textContent = summary.isFollowing ? 'กำลังติดตาม' : 'ติดตาม';
+        followButton.textContent = summary.isFollowing ? uiText('กำลังติดตาม') : uiText('ติดตาม');
         followButton.setAttribute('aria-pressed', String(summary.isFollowing === true));
       }
     } catch {
       if (followButton) followButton.hidden = true;
-      profileStatus.textContent = 'โหลดจำนวนผู้ติดตามไม่ได้';
+      profileStatus.textContent = uiText('โหลดจำนวนผู้ติดตามไม่ได้');
     }
   }
 
@@ -201,7 +203,7 @@
     panel.querySelector('[data-follow-status]')?.remove();
     const status = document.createElement('p');
     status.dataset.followStatus = 'true';
-    status.textContent = 'กำลังโหลดรายชื่อ…';
+    status.textContent = uiText('กำลังโหลดรายชื่อ…');
     panel.append(status);
     try {
       const page = await window.UniGoSocialApi.listFollow(targetId, kind, { limit: 20, cursor });
@@ -217,7 +219,7 @@
         const avatar = document.createElement('a');
         avatar.className = 'avatar avatar-user profile-follow-user-avatar';
         avatar.href = href;
-        avatar.setAttribute('aria-label', `โปรไฟล์ของ ${user.displayName || user.username}`);
+        avatar.setAttribute('aria-label', uiFormat`โปรไฟล์ของ ${user.displayName || user.username}`);
         window.UniGoPublicProfiles.renderAvatar(avatar, {
           userId: user.id, username: user.username, displayName: user.displayName || '', avatarUrl: user.avatarUrl || ''
         });
@@ -237,7 +239,7 @@
         const more = document.createElement('button');
         more.type = 'button';
         more.dataset.followMore = 'true';
-        more.textContent = 'โหลดเพิ่มเติม';
+        more.textContent = uiText('โหลดเพิ่มเติม');
         more.addEventListener('click', async () => {
           if (more.disabled) return;
           more.disabled = true;
@@ -248,14 +250,14 @@
       }
       if (!rows.length && !append) {
         const empty = document.createElement('p');
-        empty.textContent = 'ยังไม่มีรายชื่อ';
+        empty.textContent = uiText('ยังไม่มีรายชื่อ');
         panel.append(empty);
       }
     } catch (error) {
       if (generation !== followListGeneration || String(viewedUser?.userId || '') !== targetId) return;
       status.textContent = Number.isInteger(error?.status) && error.status > 0
-        ? `โหลดรายชื่อไม่ได้ (HTTP ${error.status})`
-        : 'เชื่อมต่อเพื่อโหลดรายชื่อไม่ได้';
+        ? uiFormat`โหลดรายชื่อไม่ได้ (HTTP ${error.status})`
+        : uiText('เชื่อมต่อเพื่อโหลดรายชื่อไม่ได้');
     } finally {
       if (generation === followListGeneration) panel.setAttribute('aria-busy', 'false');
     }
@@ -317,7 +319,7 @@
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     postList.replaceChildren(...ownPosts.map(post => createProfilePost(post)));
     const empty = document.querySelector('#profile-posts-empty');
-    empty.textContent = isOwnProfile ? 'แชร์เรื่องราวของคุณสิ' : 'ผู้ใช้นี้ยังไม่มีโพสต์';
+    empty.textContent = isOwnProfile ? uiText('แชร์เรื่องราวของคุณสิ') : uiText('ผู้ใช้นี้ยังไม่มีโพสต์');
     empty.hidden = ownPosts.length > 0;
     profilePostsMore.hidden = !profilePostsHasMore;
     profilePostsMore.disabled = profilePostsLoading;
@@ -347,10 +349,10 @@
     if (isOwnProfile) {
       const link = document.createElement('a');
       link.href = 'Portfolio.html';
-      link.textContent = 'ไปที่ Portfolio Hub';
-      portfolioEmpty.replaceChildren('คุณยังไม่ได้โพสต์พอร์ตโฟลิโอ', document.createElement('br'), link);
+      link.textContent = uiText('ไปที่ Portfolio Hub');
+      portfolioEmpty.replaceChildren(uiText('คุณยังไม่ได้โพสต์พอร์ตโฟลิโอ'), document.createElement('br'), link);
     } else {
-      portfolioEmpty.textContent = 'ผู้ใช้นี้ยังไม่มีพอร์ตโฟลิโอ';
+      portfolioEmpty.textContent = uiText('ผู้ใช้นี้ยังไม่มีพอร์ตโฟลิโอ');
     }
     portfolioEmpty.hidden = cards.length > 0;
     if (!portfoliosReadFailed) portfolioError.hidden = true;
@@ -358,7 +360,7 @@
 
   // คืนข้อความและต้นฉบับจากรายการตามชนิดกับ stable ID
   function getSavedItemInfo(item) {
-    const typeLabels = { post: 'โพสต์', portfolio: 'พอร์ตโฟลิโอ', exam: 'ข้อสอบ' };
+    const typeLabels = { post: 'โพสต์', portfolio: uiText('พอร์ตโฟลิโอ'), exam: 'ข้อสอบ' };
     const sources = { post: 'Social Feed', portfolio: 'Portfolio Hub', exam: 'Exam Library' };
     let source = null;
     let title = '';
@@ -369,8 +371,8 @@
       if (source) {
         title = source.text && source.text.trim()
           ? source.text.trim()
-          : (source.imageBlob || source.image ? 'โพสต์รูปภาพ' : 'โพสต์');
-        summary = `${source.name || source.username || 'ไม่ระบุผู้เขียน'} · ${sources.post}`;
+          : (source.imageBlob || source.image ? uiText('โพสต์รูปภาพ') : 'โพสต์');
+        summary = `${source.name || source.username || uiText('ไม่ระบุผู้เขียน')} · ${sources.post}`;
       }
     } else if (item.type === 'portfolio') {
       source = portfolios.find((portfolio) => portfolio && portfolio.id === item.itemId) || null;
@@ -380,10 +382,10 @@
         const ownerProfile = publicProfiles.getById(source.authorId || source.author?.id);
         const owner = ownerProfile ? publicProfiles.getDisplayName(ownerProfile)
           : source.author && typeof source.author.displayName === 'string' && source.author.displayName.trim()
-            ? source.author.displayName.trim() : 'ผู้สร้างไม่ระบุชื่อ';
+            ? source.author.displayName.trim() : uiText('ผู้สร้างไม่ระบุชื่อ');
         title = typeof source.caption === 'string' && source.caption.trim()
           ? source.caption.trim()
-          : faculty ? `ผลงาน ${faculty.name}` : university ? `ผลงาน ${university.name}` : 'พอร์ตโฟลิโอ';
+          : faculty ? uiFormat`ผลงาน ${faculty.name}` : university ? uiFormat`ผลงาน ${university.name}` : uiText('พอร์ตโฟลิโอ');
         summary = [owner, university && university.name, faculty && faculty.name, sources.portfolio].filter(Boolean).join(' · ');
       }
     }
@@ -396,15 +398,15 @@
       if (source) { title = source.title; summary = source.detail || 'ข้อสอบ'; }
     }
     const unavailableReason = source ? '' : item.type === 'post' && postsReadFailed
-      ? 'ยังอ่านโพสต์ต้นฉบับไม่สำเร็จ'
+      ? uiText('ยังอ่านโพสต์ต้นฉบับไม่สำเร็จ')
       : item.type === 'portfolio' && portfoliosReadFailed
-        ? 'ยังอ่านพอร์ตต้นฉบับไม่สำเร็จ'
-        : `เนื้อหา ${typeLabels[item.type] || 'รายการ'} ไม่พร้อมใช้งาน`;
+        ? uiText('ยังอ่านพอร์ตต้นฉบับไม่สำเร็จ')
+        : uiFormat`เนื้อหา ${typeLabels[item.type] || uiText('รายการ')} ไม่พร้อมใช้งาน`;
     if (!source) {
       title = unavailableReason;
-      summary = sources[item.type] || 'แหล่งข้อมูล';
+      summary = sources[item.type] || uiText('แหล่งข้อมูล');
     }
-    return { source, title, summary, sourceLabel: sources[item.type] || 'แหล่งข้อมูล', typeLabel: typeLabels[item.type] || 'รายการ', unavailableReason };
+    return { source, title, summary, sourceLabel: sources[item.type] || uiText('แหล่งข้อมูล'), typeLabel: typeLabels[item.type] || uiText('รายการ'), unavailableReason };
   }
 
   // สร้างแถวรายการที่บันทึกโดยแยกปุ่มเปิดและปุ่มยกเลิก bookmark
@@ -427,7 +429,7 @@
     open.type = 'button';
     open.className = 'saved-open-button';
     open.disabled = !info.source;
-    open.setAttribute('aria-label', info.source ? `เปิด${info.typeLabel} ${info.title}` : info.unavailableReason);
+    open.setAttribute('aria-label', info.source ? uiFormat`เปิด${info.typeLabel} ${info.title}` : info.unavailableReason);
     const title = document.createElement('strong');
     title.className = 'saved-item-title';
     title.textContent = info.title;
@@ -443,7 +445,7 @@
     remove.type = 'button';
     remove.className = 'saved-remove-button';
     remove.setAttribute('aria-pressed', 'true');
-    remove.setAttribute('aria-label', `ยกเลิกบันทึก${info.typeLabel} ${info.source ? info.title : 'ที่ไม่พร้อมใช้งาน'}`);
+    remove.setAttribute('aria-label', uiFormat`ยกเลิกบันทึก${info.typeLabel} ${info.source ? info.title : uiText('ที่ไม่พร้อมใช้งาน')}`);
     remove.append(createBookmarkIcon());
     row.append(icon, open, remove);
     return row;
@@ -455,7 +457,7 @@
     savedList.replaceChildren();
     savedError.hidden = true;
     if (!profileContentLoaded) {
-      savedCount.textContent = 'กำลังโหลดรายการที่บันทึก…';
+      savedCount.textContent = uiText('กำลังโหลดรายการที่บันทึก…');
       savedEmpty.hidden = true;
       return;
     }
@@ -465,25 +467,25 @@
     } catch {
       savedCount.textContent = '';
       savedEmpty.hidden = true;
-      savedError.textContent = 'อ่านรายการที่บันทึกไม่สำเร็จ';
+      savedError.textContent = uiText('อ่านรายการที่บันทึกไม่สำเร็จ');
       savedError.hidden = false;
       return;
     }
     const visible = savedFilter === 'all' ? items : items.filter((item) => item.type === savedFilter);
     visible.forEach((item) => savedList.append(createSavedItemRow(item)));
-    savedCount.textContent = `${visible.length} รายการ`;
+    savedCount.textContent = uiFormat`${visible.length} รายการ`;
     savedEmpty.textContent = ({
-      all: 'ยังไม่มีรายการที่บันทึก',
-      post: 'ยังไม่มีโพสต์ที่บันทึก',
-      portfolio: 'ยังไม่มีพอร์ตโฟลิโอที่บันทึก',
-      exam: 'ยังไม่มีข้อสอบที่บันทึก',
+      all: uiText('ยังไม่มีรายการที่บันทึก'),
+      post: uiText('ยังไม่มีโพสต์ที่บันทึก'),
+      portfolio: uiText('ยังไม่มีพอร์ตโฟลิโอที่บันทึก'),
+      exam: uiText('ยังไม่มีข้อสอบที่บันทึก'),
     })[savedFilter];
     savedEmpty.hidden = visible.length > 0;
     const hasContentReadError = visible.some((item) => (
       (item.type === 'post' && postsReadFailed) || (item.type === 'portfolio' && portfoliosReadFailed)
     ));
     if (hasContentReadError) {
-      savedError.textContent = 'อ่านเนื้อหาต้นฉบับบางรายการไม่สำเร็จ แต่ยังยกเลิกบันทึกได้';
+      savedError.textContent = uiText('อ่านเนื้อหาต้นฉบับบางรายการไม่สำเร็จ แต่ยังยกเลิกบันทึกได้');
       savedError.hidden = false;
     }
   }
@@ -525,14 +527,14 @@
     try {
       store.removeSavedItem(type, itemId);
     } catch {
-      savedError.textContent = 'ยกเลิกบันทึกไม่สำเร็จ กรุณาลองอีกครั้ง';
+      savedError.textContent = uiText('ยกเลิกบันทึกไม่สำเร็จ กรุณาลองอีกครั้ง');
       savedError.hidden = false;
       updatingSavedItems = false;
       return;
     }
     updatingSavedItems = false;
     renderSavedItems();
-    profileStatus.textContent = `ยกเลิกบันทึก${type === 'post' ? 'โพสต์' : type === 'portfolio' ? 'พอร์ตโฟลิโอ' : 'ข้อสอบ'}แล้ว`;
+    profileStatus.textContent = uiFormat`ยกเลิกบันทึก${type === 'post' ? 'โพสต์' : type === 'portfolio' ? uiText('พอร์ตโฟลิโอ') : 'ข้อสอบ'}แล้ว`;
     requestAnimationFrame(() => {
       const remainingRows = [...savedList.querySelectorAll('.saved-row')];
       const focusRow = remainingRows[Math.min(Math.max(rowIndex, 0), remainingRows.length - 1)];
@@ -569,7 +571,7 @@
       });
       // หนึ่งโพสต์แสดงเพียงรูปแรก เก็บรูปที่เหลือไว้เปิดดูในหน้าต่างเดิม
       media.push({ id: 'post-media-' + post.id + '-0', src: sources[0], images: sources,
-        alt: 'รูปแรกของโพสต์', remaining: sources.length - 1,
+        alt: uiText('รูปแรกของโพสต์'), remaining: sources.length - 1,
         label: 'สื่อจากโพสต์ของ ' + publicProfiles.getDisplayName(viewedUser), sourcePostId: post.id, index: 0 });
     });
     mediaList.replaceChildren(...media.map((item) => {
@@ -577,7 +579,7 @@
       button.type = 'button';
       button.className = 'profile-media-tile';
       button.dataset.mediaId = item.id;
-      button.setAttribute('aria-label', `${item.label} จำนวน ${item.images.length} รูป. เปิดสื่อ`);
+      button.setAttribute('aria-label', uiFormat`${item.label} จำนวน ${item.images.length} รูป. เปิดสื่อ`);
       const image = document.createElement('img');
       image.src = item.src;
       image.alt = item.alt;
@@ -594,7 +596,7 @@
       return button;
     }));
     const empty = document.querySelector('#profile-media-empty');
-    empty.textContent = isOwnProfile ? 'ยังไม่มีสื่อที่คุณโพสต์หรือแนบไว้' : 'ผู้ใช้นี้ยังไม่มีสื่อ';
+    empty.textContent = isOwnProfile ? uiText('ยังไม่มีสื่อที่คุณโพสต์หรือแนบไว้') : uiText('ผู้ใช้นี้ยังไม่มีสื่อ');
     empty.hidden = media.length > 0;
   }
 
@@ -657,7 +659,7 @@
         likeButton.querySelector('img').src = result.isLikedByMe ? 'assets/icons/heart-active.svg' : 'assets/icons/heart.svg';
         likeButton.querySelector('.like-count').textContent = result.likeCount;
         article.dataset.likes = result.likeCount;
-      } catch (error) { profileStatus.textContent = error.message || 'บันทึกการถูกใจไม่ได้'; }
+      } catch (error) { profileStatus.textContent = error.message || uiText('บันทึกการถูกใจไม่ได้'); }
       finally { likeButton.disabled = false; }
       return;
     }
@@ -674,7 +676,7 @@
             userId: item.author.id, username: item.author.username, displayName: item.author.displayName, avatarUrl: item.author.avatarUrl
           }, item.content, item.createdAt)));
           comments.dataset.loaded = 'true';
-        } catch (error) { profileStatus.textContent = error.message || 'โหลดความคิดเห็นไม่ได้'; }
+        } catch (error) { profileStatus.textContent = error.message || uiText('โหลดความคิดเห็นไม่ได้'); }
       }
     }
 
@@ -705,7 +707,7 @@
       article.dataset.comments = interaction.comments;
       article.querySelector('.comments').dataset.loaded = 'true';
       input.value = '';
-    } catch (error) { profileStatus.textContent = error.message || 'ส่งความคิดเห็นไม่ได้'; }
+    } catch (error) { profileStatus.textContent = error.message || uiText('ส่งความคิดเห็นไม่ได้'); }
     finally { submit.disabled = false; }
   }
 
@@ -737,7 +739,7 @@
     } catch {
       if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
       postsReadFailed = true;
-      profileStatus.textContent = 'โหลดโพสต์จากเซิร์ฟเวอร์ไม่สำเร็จ';
+      profileStatus.textContent = uiText('โหลดโพสต์จากเซิร์ฟเวอร์ไม่สำเร็จ');
     }
     try {
       portfolios = isOwnProfile
@@ -749,13 +751,13 @@
     } catch {
       if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
       portfoliosReadFailed = true;
-      portfolioError.textContent = 'โหลดพอร์ตจากเซิร์ฟเวอร์ไม่สำเร็จ';
+      portfolioError.textContent = uiText('โหลดพอร์ตจากเซิร์ฟเวอร์ไม่สำเร็จ');
       portfolioError.hidden = false;
     }
     try { savedSnapshots = await window.UniGoSaved.getAll(); }
     catch {
       if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
-      profileStatus.textContent = 'อ่านรายละเอียดรายการบันทึกบางส่วนไม่ได้ กรุณาลองใหม่';
+      profileStatus.textContent = uiText('อ่านรายละเอียดรายการบันทึกบางส่วนไม่ได้ กรุณาลองใหม่');
     }
     if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
     profileContentLoaded = true;
@@ -768,7 +770,7 @@
     const expectedUserId = String(viewedUser?.userId || '');
     profilePostsLoading = true;
     profilePostsMore.disabled = true;
-    profilePostsMore.textContent = 'กำลังโหลด…';
+    profilePostsMore.textContent = uiText('กำลังโหลด…');
     try {
       const page = await window.UniGoSocialApi.listPosts({ authorId: expectedUserId, limit: 20, cursor: profilePostsCursor });
       if (generation !== profileContentGeneration || expectedUserId !== String(viewedUser?.userId || '')) return;
@@ -778,12 +780,12 @@
       renderProfilePosts();
     } catch (error) {
       if (generation === profileContentGeneration && expectedUserId === String(viewedUser?.userId || '')) {
-        profileStatus.textContent = error.message || 'โหลดโพสต์เพิ่มเติมไม่ได้';
+        profileStatus.textContent = error.message || uiText('โหลดโพสต์เพิ่มเติมไม่ได้');
       }
     } finally {
       profilePostsLoading = false;
       profilePostsMore.disabled = false;
-      profilePostsMore.textContent = 'โหลดโพสต์เพิ่มเติม';
+      profilePostsMore.textContent = uiText('โหลดโพสต์เพิ่มเติม');
       profilePostsMore.hidden = !profilePostsHasMore;
     }
   }
@@ -825,7 +827,7 @@
       await window.UniGoSocialApi.setFollow(targetId, currentFollowSummary.isFollowing !== true);
       await loadFollowSummary();
     } catch (error) {
-      profileStatus.textContent = error.message || 'เปลี่ยนสถานะติดตามไม่ได้';
+      profileStatus.textContent = error.message || uiText('เปลี่ยนสถานะติดตามไม่ได้');
     } finally { profileFollowButton.disabled = false; }
   });
   portfolioList.addEventListener('click', (event) => {
@@ -834,9 +836,9 @@
     const card = bookmarkButton.closest('.portfolio-card');
     try {
       const saved = store.toggleSavedItem('portfolio', card.dataset.portfolioId);
-      profileStatus.textContent = saved ? 'บันทึกพอร์ตไว้แล้ว' : 'ยกเลิกบันทึกพอร์ตแล้ว';
+      profileStatus.textContent = saved ? uiText('บันทึกพอร์ตไว้แล้ว') : uiText('ยกเลิกบันทึกพอร์ตแล้ว');
     } catch {
-      profileStatus.textContent = 'บันทึกการเปลี่ยนแปลงไม่สำเร็จ กรุณาลองอีกครั้ง';
+      profileStatus.textContent = uiText('บันทึกการเปลี่ยนแปลงไม่สำเร็จ กรุณาลองอีกครั้ง');
     }
   });
   if (isOwnProfile) {
@@ -928,7 +930,7 @@
     if (!editingPost || !window.UniGoPortfolio.isOwnPost(editingPost)) return;
     const text = editText.value.trim();
     if (!text && !editingPost.images?.length && !editingPost.image && !editingPost.imageBlob) {
-      editError.textContent = 'กรุณาเขียนข้อความหรือแนบรูปภาพในโพสต์';
+      editError.textContent = uiText('กรุณาเขียนข้อความหรือแนบรูปภาพในโพสต์');
       editError.hidden = false;
       return;
     }
@@ -945,12 +947,12 @@
         editor.close();
         try { renderProfilePosts(); renderProfileMedia(); } catch { /* Keep the confirmed save even if rendering fails. */ }
         try { await loadProfileContent(); } catch { /* The persistence result is reported separately below. */ }
-        profileStatus.textContent = 'บันทึกข้อความโพสต์แล้ว แต่ยืนยันข้อมูลหรืออัปเดตรูปไม่ครบ กรุณาตรวจรายการอีกครั้ง';
+        profileStatus.textContent = uiText('บันทึกข้อความโพสต์แล้ว แต่ยืนยันข้อมูลหรืออัปเดตรูปไม่ครบ กรุณาตรวจรายการอีกครั้ง');
         editError.hidden = true;
         submit.disabled = false;
         return;
       }
-      editError.textContent = window.UniGoSocialApi.formatMutationError(error, 'บันทึกโพสต์ไม่สำเร็จ กรุณาลองอีกครั้ง');
+      editError.textContent = window.UniGoSocialApi.formatMutationError(error, uiText('บันทึกโพสต์ไม่สำเร็จ กรุณาลองอีกครั้ง'));
       editError.hidden = false;
       submit.disabled = false;
       return;
@@ -961,9 +963,9 @@
     profileStatus.textContent = '';
     try {
       await loadProfileContent();
-      if (postsReadFailed) profileStatus.textContent = 'บันทึกโพสต์แล้ว แต่โหลดรายการโพสต์ล่าสุดไม่สำเร็จ';
+      if (postsReadFailed) profileStatus.textContent = uiText('บันทึกโพสต์แล้ว แต่โหลดรายการโพสต์ล่าสุดไม่สำเร็จ');
     } catch {
-      profileStatus.textContent = 'บันทึกโพสต์แล้ว แต่แสดงรายการล่าสุดไม่สำเร็จ';
+      profileStatus.textContent = uiText('บันทึกโพสต์แล้ว แต่แสดงรายการล่าสุดไม่สำเร็จ');
     } finally { submit.disabled = false; }
   });
   document.querySelector('#close-profile-post-editor').addEventListener('click', () => editor.close());

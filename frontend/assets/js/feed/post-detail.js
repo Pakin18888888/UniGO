@@ -1,3 +1,5 @@
+var uiFormat = window.UniGoPreferences?.format || ((parts, ...values) => parts.reduce((out, part, i) => out + (i ? values[i-1] : '') + part, ''));
+var uiText = window.UniGoPreferences?.t || (text => text);
 // ย้ายโพสต์ที่เลือกมาแสดงในหน้าต่างรายละเอียด และนำกลับที่เดิมเมื่อปิด
 (function () {
   const posts = document.querySelector('#posts, .profile-column');
@@ -6,7 +8,7 @@
   overlay.hidden = true;
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'รายละเอียดโพสต์');
+  overlay.setAttribute('aria-label', uiText('รายละเอียดโพสต์'));
   posts.append(overlay);
   let currentPost = null;
   let placeholder = null;
@@ -58,7 +60,7 @@
       const status = document.createElement('p');
       status.className = 'feed-action-status';
       status.setAttribute('role', 'status');
-      status.textContent = error.message || 'โหลดรายละเอียดโพสต์ไม่ได้';
+      status.textContent = error.message || uiText('โหลดรายละเอียดโพสต์ไม่ได้');
       post.append(status);
       return;
     }
@@ -69,12 +71,12 @@
     currentPost = post;
     commentsWereHidden = post.querySelector('.comments').hidden;
     post.querySelector('.comments').hidden = false;
-    placeholder = document.createComment('ตำแหน่งโพสต์');
+    placeholder = document.createComment(uiText('ตำแหน่งโพสต์'));
     post.before(placeholder);
     closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.className = 'post-detail-close';
-    closeButton.setAttribute('aria-label', 'ปิดรายละเอียดโพสต์');
+    closeButton.setAttribute('aria-label', uiText('ปิดรายละเอียดโพสต์'));
     closeButton.textContent = '×';
     post.prepend(closeButton);
     imageGrid = post.querySelector('.post-image-grid');
@@ -84,19 +86,19 @@
       imageViewer = document.createElement('div');
       imageViewer.className = 'post-detail-image';
       const image = document.createElement('img');
-      image.alt = 'รูปภาพในโพสต์';
+      image.alt = uiText('รูปภาพในโพสต์');
       const previous = document.createElement('button');
       const next = document.createElement('button');
       previous.type = next.type = 'button';
       previous.className = 'post-detail-previous';
       next.className = 'post-detail-next';
-      previous.setAttribute('aria-label', 'รูปก่อนหน้า');
-      next.setAttribute('aria-label', 'รูปถัดไป');
+      previous.setAttribute('aria-label', uiText('รูปก่อนหน้า'));
+      next.setAttribute('aria-label', uiText('รูปถัดไป'));
       previous.textContent = '‹';
       next.textContent = '›';
       function showImage() {
         image.src = images[index];
-        image.alt = `รูปภาพที่ ${index + 1} จาก ${images.length}`;
+        image.alt = uiFormat`รูปภาพที่ ${index + 1} จาก ${images.length}`;
         previous.hidden = index === 0;
         next.hidden = index === images.length - 1;
       }

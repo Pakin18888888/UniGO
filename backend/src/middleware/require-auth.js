@@ -24,7 +24,7 @@ async function requireAuth(req, res, next) {
     try {
         const [rows] = await pool.execute(
             `SELECT
-         u.id, u.username, u.email,
+         CAST(u.id AS CHAR) AS id, u.username, u.email,
          u.role, u.is_active, u.session_version,
          p.first_name, p.last_name, p.display_name
        FROM users AS u

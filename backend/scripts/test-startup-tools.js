@@ -2,8 +2,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classifyObjects, validateHistory, authorizedFreshMode } = require('./initialize-database');
+const {
+    classifyObjects, validateHistory, authorizedFreshMode,
+    parseMariaDbVersion, isMigrationCompatibleVersion, classifyMariaDbVersion, assertMigrationCompatibleVersion
+} = require('./initialize-database');
 const { splitSql, validateStatements } = require('./restore-database');
+const { validateRequiredCapabilities } = require('./schema-compatibility');
 
 const migrations = Array.from({ length: 26 }, (_, index) => ({
     file: index === 25 ? '026_add_portfolio_university_and_cover.sql' :
@@ -34,6 +38,56 @@ test('fresh migration authorization is explicit and separates isolated from main
     assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'test', UNIGO_ISOLATED_TEST: '1' }), null);
     assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'development', UNIGO_AUTO_INIT_EMPTY_DB: '1', UNIGO_FRESH_INSTALL_CONFIRM: 'unigo_db', UNIGO_MAIN_FRESH_INSTALL_VERIFIED: '1', MIGRATION_DB_NAME: 'unigo_db' }), 'fresh-main-install');
     assert.equal(authorizedFreshMode({ ...base, NODE_ENV: 'development', UNIGO_AUTO_INIT_EMPTY_DB: '1', UNIGO_FRESH_INSTALL_CONFIRM: 'unigo_db', MIGRATION_DB_NAME: 'unigo_db' }), null);
+});
+
+test('migration policy accepts later 10.11 patches but distinguishes unverified series candidates', () => {
+    assert.equal(parseMariaDbVersion('10.11.16-MariaDB').version, '10.11.16');
+    assert.equal(isMigrationCompatibleVersion('10.11.16-MariaDB-ubu2204'), true);
+    assert.equal(isMigrationCompatibleVersion('10.11.23-MariaDB'), true);
+    assert.equal(isMigrationCompatibleVersion('10.11.15-MariaDB'), false);
+    assert.equal(isMigrationCompatibleVersion('10.4.32-MariaDB'), false);
+    assert.equal(classifyMariaDbVersion('10.4.32-MariaDB').status, 'READ_ONLY_UNVERIFIED');
+    assert.equal(classifyMariaDbVersion('10.4.33-MariaDB').status, 'UNSUPPORTED');
+    assert.throws(() => assertMigrationCompatibleVersion('10.4.32-MariaDB', 'Fresh database migration'), /baseline 10\.11\.16/);
+});
+
+function migration026Metadata() {
+    const columns = new Map([
+        ['portfolios.university_id', { columnType: 'int unsigned', nullable: 'YES' }],
+        ['portfolios.faculty_id', { columnType: 'int unsigned', nullable: 'YES' }],
+        ['portfolios.cover_image_key', { columnType: 'varchar(500)', nullable: 'YES' }],
+        ['profiles.cover_url', { columnType: 'varchar(500)', nullable: 'YES' }]
+    ]);
+    const indexes = new Map([
+        ['faculties.uq_faculties_university_id_id', { unique: true, columns: ['university_id', 'id'] }],
+        ['portfolios.idx_portfolios_university_visibility_deleted', { unique: false, columns: ['university_id', 'visibility', 'deleted_at'] }]
+    ]);
+    const foreignKeys = new Map([
+        ['portfolios.fk_portfolios_university', { columns: ['university_id'], referencedTable: 'universities', referencedColumns: ['id'], deleteRule: 'RESTRICT', updateRule: 'RESTRICT' }],
+        ['portfolios.fk_portfolios_faculty_university', { columns: ['university_id', 'faculty_id'], referencedTable: 'faculties', referencedColumns: ['university_id', 'id'], deleteRule: 'RESTRICT', updateRule: 'RESTRICT' }]
+    ]);
+    const checks = new Map([['portfolios.chk_portfolio_faculty_requires_university', 'faculty_id IS NULL OR university_id IS NOT NULL']]);
+    return {
+        getColumn: (table, name) => columns.get(`${table}.${name}`) || null,
+        getIndex: (table, name) => indexes.get(`${table}.${name}`) || null,
+        getForeignKey: (table, name) => foreignKeys.get(`${table}.${name}`) || null,
+        getCheck: (table, name) => checks.get(`${table}.${name}`) || null
+    };
+}
+
+test('schema capability validation checks InnoDB, utf8mb4 collation, FK/index/column/CHECK definitions', () => {
+    const tables = Array.from({ length: 26 }, (_, index) => ({ name: `table_${index}`, engine: 'InnoDB', collation: 'utf8mb4_unicode_ci' }));
+    assert.deepEqual(validateRequiredCapabilities({ tables, migration026Metadata: migration026Metadata() }), {
+        tables: 26, migration026Operations: 3, status: 'READY'
+    });
+    assert.throws(() => validateRequiredCapabilities({
+        tables: tables.map((table, index) => index === 3 ? { ...table, engine: 'MyISAM' } : table),
+        migration026Metadata: migration026Metadata()
+    }), /expected InnoDB/);
+    const broken = migration026Metadata();
+    assert.throws(() => validateRequiredCapabilities({
+        tables, migration026Metadata: { ...broken, getCheck: () => null }
+    }), /missing or conflicting/);
 });
 
 test('SQL backup statement parsing preserves semicolons within quoted values', () => {

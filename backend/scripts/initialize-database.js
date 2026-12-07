@@ -6,6 +6,8 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
+const compatibility = require('./mariadb-compatibility');
+const { readRequiredCapabilities } = require('./schema-compatibility');
 
 const BACKEND_DIR = path.resolve(__dirname, '..');
 const PROJECT_DIR = path.resolve(BACKEND_DIR, '..');
@@ -18,6 +20,7 @@ const EXPECTED_TABLE_COUNT = 26;
 const EXPECTED_PK_COUNT = 26;
 const EXPECTED_FK_COUNT = 30;
 const EXPECTED_MIGRATION_COUNT = 26;
+const { classifyMariaDbVersion, assertMigrationCompatibleVersion } = compatibility;
 
 function loadApplicationConfig() {
     if (process.env.UNIGO_ISOLATED_TEST !== '1') dotenv.config({ path: path.join(BACKEND_DIR, '.env.app') });
@@ -95,8 +98,8 @@ async function serverIdentity(connection, expectedDb) {
     const [[row]] = await connection.query('SELECT DATABASE() AS db, CURRENT_USER() AS account, VERSION() AS version');
     const target = startupTarget();
     if (row.db !== expectedDb || row.db !== target.database || row.account.split('@')[0] !== target.account ||
-        !/^10\.11\.16(?:[-.]|$).*mariadb/i.test(row.version)) {
-        throw new Error('Database preflight rejected: expected unigo_db, local unigo_app and MariaDB 10.11.16.');
+        classifyMariaDbVersion(row.version).status === 'UNSUPPORTED') {
+        throw new Error(`Database identity/version rejected: expected ${target.database}, account ${target.account}, and MariaDB 10.11.x or the read-only 10.4.32 candidate. No migration was executed.`);
     }
     return row;
 }
@@ -121,7 +124,8 @@ async function readSchema(connection, migrations) {
     if (Number(counts.tables_count) !== EXPECTED_TABLE_COUNT || Number(counts.pk_count) !== EXPECTED_PK_COUNT || Number(counts.fk_count) !== EXPECTED_FK_COUNT) {
         throw new Error(`Schema count mismatch: tables=${counts.tables_count}, PK=${counts.pk_count}, FK=${counts.fk_count}.`);
     }
-    return { state: 'READY', objects, history, counts };
+    const capabilities = await readRequiredCapabilities(connection, database);
+    return { state: 'READY', objects, history, counts, capabilities };
 }
 
 async function verifyCatalog(connection) {
@@ -148,7 +152,7 @@ function runFreshMigration() {
             stdio: 'inherit',
             env: {
                 ...env,
-                NODE_ENV: 'development',
+                NODE_ENV: isolated ? 'test' : 'development',
                 UNIGO_MIGRATION_TEST_MODE: migrationMode,
                 DB_DIALECT: 'mariadb',
                 DB_HOST: env.MIGRATION_DB_HOST,
@@ -213,9 +217,10 @@ async function prepareDatabase() {
     let initialized = false;
     try {
         connection = await mysql.createConnection(connectionOptions);
-        const identity = await serverIdentity(connection, 'unigo_db');
+        const identity = await serverIdentity(connection, target.database);
         let schema = await readSchema(connection, migrations);
         if (schema.state === 'EMPTY') {
+            assertMigrationCompatibleVersion(identity.version, 'Fresh database migration');
             await connection.end();
             connection = null;
             await runFreshMigration();
@@ -236,6 +241,13 @@ async function prepareDatabase() {
         const catalog = await verifyCatalog(connection);
         console.log(`Startup preflight: Database READY (${target.database})`);
         console.log(`Startup preflight: MariaDB ${identity.version}; ${schema.counts.tables_count} tables, ${schema.counts.pk_count} PK, ${schema.counts.fk_count} FK, ${schema.history.length} migrations verified`);
+        const versionPolicy = classifyMariaDbVersion(identity.version);
+        if (versionPolicy.status !== 'MIGRATION_SERIES') {
+            console.warn(`Startup compatibility: MariaDB ${versionPolicy.version} passed read-only schema/capability verification, but application runtime compatibility is NOT VERIFIED. Migration and restore remain disabled for this version.`);
+        } else {
+            const exactVersionVerified = versionPolicy.version === '10.11.16';
+            console.log(`Startup compatibility: MariaDB 10.11.x migration policy accepted; schema capabilities verified; exact runtime patch ${versionPolicy.version} ${exactVersionVerified ? 'was previously verified' : 'was not individually runtime-tested'}`);
+        }
         console.log(`Startup preflight: Catalog READY (${catalog.universities} universities, ${catalog.exams} exams)`);
         if (initialized) console.log('Startup preflight: Approved catalog seeds imported and verified');
         return { initialized, schema };
@@ -249,7 +261,10 @@ async function prepareDatabase() {
     }
 }
 
-module.exports = { prepareDatabase, classifyObjects, validateHistory, authorizedFreshMode };
+module.exports = {
+    prepareDatabase, classifyObjects, validateHistory, authorizedFreshMode,
+    ...compatibility
+};
 
 if (require.main === module) {
     prepareDatabase().catch(error => {

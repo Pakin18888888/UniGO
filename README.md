@@ -5,7 +5,7 @@
 ## เครื่องมือที่ต้องมี
 
 - Node.js รุ่น LTS ที่รองรับ dependencies ใน `backend/package.json`
-- MariaDB 10.11.16 (พัฒนาโดยใช้ MariaDB จาก XAMPP ได้)
+- MariaDB 10.11.x สำหรับ migrations/restore (baseline ที่ทดสอบคือ 10.11.16; patch ที่ใหม่กว่าผ่าน schema capability checks ก่อน)
 - Git
 
 ## ตั้งค่าฐานข้อมูลครั้งแรก
@@ -14,6 +14,21 @@
 2. สร้างบัญชี runtime `unigo_app` ให้มีเฉพาะสิทธิ์ DML ที่แอปต้องใช้ และตั้งค่าใน `backend/.env.app` ตามชื่อ `APP_DB_HOST`, `APP_DB_PORT`, `APP_DB_USER`, `APP_DB_PASSWORD`, `APP_DB_NAME`, `APP_PORT` และ `SESSION_SECRET` ใช้ secret ของตนเองซึ่งยาวอย่างน้อย 32 bytes
 3. สำหรับการติดตั้ง schema ใหม่เท่านั้น ให้ DBA สร้างบัญชี migration แยกชื่อ `unigo_migrator` และกำหนด `MIGRATION_DB_HOST`, `MIGRATION_DB_PORT`, `MIGRATION_DB_USER`, `MIGRATION_DB_PASSWORD`, `MIGRATION_DB_NAME=unigo_db`, `UNIGO_AUTO_INIT_EMPTY_DB=1`, `UNIGO_FRESH_INSTALL_CONFIRM=unigo_db` และ `UNIGO_MAIN_FRESH_INSTALL_VERIFIED=1` ในไฟล์ environment เฉพาะเครื่อง ห้ามใช้ `unigo_app` หรือ root ทำ DDL ตั้ง `UNIGO_MAIN_FRESH_INSTALL_VERIFIED=1` หลัง fresh-install rehearsal บน `unigo_account_test` ผ่านครบเท่านั้น
 4. ติดตั้ง dependencies จาก `backend` ด้วย `npm install` (ครั้งแรกเท่านั้น)
+
+### Windows / XAMPP quick start
+
+เริ่ม MariaDB จาก XAMPP Control Panel แล้วตรวจรุ่น client (แก้ XAMPP path หากติดตั้งไว้ที่อื่น):
+
+```powershell
+$xamppRoot = 'C:\xampp'
+& (Join-Path $xamppRoot 'mysql\bin\mysql.exe') --version
+Set-Location 'D:\Projects\WebPro\Kin\UniGO\backend'
+npm install
+npm run db:initialize
+npm run api:dev
+```
+
+ก่อน initialize ผู้พัฒนาต้องสร้าง `unigo_db`, runtime account และ migration account/grants ด้วยตนเอง และกำหนด environment variables ด้านล่างใน `backend/.env.app` โดยห้ามใส่ secret ใน command history หรือ Git.
 
 สิทธิ์ migration ควรจำกัดที่ฐานข้อมูล `unigo_db` และเฉพาะ `CREATE`, `ALTER`, `INDEX`, `REFERENCES`, `SELECT` และ `INSERT` ที่ migration/tracker ต้องใช้ ไม่ใช้ global grants หลังติดตั้งเสร็จ runtime ไม่ใช้บัญชี migration บัญชี `unigo_app` ใช้เฉพาะสิทธิ์ DML ของแอป
 
@@ -24,7 +39,9 @@ cd backend
 npm run api:dev
 ```
 
-`api:dev` ตรวจตัวตน MariaDB, schema, checksums และ migration history ก่อนเริ่ม server หากฐานข้อมูลว่างจริงและตั้งค่า migration authorization ข้างต้นหลัง isolated rehearsal แล้ว จะใช้บัญชี migration ทำ migrations 001–026 แล้วใส่ catalog seeds ที่อนุมัติและตรวจ checksum ไฟล์ seed หาก schema มีอยู่แล้ว ระบบตรวจความครบถ้วนและไม่สร้างตารางหรือใส่ seeds ซ้ำ หากฐานข้อมูลหาย บางส่วน หรือ checksums ไม่ตรง ระบบหยุดพร้อมคำแนะนำตรวจสอบ โดยไม่สร้าง database/user/grants และไม่พยายามซ่อม schema ที่ไม่สมบูรณ์
+`api:dev` ตรวจตัวตน MariaDB, schema, checksums และ migration history ก่อนเริ่ม server หากฐานข้อมูลว่างจริง ใช้เฉพาะ MariaDB 10.11.16 ที่ runtime-tested และตั้งค่า migration authorization ข้างต้นหลัง isolated rehearsal ระบบจะใช้บัญชี migration ทำ migrations 001–026 แล้วใส่ catalog seeds ที่อนุมัติและตรวจ checksum ไฟล์ seed หาก schema มีอยู่แล้ว ระบบตรวจความครบถ้วนและไม่สร้างตารางหรือใส่ seeds ซ้ำ หากฐานข้อมูลหาย บางส่วน หรือ checksums ไม่ตรง ระบบหยุดพร้อมคำแนะนำตรวจสอบ โดยไม่สร้าง database/user/grants และไม่พยายามซ่อม schema ที่ไม่สมบูรณ์
+
+นโยบายเวอร์ชัน: release series 10.11 อนุญาต migrations/restore ตั้งแต่ baseline 10.11.16 ขึ้นไป เพื่อรองรับ patch update ภายใน series ที่ผ่าน startup capability checks; regression runtime ที่ยืนยันในโครงการคือ 10.11.16. MariaDB 10.4.32 เป็น read-only schema candidate เท่านั้น และยัง **NOT TESTED** สำหรับ runtime/migration; ฐานข้อมูลว่างบนรุ่นนี้จะหยุดก่อน DDL. รุ่นอื่นหรือ patch ก่อน 10.11.16 จะถูกปฏิเสธจนกว่าจะทดสอบและเพิ่มใน compatibility policy โดยตรง ห้ามตั้ง authorization flag เพื่อข้ามเวอร์ชัน
 
 เมื่อ DB, schema, migration history, session store และ HTTP server พร้อม ระบบแสดงสถานะและเปิด default browser ใน development ที่ `http://127.0.0.1:<APP_PORT>/frontend/index.html` หนึ่งครั้ง หากเปิด browser ไม่สำเร็จ ให้เปิด URL ที่พิมพ์ใน terminal เอง การเริ่มระบบปกติไม่ import backup
 
@@ -49,7 +66,7 @@ cd backend
 npm run db:restore -- "D:\Backups\UniGO full backup.sql"
 ```
 
-ตรวจ SQL source, target, account, MariaDB version และยืนยันด้วยการพิมพ์ `RESTORE <ชื่อฐานข้อมูล>` ก่อน import เท่านั้น คำสั่งปฏิเสธ target ที่ไม่ว่าง, database switching, privilege/server-level statements และ destructive DROP/TRUNCATE หลังนำเข้าจะตรวจ 26 tables, 26 PK, 30 FK, 26 migration checksums และลบแถวในตาราง `sessions` ที่ import มา หากไฟล์มี stored routines/custom `DELIMITER` ให้หยุดและตรวจด้วย DBA tool ที่รองรับก่อน (ห้ามนำเข้าต่อแบบข้ามการตรวจ)
+ตรวจ SQL source, target, account, MariaDB 10.11.x ที่อนุญาต และยืนยันด้วยการพิมพ์ `RESTORE <ชื่อฐานข้อมูล>` ก่อน import เท่านั้น คำสั่งปฏิเสธ target ที่ไม่ว่าง, database switching, privilege/server-level statements และ destructive DROP/TRUNCATE หลังนำเข้าจะตรวจ 26 tables, 26 PK, 30 FK, 26 migration checksums, required schema capabilities และลบแถวในตาราง `sessions` ที่ import มา หากไฟล์มี stored routines/custom `DELIMITER` ให้หยุดและตรวจด้วย DBA tool ที่รองรับก่อน (ห้ามนำเข้าต่อแบบข้ามการตรวจ)
 
 Schema migrations และการ restore backup เป็นทางเลือกคนละแบบ: ใช้เพียงวิธีเดียวกับฐานข้อมูลว่างหนึ่งฐาน ห้าม restore backup ลงฐานข้อมูลที่มีข้อมูลอยู่แล้ว
 

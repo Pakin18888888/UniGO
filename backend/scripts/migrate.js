@@ -9,6 +9,7 @@ const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
 const migration026 = require('./migration-026');
 const migration026Recovery = require('./migration-026-recovery');
+const { isMigrationCompatibleVersion } = require('./mariadb-compatibility');
 
 const MIGRATION_026_FILE = migration026.FILE_NAME;
 
@@ -578,9 +579,9 @@ async function runMigrations() {
         }
 
         if (ACCOUNT_TEST || LOCAL_UPGRADE || FRESH_MAIN_INSTALL) {
-            if (!/^10\.11\.16(?:[-.]|$).*mariadb/i.test(dbRows[0].version) ||
+            if (!isMigrationCompatibleVersion(dbRows[0].version) ||
                 !/^unigo_migrator@(localhost|127\.0\.0\.1)$/i.test(dbRows[0].account)) {
-                throw new Error('MariaDB version or migration account does not match.');
+                throw new Error('Migration requires the tested MariaDB 10.11.x series (10.11.16 baseline or later compatible patch) and the authorized local migration account.');
             }
             console.log(`Verified account: ${dbRows[0].account}`);
         }

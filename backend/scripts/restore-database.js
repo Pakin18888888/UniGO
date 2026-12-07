@@ -7,6 +7,8 @@ const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
+const { isMigrationCompatibleVersion } = require('./mariadb-compatibility');
+const { readRequiredCapabilities } = require('./schema-compatibility');
 
 const PROJECT_DIR = path.resolve(__dirname, '..', '..');
 const MIGRATIONS_DIR = path.join(PROJECT_DIR, 'database', 'migrations-mariadb');
@@ -112,6 +114,7 @@ async function verifyImportedSchema(connection, migrations) {
           (SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = ? AND CONSTRAINT_TYPE='FOREIGN KEY') AS fk_count`, [db, db]
     );
     if (Number(counts.pk_count) !== 26 || Number(counts.fk_count) !== 30) throw new Error('Restored database key counts do not match the expected schema.');
+    await readRequiredCapabilities(connection, db);
 
     const [foreignKeys] = await connection.execute(`
       SELECT TABLE_NAME AS child_table, CONSTRAINT_NAME AS constraint_name,
@@ -165,7 +168,9 @@ async function restore(fileArgument) {
     try {
         const [[identity]] = await connection.query('SELECT DATABASE() AS db, CURRENT_USER() AS account, VERSION() AS version');
         if (identity.db !== db || identity.account.split('@')[0] !== process.env.RESTORE_DB_USER ||
-            !/^10\.11\.16(?:[-.]|$).*mariadb/i.test(identity.version)) throw new Error('Restore connection identity/version verification failed.');
+            !isMigrationCompatibleVersion(identity.version)) {
+            throw new Error('Restore requires the tested MariaDB 10.11.x series (10.11.16 baseline or later compatible patch) and the configured restore account. MariaDB 10.4.32 restore is not verified.');
+        }
         const [[lock]] = await connection.query('SELECT GET_LOCK(?, 10) AS acquired', [lockName]);
         if (lock.acquired !== 1) throw new Error('Could not acquire the restore lock.');
         locked = true;

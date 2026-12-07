@@ -27,7 +27,7 @@ function openDevelopmentBrowser() {
     if (process.env.NODE_ENV !== 'development' || browserLaunchAttempted) return;
 
     browserLaunchAttempted = true;
-    const url = `http://${HOST}:${PORT}`;
+    const url = `http://${HOST}:${PORT}/frontend/index.html`;
     let executable;
     let args;
 
@@ -94,10 +94,13 @@ async function startServer() {
 
         server.listen(PORT, HOST, () => {
             console.log('UniGO! Backend is running');
-            console.log(`URL: http://${HOST}:${PORT}`);
+            console.log(`Website: http://${HOST}:${PORT}/frontend/index.html`);
             console.log(
                 `Health: http://${HOST}:${PORT}/api/health`
             );
+            console.log('REST API: READY');
+            console.log('Socket.IO: READY');
+            console.log('HTTP Server: READY');
             openDevelopmentBrowser();
         });
 

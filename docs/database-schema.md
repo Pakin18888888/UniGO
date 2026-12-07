@@ -5,19 +5,19 @@ The application mysql2 pool uses `timezone: 'Z'` and initializes each MariaDB po
 
 ## Integrated Schema Status
 
-The current integrated schema is defined by migrations `001`–`025` in the MySQL and MariaDB migration directories. The MariaDB source is compatible with MariaDB 10.11.16.
+The current integrated schema is defined by migrations `001`–`026`; migration 026 is maintained as a controlled MariaDB-only migration. The MariaDB source targets MariaDB 10.11.16. Startup verification checks the target database's actual history and checksums before serving requests.
 
 - 25 application tables plus `schema_migrations` = 26 tables total.
 - 25 application primary keys plus the migration tracker primary key = 26 primary keys.
-- 28 foreign-key constraints, 11 unique constraints/indexes, and 30 ordinary secondary index declarations (41 secondary indexes total when unique indexes are included).
+- 30 foreign-key constraints after migration 026, 11 unique constraints/indexes, and 30 ordinary secondary index declarations in the prior baseline (verify against the exact applied schema when changing DDL).
 - Kin owns migrations `001`–`015`; University Explorer, Exam Library, and Chat use additive migrations `016`–`024`.
 - The previous design notes below include planning-era status text; the checked-in migrations are authoritative for the integrated schema.
 
-### Migration 026 — source prepared, not applied
+### Migration 026 — controlled additive migration
 
-`database/migrations-mariadb/026_add_portfolio_university_and_cover.sql` is executed by the controlled migration-026 runner handler only. It adds nullable `portfolios.university_id INT UNSIGNED`, `portfolios.faculty_id INT UNSIGNED`, `portfolios.cover_image_key VARCHAR(500)`, and `profiles.cover_url VARCHAR(500)`. It also adds the faculty composite unique key, portfolio target indexes and foreign keys, and a CHECK that prevents a faculty without a university. The foreign keys use RESTRICT; existing rows remain NULL and are not inferred from profile education text. The expected count after a verified upgrade is 26 tables, 26 primary keys and 30 foreign keys; this is an expected target, not a claim that any database has applied migration 026.
+`database/migrations-mariadb/026_add_portfolio_university_and_cover.sql` is executed by the controlled migration-026 runner handler only. It adds nullable `portfolios.university_id INT UNSIGNED`, `portfolios.faculty_id INT UNSIGNED`, `portfolios.cover_image_key VARCHAR(500)`, and `profiles.cover_url VARCHAR(500)`. It also adds the faculty composite unique key, portfolio target indexes and foreign keys, and a CHECK that prevents a faculty without a university. The foreign keys use RESTRICT; existing rows remain NULL and are not inferred from profile education text. Startup verifies the recorded checksums and actual schema counts before serving requests.
 
-The existing deployed baseline remains migrations 001–025: 26 total tables including `schema_migrations`, 26 primary keys and 28 foreign keys. Verify migration history and checksums before applying 026 to an isolated rehearsal schema. Do not apply it to `unigo_db` without explicit approval and a verified backup/recovery plan.
+Migration 026 adds no table: expected final structure is 26 total tables, 26 primary keys and 30 foreign keys. Verify the recorded migration history and checksums at startup. Fresh installation runs only on a verified empty schema, with an explicit isolated rehearsal gate and a separate migration account. An incompatible or partial schema is never repaired automatically.
 
 ### Migration 025 and isolated testing
 

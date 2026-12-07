@@ -6,9 +6,12 @@
   "scripts": {
     "db:migrate": "node scripts/migrate.js",
     "db:create": "node scripts/create-database.js",
-    "db:setup": "npm run db:create && npm run db:migrate",
+    "db:setup": "npm run db:initialize",
     "db:check": "node scripts/check-db.js",
-    "api:dev": "node src/server.js"
+    "api:dev": "node scripts/start.js",
+    "db:initialize": "node scripts/initialize-database.js",
+    "db:restore": "node scripts/restore-database.js",
+    "test:startup-tools": "node --test scripts/test-startup-tools.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

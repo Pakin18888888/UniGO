@@ -14,6 +14,7 @@ const MIGRATION_026_FILE = migration026.FILE_NAME;
 
 // Explicit account-test modes must never fall back to the local .env.
 const TEST_MODE = process.env.UNIGO_MIGRATION_TEST_MODE || '';
+const FRESH_MAIN_INSTALL = TEST_MODE === 'fresh-main-install';
 const ACCOUNT_TEST = ['fresh-account', 'repeat-account', 'upgrade-account'].includes(TEST_MODE);
 const LOCAL_UPGRADE_MODES = new Map([
     ['rehearsal-upgrade', { database: 'unigo_main_rehearsal', verify: false, baseline: '015' }],
@@ -28,7 +29,7 @@ const LOCAL_UPGRADE_MODES = new Map([
     ['main-verify-026', { database: 'unigo_db', verify: true, baseline: '025' }]
 ]);
 const LOCAL_UPGRADE = LOCAL_UPGRADE_MODES.get(TEST_MODE);
-if (!ACCOUNT_TEST && !LOCAL_UPGRADE) {
+if (!ACCOUNT_TEST && !LOCAL_UPGRADE && !FRESH_MAIN_INSTALL) {
     dotenv.config({
         path: path.resolve(__dirname, '../.env'),
         quiet: true
@@ -111,7 +112,8 @@ const INITIAL_TABLES = [
 function validateConfig() {
     if (
         !DB_NAME ||
-        !(LOCAL_UPGRADE ? DB_NAME === LOCAL_UPGRADE.database : MIGRATION_TARGETS.has(DB_NAME)) ||
+        !(LOCAL_UPGRADE ? DB_NAME === LOCAL_UPGRADE.database :
+            (FRESH_MAIN_INSTALL ? DB_NAME === 'unigo_db' : MIGRATION_TARGETS.has(DB_NAME))) ||
         DB_NAME !== DB_TARGET
     ) {
         throw new Error(
@@ -123,6 +125,18 @@ function validateConfig() {
         throw new Error(
             'Production migrations are disabled in this runner.'
         );
+    }
+
+    if (FRESH_MAIN_INSTALL && (
+        process.env.NODE_ENV !== 'development' || DB_NAME !== 'unigo_db' ||
+        DB_TARGET !== DB_NAME || DB_DIALECT !== 'mariadb' ||
+        process.env.DB_HOST !== '127.0.0.1' || process.env.DB_USER !== 'unigo_migrator' ||
+        !process.env.DB_PASSWORD || process.env.UNIGO_FRESH_INSTALL_CONFIRM !== 'unigo_db' ||
+        process.env.UNIGO_MAIN_FRESH_INSTALL_VERIFIED !== '1' ||
+        !Number.isInteger(Number(process.env.DB_PORT)) ||
+        Number(process.env.DB_PORT) < 1 || Number(process.env.DB_PORT) > 65535
+    )) {
+        throw new Error('Fresh main install requires local MariaDB, explicit unigo_db confirmation and the dedicated unigo_migrator account.');
     }
 
     if (!process.env.DB_USER || /^(root|unigo_app)$/i.test(process.env.DB_USER)) {
@@ -373,12 +387,12 @@ async function applyMigration026(connection) {
     }
 }
 
-async function assertAccountSchema(connection, migrations) {
+async function assertAccountSchema(connection, migrations, label = 'Account-test') {
     const objects = await getSchemaObjects(connection);
     const expected = ['schema_migrations', ...ACCOUNT_TABLES].sort();
     const actual = objects.filter(row => row.type === 'BASE TABLE').map(row => row.name).sort();
     if (objects.length !== expected.length || JSON.stringify(actual) !== JSON.stringify(expected)) {
-        throw new Error('Account-test schema must contain exactly the expected 26 base tables.');
+        throw new Error('Integrated schema must contain exactly the expected 26 base tables.');
     }
     const [history] = await connection.query('SELECT file_name, checksum FROM schema_migrations');
     const applied = new Map(history.map(row => [row.file_name, row.checksum]));
@@ -394,7 +408,7 @@ async function assertAccountSchema(connection, migrations) {
     if (Number(keys.pk) !== 26 || Number(keys.fk) !== expectedFk) {
         throw new Error(`Unexpected account-test keys: PK=${keys.pk}, FK=${keys.fk}.`);
     }
-    console.log(`Account-test schema PASS: 26 tables, 26 primary keys, ${expectedFk} foreign keys, ${migrations.length} migrations.`);
+    console.log(`${label} schema PASS: 26 tables, 26 primary keys, ${expectedFk} foreign keys, ${migrations.length} migrations.`);
 }
 
 async function assertLocalUpgradeBaseline(connection, migrations) {
@@ -520,7 +534,7 @@ async function runMigrations() {
     const migrations = loadMigrations();
     const applicationMigrations = migrations.filter(m => !m.special);
     const hasPortfolio026 = migrations.some(m => m.special === 'portfolio-026');
-    if ((ACCOUNT_TEST || LOCAL_UPGRADE) && (applicationMigrations.length !== ACCOUNT_TABLES.length ||
+    if ((ACCOUNT_TEST || LOCAL_UPGRADE || FRESH_MAIN_INSTALL) && (applicationMigrations.length !== ACCOUNT_TABLES.length ||
         applicationMigrations.some((m, i) => m.table !== ACCOUNT_TABLES[i]) ||
         (DB_DIALECT === 'mariadb' && !hasPortfolio026))) {
         throw new Error('Account-test/local-upgrade mode requires migrations 001–025 and the controlled MariaDB migration 026.');
@@ -563,7 +577,7 @@ async function runMigrations() {
             );
         }
 
-        if (ACCOUNT_TEST || LOCAL_UPGRADE) {
+        if (ACCOUNT_TEST || LOCAL_UPGRADE || FRESH_MAIN_INSTALL) {
             if (!/^10\.11\.16(?:[-.]|$).*mariadb/i.test(dbRows[0].version) ||
                 !/^unigo_migrator@(localhost|127\.0\.0\.1)$/i.test(dbRows[0].account)) {
                 throw new Error('MariaDB version or migration account does not match.');
@@ -619,12 +633,12 @@ async function runMigrations() {
         }
 
         // Check before creating even the migration tracker, while holding the lock.
-        if (FRESH_ACCOUNT_TEST) {
+        if (FRESH_ACCOUNT_TEST || FRESH_MAIN_INSTALL) {
             const objects = await getSchemaObjects(connection);
             if (objects.length !== 0) {
-                throw new Error('Fresh account test database must be empty before migration. No writes made.');
+                throw new Error('Fresh-install database must be completely empty before migration. No writes made.');
             }
-            console.log('Verified fresh account-test database is empty.');
+            console.log('Verified fresh-install database is empty.');
         }
         if (REPEAT_ACCOUNT_TEST) {
             // The repeat mode is verification-only: never apply missing migrations.
@@ -748,6 +762,12 @@ async function runMigrations() {
                 throw new Error(`Unexpected account-test migration count: ${count}`);
             }
             await assertAccountSchema(connection, migrations);
+        }
+        if (FRESH_MAIN_INSTALL) {
+            if (count !== migrations.length) {
+                throw new Error(`Unexpected fresh-install migration count: ${count}`);
+            }
+            await assertAccountSchema(connection, migrations, 'Fresh-install');
         }
         if (UPGRADE_ACCOUNT_TEST) {
             const after = await snapshotTables(connection, ACCOUNT_TABLES);

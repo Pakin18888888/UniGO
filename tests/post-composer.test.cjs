@@ -5,6 +5,32 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { randomUUID } = require('node:crypto');
 
+test('รีโหลดฟีดระหว่างเปิดรูปไม่ลบตัวดูรูปและโพสต์ที่อยู่ในนั้น', async () => {
+  const overlay = { className: 'post-detail-overlay', hidden: false };
+  const children = [overlay, { className: 'post' }];
+  const postsContainer = {
+    querySelector(selector) {
+      if (selector === '.post-detail-overlay') return children.find(child => child === overlay) || null;
+      if (selector === ':scope > .post') return children.find(child => child.className === 'post') || null;
+      return null;
+    },
+    replaceChildren(...items) { children.splice(0, children.length, ...items); },
+    append(item) { children.push(item); },
+  };
+  const empty = { hidden: false, textContent: '' };
+  const context = vm.createContext({ postsContainer, window: { UniGoSocialApi: {
+    listPosts: async () => ({ posts: [{ id: 'new' }], nextCursor: null, hasMore: false }),
+  } }, feedLoading: false, feedGeneration: 0, reloadAfterLoad: false, feedCursor: null,
+  feedHasMore: false, feedFilters: {}, moreFeedButton: {}, feedStatus: {},
+  uiText: value => value, createPost: post => ({ className: 'post', id: post.id }),
+  document: { querySelector: () => empty, dispatchEvent() {} }, Event: class { constructor(type) { this.type = type; } } });
+  const source = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/feed/posts.js'), 'utf8');
+  vm.runInContext(source.slice(source.indexOf('async function loadFeed('), source.indexOf("moreFeedButton.addEventListener('click'")), context);
+  await context.loadFeed(true);
+  assert.equal(children.includes(overlay), true);
+  assert.equal(children.some(child => child.id === 'new'), true);
+});
+
 test('หน้าต่างโพสต์ปิดด้วยกากบาทหรือโพสต์สำเร็จ และล็อกหน้าด้านหลังจนปิด', async () => {
   const nodes = new Map();
   const classes = new Set();

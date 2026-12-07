@@ -65,7 +65,9 @@ async function loadFeed(reset) {
   moreFeedButton.disabled = true;
   moreFeedButton.textContent = uiText('กำลังโหลด…');
   if (reset) {
-    postsContainer.replaceChildren();
+    // คงตัวดูรูปที่เปิดอยู่ไว้ระหว่างรีโหลดฟีด; ตัวดูรูปยังต้องอยู่ในลิสต์เพื่อรับ delegated events
+    const detailOverlay = postsContainer.querySelector('.post-detail-overlay');
+    postsContainer.replaceChildren(...(detailOverlay ? [detailOverlay] : []));
     window.UniGoPublicPosts = [];
     feedCursor = null;
     document.querySelector('#posts-empty').textContent = uiText('กำลังโหลดโพสต์…');
@@ -75,12 +77,16 @@ async function loadFeed(reset) {
   try {
     const result = await window.UniGoSocialApi.listPosts({ ...feedFilters, limit: 20, cursor: feedCursor });
     if (generation !== feedGeneration) return;
-    result.posts.forEach((post) => postsContainer.append(createPost(post)));
+    result.posts.forEach((post) => {
+      const card = createPost(post);
+      postsContainer.append(card);
+      if (Number(post.comments) > 0) window.UniGoShowCommentPreview?.(card);
+    });
     feedCursor = result.nextCursor;
     feedHasMore = Boolean(result.hasMore && feedCursor);
     document.querySelector('#posts-empty').textContent = feedFilters.q || feedFilters.hashtag
       ? uiText('ไม่พบโพสต์ที่ตรงกับตัวกรอง') : uiText('ยังไม่มีโพสต์ เริ่มแบ่งปันเรื่องราวของคุณได้เลย');
-    document.querySelector('#posts-empty').hidden = postsContainer.childElementCount > 0;
+    document.querySelector('#posts-empty').hidden = Boolean(postsContainer.querySelector(':scope > .post'));
     moreFeedButton.hidden = !feedHasMore;
     feedStatus.hidden = true;
     document.dispatchEvent(new Event('social:post-created'));
@@ -258,7 +264,6 @@ document.querySelector('#submit-post').addEventListener('click', async () => {
   document.dispatchEvent(new Event('social:post-created'));
   postText.value = ''; selectedImages = []; imageInput.value = '';
   renderAttachments();
-  document.querySelector('#gif-panel').hidden = true;
   document.querySelector('#post-error').hidden = true;
   document.querySelectorAll('.post').forEach((post) => { post.hidden = false; });
   document.querySelector('#no-results').hidden = true;

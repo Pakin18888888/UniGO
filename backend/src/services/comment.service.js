@@ -114,7 +114,7 @@ async function listPostComments(postId, query) {
 
         if (query.cursor) {
             conditions.push(
-                '(c.created_at > ? OR (c.created_at = ? AND c.id > ?))'
+                '(c.created_at < ? OR (c.created_at = ? AND c.id < ?))'
             );
             const cursorDate = query.cursor.createdAt
                 .replace('T', ' ').replace('Z', '');
@@ -130,6 +130,7 @@ async function listPostComments(postId, query) {
                     comment_author.username,
                     profile.display_name AS displayName,
                     profile.avatar_url AS avatarUrl,
+                    profile.education_type AS educationType,
                     DATE_FORMAT(c.created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt,
                     DATE_FORMAT(c.updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updatedAt
              FROM comments AS c
@@ -138,7 +139,7 @@ async function listPostComments(postId, query) {
              INNER JOIN users AS comment_author ON comment_author.id = c.user_id
              LEFT JOIN profiles AS profile ON profile.user_id = comment_author.id
              WHERE ${conditions.join(' AND ')}
-             ORDER BY c.created_at ASC, c.id ASC
+             ORDER BY c.created_at DESC, c.id DESC
              LIMIT ?`,
             params
         );
@@ -152,7 +153,8 @@ async function listPostComments(postId, query) {
                 id: row.authorId,
                 username: row.username,
                 displayName: row.displayName,
-                avatarUrl: row.avatarUrl
+                avatarUrl: row.avatarUrl,
+                educationType: row.educationType
             },
             createdAt: row.createdAt,
             updatedAt: row.updatedAt
@@ -199,6 +201,7 @@ async function createComment(userId, sessionVersion, postId, content) {
                         u.username,
                         pr.display_name AS displayName,
                         pr.avatar_url AS avatarUrl,
+                        pr.education_type AS educationType,
                         DATE_FORMAT(c.created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt,
                         DATE_FORMAT(c.updated_at, '%Y-%m-%dT%H:%i:%sZ') AS updatedAt
                  FROM comments AS c
@@ -216,7 +219,8 @@ async function createComment(userId, sessionVersion, postId, content) {
                     id: row.authorId,
                     username: row.username,
                     displayName: row.displayName,
-                    avatarUrl: row.avatarUrl
+                    avatarUrl: row.avatarUrl,
+                    educationType: row.educationType
                 },
                 createdAt: row.createdAt,
                 updatedAt: row.updatedAt

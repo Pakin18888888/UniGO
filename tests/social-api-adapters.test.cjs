@@ -29,10 +29,11 @@ function loadSocialApi(respond) {
 
 test('Feed query preserves opaque cursor, filters, and BIGINT string IDs', async () => {
   const { api, calls } = loadSocialApi(() => ({ success: true, data: {
-    posts: [{ id: '9007199254740993', author: { id: '9007199254740995', username: 'u', displayName: 'ชื่อ' }, content: 'ไทย', media: [], likeCount: 2, commentCount: 3 }],
+    posts: [{ id: '9007199254740993', author: { id: '9007199254740995', username: 'u', displayName: 'ชื่อ', educationType: 'school' }, content: 'ไทย', media: [], likeCount: 2, commentCount: 3 }],
     nextCursor: 'opaque', hasMore: true
   } }));
   const result = await api.listPosts({ q: 'ไทย%', hashtag: 'ทดสอบ', authorId: '9007199254740995', cursor: 'cursor-token', limit: 7 });
+  assert.equal(result.posts[0].educationType, 'school');
   const url = new URL(calls[0].url, 'http://localhost');
   assert.equal(url.pathname, '/api/v1/posts');
   assert.equal(url.searchParams.get('q'), 'ไทย%');

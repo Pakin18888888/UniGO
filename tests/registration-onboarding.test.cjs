@@ -36,6 +36,11 @@ test('ปุ่มตาลงทะเบียนทั้งสองช่�
     assert.equal(requirement.dataset.status, status);
     assert.equal(context.getFieldErrorMessage(password) === '', status === 'valid');
   }
+  password.value = 'short';
+  password.listeners.focus();
+  context.setFieldError(password, context.getFieldErrorMessage(password));
+  assert.equal(get('#register-password-error').hidden, true);
+  assert.equal(password.attributes['aria-invalid'], 'true');
 });
 
 test('ลงทะเบียนต้องกรอกชื่อเล่นและส่งชื่อที่ตัดช่องว่างไปยังบริการบัญชี', async () => {
@@ -62,7 +67,39 @@ test('ลงทะเบียนต้องกรอกชื่อเล่�
   assert.equal(submitted.nickname, 'แจน');
   assert.equal(submitted.confirmPassword, 'test-password');
   assert.equal(submitted.acceptTerms, true);
-  assert.equal(destination, '/frontend/index.html?registered=1&next=%2Ffrontend%2Fonboarding.html');
+  assert.equal(destination, '/frontend/onboarding.html');
+});
+
+test('อีเมลซ้ำแจ้งใต้ช่องอีเมลและข้อผิดพลาดทั่วไปไม่ชี้ช่องผิด', async () => {
+  const nodes = new Map();
+  function get(selector) {
+    if (!nodes.has(selector)) nodes.set(selector, { id: selector.slice(1), type: 'text', value: '', checked: true,
+      validity: { valid: true }, addEventListener() {}, setAttribute() {}, removeAttribute() {}, getAttribute() {}, focus() {}, querySelector: get });
+    return nodes.get(selector);
+  }
+  for (const [id, value] of Object.entries({ 'given-name': 'จารว', 'family-name': 'ทดสอบ', nickname: 'แจน',
+    username: 'jan', email: 'jan@example.com', password: 'test-password', 'confirm-password': 'test-password' })) {
+    get('#register-' + id).value = value;
+  }
+  let failure = Object.assign(new Error('อีเมลนี้มีการใช้งานแล้ว'), { payload: { error: { field: 'email' } } });
+  const context = vm.createContext({ window: { UniGoAccount: { register: async () => { throw failure; } } },
+    document: { querySelector: get } });
+  vm.runInContext(fs.readFileSync(path.join(root, 'register.js'), 'utf8'), context);
+  await context.handleRegisterSubmit({ preventDefault() {} });
+  assert.equal(get('#register-email-error').textContent, 'อีเมลนี้มีการใช้งานแล้ว');
+  assert.equal(get('#register-username-error').hidden, true);
+  get('#register-password').value = 'test-password';
+  get('#register-confirm-password').value = 'test-password';
+  failure = new Error('ตรวจสอบบัญชีไม่สำเร็จ');
+  await context.handleRegisterSubmit({ preventDefault() {} });
+  assert.equal(get('#register-submit-error').textContent, 'ตรวจสอบบัญชีไม่สำเร็จ');
+  get('#register-password').value = 'test-password';
+  get('#register-confirm-password').value = 'test-password';
+  failure = Object.assign(new Error('ชื่อผู้ใช้และอีเมลนี้มีการใช้งานแล้ว'),
+    { payload: { error: { fields: ['username', 'email'] } } });
+  await context.handleRegisterSubmit({ preventDefault() {} });
+  assert.equal(get('#register-username-error').textContent, 'ชื่อผู้ใช้นี้มีการใช้งานแล้ว');
+  assert.equal(get('#register-email-error').textContent, 'อีเมลนี้มีการใช้งานแล้ว');
 });
 
 test('หน้าสรุปแสดงปก รูป ชื่อเล่น โรล ชื่อผู้ใช้ และแนะนำตัว พร้อมข้อมูลเดิมด้านล่าง', () => {
@@ -102,11 +139,20 @@ test('หน้าสรุปแสดงปก รูป ชื่อเล่
   assert.ok(descendants(summary.children[2]).some(e => e.textContent === 'ความสนใจ'));
 });
 
-test('Onboarding uses API-compatible age/year inputs and a spaced circular summary avatar', () => {
+test('Onboarding includes required age, university years 1–4 and a spaced circular summary avatar', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'frontend/onboarding.html'), 'utf8');
+  const script = fs.readFileSync(path.join(root, 'onboarding.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/css/peak-pages.css'), 'utf8');
-  assert.match(html, /id="onboarding-age" type="number" min="13" max="120"/);
-  assert.match(html, /id="university-year" type="number" min="1" max="10"/);
+  assert.match(html, /id="onboarding-age" type="number" min="7" max="120"[^>]*required/);
+  assert.match(script, /age:\s*Number\(ageInput\.value\)/);
+  const { validateOnboarding } = require('../backend/src/validators/profile.validator');
+  assert.equal(validateOnboarding({ educationType: 'university', universityName: 'มวล', universityYear: 1 }).valid, true);
+  for (const [age, valid] of [[6, false], [7, true], [120, true], [121, false]]) {
+    assert.equal(validateOnboarding({ educationType: 'university', universityName: 'มวล', universityYear: 1, age }).valid, valid);
+  }
+  assert.doesNotMatch(html, /ระดับกลุ่มนี้ยังไม่มีช่องแยกใน API/);
+  assert.match(html, /<select id="university-year"[\s\S]*?<option value="4">ปี 4<\/option>/);
+  assert.doesNotMatch(html, /ประเภทวุฒิยังไม่มีช่องแยกใน API|ระดับการศึกษาสูงสุดยังไม่มีช่องบันทึกใน API/);
   assert.match(css, /\.onboarding-summary-profile \.profile-avatar[\s\S]*?width: 88px;[\s\S]*?height: 88px;[\s\S]*?border-radius: 50%/);
   assert.match(css, /\.onboarding-summary-profile \.profile-avatar \.user-avatar-image[\s\S]*?object-fit: cover/);
 });

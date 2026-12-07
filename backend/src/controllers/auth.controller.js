@@ -14,6 +14,7 @@ const {
 } = require('../services/auth.service');
 const { clearSessionCookie } =
     require('../middleware/require-auth');
+const { pool } = require('../config/database');
 const {
     requestPasswordReset,
     resetPassword
@@ -23,26 +24,54 @@ async function register(req, res) {
     const validation = validateRegister(req.body);
 
     if (!validation.ok) {
+        const field = validation.message.startsWith('ชื่อผู้ใช้') ? 'username'
+            : validation.message.startsWith('รูปแบบอีเมล') ? 'email' : null;
         return res.status(400).json({
             success: false,
-            message: validation.message
+            message: validation.message,
+            ...(field ? { error: { field } } : {})
         });
     }
 
     try {
         const user = await registerUser(validation.data);
 
+        await new Promise((resolve, reject) => {
+            req.session.regenerate(error => error ? reject(error) : resolve());
+        });
+        require('../config/session-lifetime').startLifetime(req.session, false);
+        req.session.userId = user.id;
+        req.session.sessionVersion = user.sessionVersion;
+        await new Promise((resolve, reject) => {
+            req.session.save(error => error ? reject(error) : resolve());
+        });
+
         return res.status(201).json({
             success: true,
             message: 'สมัครสมาชิกสำเร็จ',
-            data: { user }
+            data: { user: { id: user.id, username: user.username, email: user.email, role: user.role } }
         });
 
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
+            let fields = [];
+            try {
+                const [existing] = await pool.execute(
+                    'SELECT username, email FROM users WHERE username = ? OR email = ? LIMIT 2',
+                    [validation.data.username, validation.data.email]
+                );
+                if (existing.some(row => row.username === validation.data.username)) fields.push('username');
+                if (existing.some(row => row.email === validation.data.email)) fields.push('email');
+            } catch (lookupError) {
+                console.error('Registration duplicate lookup failed:', lookupError.code || lookupError.message);
+            }
             return res.status(409).json({
                 success: false,
-                message: 'Username หรือ Email นี้ถูกใช้งานแล้ว'
+                message: fields.length === 2 ? 'ชื่อผู้ใช้และอีเมลนี้มีการใช้งานแล้ว'
+                    : fields[0] === 'email' ? 'อีเมลนี้มีการใช้งานแล้ว'
+                        : fields[0] === 'username' ? 'ชื่อผู้ใช้นี้มีการใช้งานแล้ว'
+                            : 'ชื่อผู้ใช้หรืออีเมลนี้มีการใช้งานแล้ว',
+                ...(fields.length ? { error: { fields } } : {})
             });
         }
 

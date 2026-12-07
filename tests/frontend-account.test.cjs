@@ -188,23 +188,39 @@ test('FormData is sent unchanged without a JSON content type', async () => {
   assert.equal(received.headers['X-UniGO-CSRF'], '1');
 });
 
-test('Register sends the documented fields and does not create a local account or session', async () => {
+test('Register sends nickname and verifies the new server session before onboarding', async () => {
   const calls = [];
   const { account, localStorage, sessionStorage } = environment(async (url, init) => {
     calls.push({ url, init });
-    return response(201, { success: true, data: { user: { id: '42', username: 'jan', email: 'jan@example.com' } } });
+    if (url.endsWith('/auth/register')) return response(201, { success: true, data: { user: serverUser } });
+    if (url.endsWith('/auth/me')) return response(200, { success: true, data: { user: serverUser } });
+    if (url.endsWith('/profiles/me')) return response(200, { success: true, data: { profile: serverProfile } });
+    return response(404, { success: false });
   });
   await account.register({ firstName: 'จารว', lastName: 'ทดสอบ', username: 'jan', email: 'jan@example.com',
-    password: 'new-secret', confirmPassword: 'new-secret', acceptTerms: true, nickname: 'ignored by register contract' });
-  assert.equal(calls.length, 1);
+    password: 'new-secret', confirmPassword: 'new-secret', acceptTerms: true, nickname: 'แจน' });
+  assert.equal(calls.length, 3);
   assert.equal(calls[0].url, '/api/v1/auth/register');
+  assert.equal(calls[1].url, '/api/v1/auth/me');
+  assert.equal(calls[2].url, '/api/v1/profiles/me');
   assert.deepEqual(JSON.parse(calls[0].init.body), {
     firstName: 'จารว', lastName: 'ทดสอบ', username: 'jan', email: 'jan@example.com',
-    password: 'new-secret', confirmPassword: 'new-secret', acceptTerms: true,
+    nickname: 'แจน', password: 'new-secret', confirmPassword: 'new-secret', acceptTerms: true,
   });
   assert.equal(calls[0].init.headers['X-UniGO-CSRF'], '1');
-  assert.equal(localStorage.getItem('unigo-profile-v1'), null);
   assert.equal(sessionStorage.getItem('unigo-preview-session'), null);
+});
+
+test('Register reports a Thai error when the new session belongs to another account', async () => {
+  const { account } = environment(async url => {
+    if (url.endsWith('/auth/register')) return response(201, { success: true, data: { user: serverUser } });
+    if (url.endsWith('/auth/me')) return response(200, { success: true, data: { user: { ...serverUser, id: '43' } } });
+    if (url.endsWith('/profiles/me')) return response(200, { success: true, data: { profile: { ...serverProfile, userId: '43' } } });
+    return response(404, { success: false });
+  });
+  await assert.rejects(account.register({ firstName: 'จารว', lastName: 'ทดสอบ', nickname: 'แจน',
+    username: 'jan', email: 'jan@example.com', password: 'new-secret', confirmPassword: 'new-secret', acceptTerms: true }),
+  /บัญชีที่เข้าสู่ระบบไม่ตรงกับบัญชีที่เพิ่งสมัคร/);
 });
 
 test('Login is verified by /auth/me and /profiles/me before onboarding status is returned', async () => {
@@ -404,6 +420,9 @@ test('General education is not an authorization role and Profile mutations requi
   const { validateOnboarding } = require('../backend/src/validators/profile.validator');
   const accepted = validateOnboarding({ educationType: 'general', age: 30, schoolName: 'วิทยาลัย' });
   assert.equal(accepted.valid, true);
+  const withoutAge = validateOnboarding({ educationType: 'general', schoolName: 'วิทยาลัย' });
+  assert.equal(withoutAge.valid, true);
+  assert.equal(withoutAge.data.age, null);
   assert.equal(accepted.data.role, undefined);
   assert.equal(validateOnboarding({ educationType: 'general', age: 30, role: 'admin' }).valid, false);
   const routes = fs.readFileSync(path.join(__dirname, '..', 'backend/src/routes/profile.routes.js'), 'utf8');
@@ -512,7 +531,7 @@ test('HTML loads the shared API/auth scripts in dependency order and retains the
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
     const localScripts = scripts.filter(file => !file.startsWith('/socket.io/'));
-    const source = localScripts.map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n;\n');
+    const source = localScripts.map(file => fs.readFileSync(path.join(root, file.split('?')[0]), 'utf8')).join('\n;\n');
     if (page === 'Live Chat.html') assert.ok(scripts.includes('/socket.io/socket.io.js'));
     if (page === 'admin.html') {
       assert.ok(scripts.includes('assets/js/admin.js'));

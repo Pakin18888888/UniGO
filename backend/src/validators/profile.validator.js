@@ -113,7 +113,7 @@ function validateUserId(userId) {
 }
 
 // Proposed development limits
-const MIN_AGE = 13;
+const MIN_AGE = 7;
 const MAX_AGE = 120;
 const MAX_UNIVERSITY_YEAR = 10;
 
@@ -156,16 +156,15 @@ function validateOnboarding(body) {
     }
 
     if (
-        !Number.isInteger(age) ||
-        age < MIN_AGE ||
-        age > MAX_AGE
+        age !== undefined && age !== null &&
+        (!Number.isInteger(age) || age < MIN_AGE || age > MAX_AGE)
     ) {
-        return fail(422, 'Invalid age.');
+        return fail(422, 'กรุณากรอกอายุระหว่าง 7 ถึง 120 ปี');
     }
 
     const data = {
         educationType,
-        age,
+        age: age ?? null,
         schoolName: null,
         gradeLevel: null,
         universityName: null,

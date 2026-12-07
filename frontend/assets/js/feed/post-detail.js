@@ -27,7 +27,9 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     currentPost.querySelector('.comments').hidden = commentsWereHidden;
     currentPost.classList.remove('post-detail-card');
     currentPost.classList.remove('post-text-detail-card');
-    placeholder.replaceWith(currentPost);
+    window.UniGoShowCommentPreview?.(currentPost);
+    if (placeholder.parentNode || placeholder.parent) placeholder.replaceWith(currentPost);
+    else currentPost.remove();
     overlay.hidden = true;
     window.UniGoPostText?.refresh(currentPost);
     currentPost = null;
@@ -113,6 +115,7 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     }
     overlay.append(post);
     overlay.hidden = false;
+    if (window.UniGoShowAllComments) window.UniGoShowAllComments(post);
     window.UniGoPostText?.refresh(post);
     closeButton.focus();
   }

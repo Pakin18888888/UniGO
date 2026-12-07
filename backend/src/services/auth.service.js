@@ -27,9 +27,9 @@ async function registerUser(data) {
         // สร้าง Profile ด้วย user_id เดียวกัน
         await connection.execute(
             `INSERT INTO profiles
-         (user_id, first_name, last_name)
-       VALUES (?, ?, ?)`,
-            [userId, data.firstName, data.lastName]
+         (user_id, first_name, last_name, display_name)
+       VALUES (?, ?, ?, ?)`,
+            [userId, data.firstName, data.lastName, data.nickname]
         );
 
         await connection.commit();
@@ -37,7 +37,9 @@ async function registerUser(data) {
         return {
             id: String(userId),
             username: data.username,
-            email: data.email
+            email: data.email,
+            role: 'user',
+            sessionVersion: 0
         };
 
     } catch (error) {

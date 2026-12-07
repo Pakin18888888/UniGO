@@ -9,6 +9,7 @@ const passwordInput = document.querySelector("#register-password");
 const passwordRequirement = document.querySelector("#register-password-requirement");
 const confirmationInput = document.querySelector("#register-confirm-password");
 const consentInput = document.querySelector("#register-consent");
+const submitError = document.querySelector("#register-submit-error");
 const registerInputs = [
   givenNameInput,
   familyNameInput,
@@ -28,7 +29,10 @@ function updatePasswordRequirement() {
   passwordRequirement.dataset.status = length === 0 ? 'neutral'
     : length >= 8 && length <= 22 ? 'valid' : 'invalid';
 }
-passwordInput.addEventListener('focus', updatePasswordRequirement);
+passwordInput.addEventListener('focus', () => {
+  updatePasswordRequirement();
+  if (hasAttemptedSubmit) setFieldError(passwordInput, getFieldErrorMessage(passwordInput));
+});
 
 // ใช้ปุ่มตาของเว็บเอง จึงกดได้ซ้ำหลังออกจากช่องแล้วกลับเข้ามา
 function setRegisterPasswordVisibility(input, visible) {
@@ -95,8 +99,11 @@ function getFieldErrorMessage(input) {
 // แสดงหรือล้าง error พร้อมอัปเดตสถานะสำหรับเทคโนโลยีช่วยเหลือ
 function setFieldError(input, message) {
   const errorMessage = document.querySelector(`#${input.id}-error`);
-  errorMessage.textContent = message;
-  errorMessage.hidden = message.length === 0;
+  // ข้อกำหนดใต้ช่องรหัสผ่านแสดงข้อความนี้อยู่แล้ว จึงไม่ต้องพิมพ์ซ้ำใน error
+  const shownByRequirement = input === passwordInput && passwordRequirement.hidden === false
+    && message === uiText("รหัสผ่านต้องมีความยาว 8–22 ตัวอักษร");
+  errorMessage.textContent = shownByRequirement ? '' : message;
+  errorMessage.hidden = !errorMessage.textContent;
 
   if (message) {
     input.setAttribute("aria-invalid", "true");
@@ -147,6 +154,7 @@ function handleRegisterInput(event) {
 async function handleRegisterSubmit(event) {
   event.preventDefault();
   hasAttemptedSubmit = true;
+  if (submitError) { submitError.textContent = ''; submitError.hidden = true; }
 
   const firstInvalidInput = validateRegisterFields();
   if (firstInvalidInput) {
@@ -168,12 +176,18 @@ async function handleRegisterSubmit(event) {
       confirmPassword: confirmationInput.value,
       acceptTerms: consentInput.checked,
     });
-    const loginUrl = new URL(window.UniGoRoutes.login, window.location.href);
-    loginUrl.searchParams.set('registered', '1');
-    loginUrl.searchParams.set('next', '/frontend/onboarding.html');
-    window.location.assign(`${loginUrl.pathname}${loginUrl.search}`);
+    window.location.assign('/frontend/onboarding.html');
   } catch (error) {
-    setFieldError(emailInput, error.message || uiText('บันทึกข้อมูลไม่ได้ กรุณาลองใหม่'));
+    const fields = error?.payload?.error?.fields || [error?.payload?.error?.field];
+    const message = error?.message || uiText('บันทึกข้อมูลไม่ได้ กรุณาลองใหม่');
+    if (fields.includes('username')) setFieldError(usernameInput,
+      fields.includes('email') ? uiText('ชื่อผู้ใช้นี้มีการใช้งานแล้ว') : message);
+    if (fields.includes('email')) setFieldError(emailInput,
+      fields.includes('username') ? uiText('อีเมลนี้มีการใช้งานแล้ว') : message);
+    if (!fields.includes('username') && !fields.includes('email') && submitError) {
+      submitError.textContent = message;
+      submitError.hidden = false;
+    }
   } finally {
     passwordInput.value = '';
     confirmationInput.value = '';

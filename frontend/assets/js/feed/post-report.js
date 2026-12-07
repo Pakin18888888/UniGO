@@ -9,6 +9,7 @@
   const reportsButton = document.querySelector('#my-reports-button');
   const reportsList = document.querySelector('#my-reports-list');
   let selectedPost = null;
+  let selectedComment = null;
   let lastButton = null;
   let submitting = false;
 
@@ -19,6 +20,7 @@
   function closeReport() {
     overlay.hidden = true;
     selectedPost = null;
+    selectedComment = null;
     if (lastButton?.isConnected) lastButton.focus();
   }
   posts.addEventListener('click', (event) => {
@@ -34,8 +36,23 @@
     const report = event.target.closest('.post-report-button');
     if (!report) return;
     selectedPost = report.closest('.post');
+    selectedComment = null;
+    document.querySelector('#report-title').textContent = uiText('รายงานปัญหาโพสต์');
     lastButton = selectedPost.querySelector('.post-more-button');
     closeMenus();
+    form.reset();
+    form.hidden = false;
+    status.hidden = true;
+    reportsList.hidden = true;
+    reportsList.replaceChildren();
+    overlay.hidden = false;
+    form.querySelector('input[name="reason"]').focus();
+  });
+  document.addEventListener('comment:report', (event) => {
+    selectedPost = event.detail.post;
+    selectedComment = event.detail;
+    document.querySelector('#report-title').textContent = uiText('รายงานความคิดเห็น');
+    lastButton = selectedPost.querySelector(`[data-comment-id="${selectedComment.commentId}"] .comment-more-button`);
     form.reset();
     form.hidden = false;
     status.hidden = true;
@@ -58,12 +75,15 @@
     const values = new FormData(form);
     const reason = String(values.get('reason') || '');
     const description = String(values.get('detail') || '').trim();
+    const reportDescription = selectedComment
+      ? `ความคิดเห็น #${selectedComment.commentId}: ${selectedComment.content.slice(0, 350)}${description ? `\nรายละเอียด: ${description}` : ''}`.slice(0, 1000)
+      : description;
     const button = form.querySelector('[type="submit"]');
     submitting = true;
     button.disabled = true;
     status.hidden = true;
     try {
-      await window.UniGoSocialApi.reportPost(selectedPost.dataset.id, reason, description);
+      await window.UniGoSocialApi.reportPost(selectedPost.dataset.id, reason, reportDescription);
       form.hidden = true;
       status.textContent = uiText('ส่งรายงานแล้ว สถานะปัจจุบันคือ “รอตรวจสอบ”');
       status.hidden = false;

@@ -79,23 +79,39 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     body.className = 'comment-body';
     const heading = document.createElement('div');
     heading.className = 'comment-heading';
+    const identity = document.createElement('span');
+    identity.className = 'comment-identity';
+    const line = document.createElement('span');
+    line.className = 'post-author-line';
     const name = document.createElement('strong');
     name.textContent = getDisplayName(profile);
-    heading.append(name);
-    if (profile.role) {
+    line.append(name);
+    const roleName = profile.role || { school: 'นักเรียน', university: 'นักศึกษา', general: 'บุคคลทั่วไป' }[profile.educationType] || '';
+    if (roleName) {
       const role = document.createElement('span');
       role.className = 'post-role';
-      role.dataset.role = profile.role;
-      role.textContent = `· ${profile.role}`;
-      heading.append(role);
+      role.dataset.role = roleName;
+      role.textContent = ` - ${roleName}`;
+      line.append(role);
     }
     const time = document.createElement('time');
+    time.className = 'comment-time';
     const date = new Date(createdAt);
     if (!Number.isNaN(date.getTime())) {
       time.dateTime = date.toISOString();
-      time.textContent = Date.now() - date.getTime() < 60000 ? uiText('เมื่อสักครู่') : date.toLocaleString((window.UniGoPreferences?.locale || 'th-TH'));
-      heading.append(time);
+      time.dataset.createdAt = date.toISOString();
+      time.title = date.toLocaleString(window.UniGoPreferences?.locale || 'th-TH', { dateStyle: 'long', timeStyle: 'medium' });
+      time.textContent = window.UniGoFormatPostAge?.(date.toISOString()) || uiText('เมื่อสักครู่');
+      line.append(time);
     }
+    identity.append(line);
+    if (profile.username) {
+      const username = document.createElement('span');
+      username.className = 'post-username';
+      username.textContent = `@${profile.username}`;
+      identity.append(username);
+    }
+    heading.append(identity);
     const message = document.createElement('p');
     message.textContent = text;
     body.append(heading, message);

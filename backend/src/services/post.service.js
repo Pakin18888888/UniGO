@@ -74,7 +74,8 @@ async function createPost(userId, data, files) {
           CAST(u.id AS CHAR) AS id,
           u.username,
           p.display_name AS displayName,
-          p.avatar_url AS avatarUrl
+          p.avatar_url AS avatarUrl,
+          p.education_type AS educationType
        FROM users AS u
        INNER JOIN profiles AS p
           ON p.user_id = u.id
@@ -339,6 +340,7 @@ async function getPostDetail(postId, viewerId = null) {
                 u.username,
                 pr.display_name AS displayName,
                 pr.avatar_url AS avatarUrl,
+                pr.education_type AS educationType,
 
                 (
                     SELECT COUNT(*)
@@ -367,6 +369,16 @@ async function getPostDetail(postId, viewerId = null) {
                     )
                 END AS isLikedByMe,
 
+                CASE
+                    WHEN ? IS NULL THEN NULL
+                    ELSE EXISTS (
+                        SELECT 1 FROM comments AS mine
+                        WHERE mine.post_id = p.id AND mine.user_id = ?
+                          AND mine.deleted_at IS NULL
+                          AND mine.moderation_status = 'visible'
+                    )
+                END AS isCommentedByMe,
+
                 DATE_FORMAT(
                     p.created_at,
                     '%Y-%m-%dT%H:%i:%sZ'
@@ -392,6 +404,8 @@ async function getPostDetail(postId, viewerId = null) {
 
              LIMIT 1`,
             [
+                currentViewerId,
+                currentViewerId,
                 currentViewerId,
                 currentViewerId,
                 String(postId)
@@ -444,7 +458,8 @@ async function getPostDetail(postId, viewerId = null) {
                 id: post.authorId,
                 username: post.username,
                 displayName: post.displayName,
-                avatarUrl: post.avatarUrl
+                avatarUrl: post.avatarUrl,
+                educationType: post.educationType
             },
 
             media: mediaRows.map(item => ({
@@ -464,6 +479,8 @@ async function getPostDetail(postId, viewerId = null) {
             ),
 
             likeCount: Number(post.likeCount),
+
+            isCommentedByMe: post.isCommentedByMe === null ? null : Number(post.isCommentedByMe) === 1,
 
             commentCount: Number(post.commentCount),
 
@@ -510,6 +527,8 @@ async function getFeed(options, viewerId = null) {
     ];
 
     const params = [
+        currentViewerId,
+        currentViewerId,
         currentViewerId,
         currentViewerId
     ];
@@ -589,6 +608,7 @@ async function getFeed(options, viewerId = null) {
                 u.username,
                 pr.display_name AS displayName,
                 pr.avatar_url AS avatarUrl,
+                pr.education_type AS educationType,
 
                 (
                     SELECT COUNT(*)
@@ -616,6 +636,16 @@ async function getFeed(options, viewerId = null) {
                           AND pl.user_id = ?
                     )
                 END AS isLikedByMe,
+
+                CASE
+                    WHEN ? IS NULL THEN NULL
+                    ELSE EXISTS (
+                        SELECT 1 FROM comments AS mine
+                        WHERE mine.post_id = p.id AND mine.user_id = ?
+                          AND mine.deleted_at IS NULL
+                          AND mine.moderation_status = 'visible'
+                    )
+                END AS isCommentedByMe,
 
                 DATE_FORMAT(
                     p.created_at,
@@ -756,7 +786,8 @@ async function getFeed(options, viewerId = null) {
                 id: post.authorId,
                 username: post.username,
                 displayName: post.displayName,
-                avatarUrl: post.avatarUrl
+                avatarUrl: post.avatarUrl,
+                educationType: post.educationType
             },
 
             media: mediaMap.get(post.id) || [],
@@ -771,6 +802,8 @@ async function getFeed(options, viewerId = null) {
                 post.isLikedByMe === null
                     ? null
                     : Number(post.isLikedByMe) === 1,
+
+            isCommentedByMe: post.isCommentedByMe === null ? null : Number(post.isCommentedByMe) === 1,
 
             createdAt: post.createdAt,
 

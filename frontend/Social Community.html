@@ -28,7 +28,6 @@
   <script src="assets/js/post-text.js" defer></script>
   <script src="assets/js/post-card.js" defer></script>
   <script src="assets/js/feed/posts.js" defer></script>
-  <script src="assets/js/feed/gif-search.js" defer></script>
   <script src="assets/js/feed/feed-actions.js" defer></script>
   <script src="assets/js/feed/post-detail.js" defer></script>
   <script src="assets/js/feed/post-share.js" defer></script>
@@ -83,8 +82,7 @@
       <div class="composer-content"><span class="avatar avatar-user" data-current-user-avatar aria-hidden="true"></span><div class="composer-body">
         <label class="visually-hidden" for="post-text">ข้อความโพสต์</label><textarea id="post-text" placeholder="คุณอยากแบ่งปันอะไร?"></textarea>
         <div id="attachment-preview" class="attachment-preview" hidden></div>
-        <div class="composer-actions"><div class="attachment-buttons"><label class="attachment-button" for="image-input" title="เพิ่มรูปภาพ"><img src="assets/icons/image.svg" alt=""><span class="visually-hidden">เพิ่มรูปภาพ</span></label><input id="image-input" type="file" accept="image/*" multiple hidden><button id="open-gif" class="gif-button" type="button">GIF</button></div><button id="submit-post" class="primary-button" type="button">โพสต์</button></div>
-        <div id="gif-panel" class="gif-panel" hidden><label for="gif-query">ค้นหา GIF</label><div class="gif-search-row"><input id="gif-query" type="search" placeholder="ค้นหา GIF" disabled><button id="search-gif" class="primary-button" type="button" disabled>ค้นหา</button></div><p id="gif-status" role="status" tabindex="-1">การค้นหา GIF ยังไม่มี API รองรับในขณะนี้</p><div id="gif-results" class="gif-results"></div></div>
+        <div class="composer-actions"><div class="attachment-buttons"><label class="attachment-button" for="image-input" title="เพิ่มรูปภาพ"><img src="assets/icons/image.svg" alt=""><span class="visually-hidden">เพิ่มรูปภาพ</span></label><input id="image-input" type="file" accept="image/*" multiple hidden></div><button id="submit-post" class="primary-button" type="button">โพสต์</button></div>
         <p id="post-error" class="error-message" role="alert" hidden>กรุณาเขียนข้อความหรือเพิ่มรูปภาพก่อนโพสต์</p>
       </div></div>
     </section>

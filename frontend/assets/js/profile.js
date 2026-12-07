@@ -673,7 +673,8 @@ var uiText = window.UniGoPreferences?.t || (text => text);
           const result = await window.UniGoSocialApi.listComments(article.dataset.postId, { limit: 20 });
           const list = article.querySelector('.comment-list');
           list.replaceChildren(...result.comments.map((item) => publicProfiles.createComment({
-            userId: item.author.id, username: item.author.username, displayName: item.author.displayName, avatarUrl: item.author.avatarUrl
+            userId: item.author.id, username: item.author.username, displayName: item.author.displayName, avatarUrl: item.author.avatarUrl,
+            educationType: item.author.educationType
           }, item.content, item.createdAt)));
           comments.dataset.loaded = 'true';
         } catch (error) { profileStatus.textContent = error.message || uiText('โหลดความคิดเห็นไม่ได้'); }
@@ -698,7 +699,8 @@ var uiText = window.UniGoPreferences?.t || (text => text);
     try {
       const saved = await window.UniGoSocialApi.createComment(post.id, text);
       const comment = publicProfiles.createComment({ userId: saved.author.id, username: saved.author.username,
-        displayName: saved.author.displayName, avatarUrl: saved.author.avatarUrl }, saved.content, saved.createdAt);
+        displayName: saved.author.displayName, avatarUrl: saved.author.avatarUrl,
+        educationType: saved.author.educationType }, saved.content, saved.createdAt);
       article.querySelector('.comment-list').append(comment);
       const interaction = getPostInteraction(post);
       interaction.comments += 1;

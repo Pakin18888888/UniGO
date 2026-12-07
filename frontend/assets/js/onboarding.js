@@ -25,6 +25,10 @@ const introForm = document.querySelector("#intro-form");
 const confirmForm = document.querySelector("#confirm-form");
 const studentLevel = document.querySelector("#student-level");
 const ageInput = document.querySelector("#onboarding-age");
+const studentLevelTrigger = document.querySelector("#student-level-trigger");
+const studentLevelValue = document.querySelector("#student-level-value");
+const studentLevelOptions = document.querySelector("#student-level-options");
+const additionalPickers = new Map();
 const studentGrade = document.querySelector("#student-grade");
 const studentGradeOther = document.querySelector("#student-grade-other");
 const studentGradeSelectWrap = document.querySelector("#student-grade-select-wrap");
@@ -78,17 +82,23 @@ function restoreRoleValues(role) {
   const values = onboardingState.education[role];
   if (role === "student") {
     studentLevel.value = values.level;
+    syncStudentLevelPicker();
     updateStudentGradeOptions(false);
     studentGrade.value = values.grade;
+    additionalPickers.get('student-grade')?.sync();
     studentGradeOther.value = values.gradeOther;
     document.querySelector("#student-school").value = values.school;
   } else if (role === "university") {
     document.querySelector("#university-level").value = values.level;
     document.querySelector("#university-year").value = values.year;
+    additionalPickers.get('university-level')?.sync();
+    additionalPickers.get('university-year')?.sync();
     document.querySelector("#university-school").value = values.school;
   } else {
     document.querySelector("#general-education").value = values.education;
     document.querySelector("#general-status").value = values.status;
+    additionalPickers.get('general-education')?.sync();
+    additionalPickers.get('general-status')?.sync();
     document.querySelector("#general-school").value = values.school;
   }
   saveActiveRoleValues();
@@ -115,6 +125,7 @@ function updateStudentGradeOptions(clearSelection = true) {
       studentGrade.removeAttribute("aria-invalid");
     }
   }
+  additionalPickers.get('student-grade')?.sync();
 }
 
 // เปลี่ยนบทบาทพร้อมรักษาค่าที่กรอกไว้แยกตามบทบาท
@@ -147,6 +158,152 @@ function setFieldError(input, message, errorId) {
   else input.removeAttribute("aria-invalid");
 }
 
+function syncStudentLevelPicker() {
+  studentLevelValue.textContent = studentLevel.selectedOptions[0]?.textContent || uiText('เลือกระดับการศึกษา');
+  studentLevelOptions.querySelectorAll('[role="option"]').forEach((option) => {
+    option.setAttribute('aria-selected', String(option.dataset.value === studentLevel.value));
+  });
+}
+
+function closeStudentLevelPicker() {
+  studentLevelOptions.hidden = true;
+  studentLevelTrigger.setAttribute('aria-expanded', 'false');
+}
+
+function initializeStudentLevelPicker() {
+  document.querySelector('#student-level-label').addEventListener('click', event => {
+    event.preventDefault();
+    studentLevelTrigger.click();
+  });
+  [...studentLevel.options].forEach((entry, index) => {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'onboarding-select-option';
+    option.setAttribute('role', 'option');
+    option.id = `student-level-option-${index}`;
+    option.dataset.value = entry.value;
+    option.textContent = entry.textContent;
+    option.addEventListener('click', () => {
+      studentLevel.value = entry.value;
+      studentLevel.dispatchEvent(new Event('change', { bubbles: true }));
+      syncStudentLevelPicker();
+      closeStudentLevelPicker();
+      studentLevelTrigger.focus();
+    });
+    studentLevelOptions.append(option);
+  });
+  syncStudentLevelPicker();
+  studentLevelTrigger.addEventListener('click', () => {
+    const open = studentLevelOptions.hidden;
+    studentLevelOptions.hidden = !open;
+    studentLevelTrigger.setAttribute('aria-expanded', String(open));
+    if (open) studentLevelOptions.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  });
+  studentLevelTrigger.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { closeStudentLevelPicker(); return; }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      studentLevelOptions.hidden = false;
+      studentLevelTrigger.setAttribute('aria-expanded', 'true');
+      const options = [...studentLevelOptions.querySelectorAll('[role="option"]')];
+      const current = options.findIndex(option => option.dataset.value === studentLevel.value);
+      options[(current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus();
+    }
+  });
+  studentLevelOptions.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { closeStudentLevelPicker(); studentLevelTrigger.focus(); }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const options = [...studentLevelOptions.querySelectorAll('[role="option"]')];
+      const current = options.indexOf(document.activeElement);
+      options[(current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!document.querySelector('#student-level-picker').contains(event.target)) closeStudentLevelPicker();
+  });
+}
+
+function initializeAdditionalPicker(id) {
+  const select = document.querySelector(`#${id}`);
+  const wrapper = document.createElement('div');
+  wrapper.className = 'onboarding-custom-select';
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'onboarding-select-trigger';
+  trigger.id = `${id}-trigger`;
+  trigger.setAttribute('role', 'combobox');
+  trigger.setAttribute('aria-controls', `${id}-options`);
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  if (select.getAttribute('aria-describedby')) trigger.setAttribute('aria-describedby', select.getAttribute('aria-describedby'));
+  const value = document.createElement('span');
+  value.id = `${id}-value`;
+  const chevron = document.createElement('span');
+  chevron.className = 'onboarding-select-chevron';
+  chevron.setAttribute('aria-hidden', 'true');
+  trigger.append(value, chevron);
+  const optionsPanel = document.createElement('div');
+  optionsPanel.className = 'onboarding-select-options';
+  optionsPanel.id = `${id}-options`;
+  optionsPanel.setAttribute('role', 'listbox');
+  optionsPanel.hidden = true;
+  select.before(wrapper);
+  wrapper.append(select, trigger, optionsPanel);
+  select.tabIndex = -1;
+  const label = select.closest('.onboarding-field').querySelector(`label[for="${id}"]`);
+  label.id = `${id}-label`;
+  label.addEventListener('click', event => { event.preventDefault(); trigger.click(); });
+  trigger.setAttribute('aria-labelledby', `${id}-label ${id}-value`);
+  optionsPanel.setAttribute('aria-labelledby', label.id);
+  function close() { optionsPanel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); }
+  function sync() {
+    value.textContent = select.selectedOptions[0]?.textContent || '';
+    optionsPanel.replaceChildren();
+    [...select.options].forEach((entry, index) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'onboarding-select-option';
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(entry.value === select.value));
+      option.dataset.value = entry.value;
+      option.id = `${id}-option-${index}`;
+      option.textContent = entry.textContent;
+      option.addEventListener('click', () => {
+        select.value = entry.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        sync(); close(); trigger.focus();
+      });
+      optionsPanel.append(option);
+    });
+  }
+  trigger.addEventListener('click', () => {
+    const open = optionsPanel.hidden;
+    optionsPanel.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) optionsPanel.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  });
+  function handleKeys(event) {
+    if (event.key === 'Escape') { close(); trigger.focus(); return; }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      optionsPanel.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      const options = [...optionsPanel.querySelectorAll('[role="option"]')];
+      const current = options.indexOf(document.activeElement);
+      const selected = options.findIndex(option => option.dataset.value === select.value);
+      const index = current < 0 ? selected : current;
+      options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus();
+    }
+  }
+  trigger.addEventListener('keydown', handleKeys);
+  optionsPanel.addEventListener('keydown', handleKeys);
+  document.addEventListener('click', event => { if (!wrapper.contains(event.target)) close(); });
+  select.addEventListener('change', sync);
+  additionalPickers.set(id, { sync, trigger });
+  sync();
+}
+
 // ตรวจข้อมูลการศึกษาของบทบาทปัจจุบันและคืนช่องผิดช่องแรก
 function validateEducationStep() {
   saveActiveRoleValues();
@@ -169,21 +326,22 @@ function validateEducationStep() {
     fields = [[document.querySelector("#general-status"), values.status, "กรุณาเลือกสถานะปัจจุบัน", "general-status-error"]];
   }
   const age = Number(ageInput.value);
-  const ageError = !Number.isInteger(age) || age < 13 || age > 120 ? uiText("อายุต้องอยู่ระหว่าง 13 ถึง 120 ปี") : "";
-  setFieldError(ageInput, ageError, "onboarding-age-error");
+  const ageError = !ageInput.value || !Number.isInteger(age) || age < 7 || age > 120
+    ? uiText('กรุณากรอกอายุเป็นตัวเลข 7 ถึง 120 ปี') : '';
+  setFieldError(ageInput, ageError, 'onboarding-age-error');
   let firstInvalid = ageError ? ageInput : null;
   fields.forEach(([input, value, message, errorId]) => {
     const error = value.trim().length === 0 ? message : "";
     setFieldError(input, error, errorId);
-    if (error && !firstInvalid) firstInvalid = input;
+    if (error && !firstInvalid) firstInvalid = input === studentLevel ? studentLevelTrigger : additionalPickers.get(input.id)?.trigger || input;
   });
   if (onboardingState.role === 'university') {
     const year = Number(values.year);
-    const yearError = !Number.isInteger(year) || year < 1 || year > 10
-      ? uiText('กรุณากรอกชั้นปีเป็นตัวเลข 1 ถึง 10')
+    const yearError = !Number.isInteger(year) || year < 1 || year > 4
+      ? uiText('กรุณาเลือกชั้นปี 1 ถึง 4')
       : '';
     setFieldError(document.querySelector('#university-year'), yearError, 'university-year-error');
-    if (yearError && !firstInvalid) firstInvalid = document.querySelector('#university-year');
+    if (yearError && !firstInvalid) firstInvalid = additionalPickers.get('university-year')?.trigger;
   }
   return firstInvalid;
 }
@@ -489,6 +647,12 @@ async function handleConfirmSubmit(event) {
     currentAccount = savedAccount;
     window.location.assign(window.UniGoRoutes.home.replace(/ /g, "%20"));
   } catch (error) {
+    if (error?.message === 'Invalid age.' || error?.code === 'INVALID_AGE') {
+      status.textContent = '';
+      setFieldError(ageInput, uiText('ระบบไม่ยอมรับอายุที่กรอก กรุณาตรวจสอบและลองอีกครั้ง'), 'onboarding-age-error');
+      goToStep(1, ageInput);
+      return;
+    }
     status.textContent = error?.message || uiText('บันทึกไม่ได้ กรุณาลองอีกครั้ง ข้อมูลที่กรอกยังอยู่');
   } finally {
     button.disabled = false;
@@ -544,6 +708,8 @@ function handleProfileChooseClick() {
 
 document.querySelectorAll('input[name="onboarding-role"]').forEach((input) => input.addEventListener("change", handleRoleChange));
 studentLevel.addEventListener("change", handleStudentLevelChange);
+initializeStudentLevelPicker();
+['student-grade', 'university-level', 'university-year', 'general-education', 'general-status'].forEach(initializeAdditionalPicker);
 educationForm.addEventListener("input", saveActiveRoleValues);
 educationForm.addEventListener("change", saveActiveRoleValues);
 educationForm.addEventListener("submit", handleEducationSubmit);
@@ -588,9 +754,11 @@ async function initializeOnboarding() {
         const gradeValue = profile.gradeLevel || '';
         const detectedLevel = Object.entries(gradeOptions).find(([, grades]) => grades.includes(gradeValue))?.[0] || 'อื่น ๆ';
         studentLevel.value = detectedLevel;
+        syncStudentLevelPicker();
         updateStudentGradeOptions(false);
         if (detectedLevel === 'อื่น ๆ') studentGradeOther.value = gradeValue;
         else studentGrade.value = gradeValue;
+        additionalPickers.get('student-grade')?.sync();
         document.querySelector('#student-school').value = profile.schoolName || '';
         onboardingState.education.student.level = detectedLevel;
         onboardingState.education.student.grade = detectedLevel === 'อื่น ๆ' ? '' : gradeValue;
@@ -598,11 +766,13 @@ async function initializeOnboarding() {
         onboardingState.education.student.school = profile.schoolName || '';
       } else if (role === 'university') {
         document.querySelector('#university-year').value = profile.universityYear ? String(profile.universityYear) : '';
+        additionalPickers.get('university-year')?.sync();
         document.querySelector('#university-school').value = profile.universityName || '';
         onboardingState.education.university.year = profile.universityYear ? String(profile.universityYear) : '';
         onboardingState.education.university.school = profile.universityName || '';
       } else {
         document.querySelector('#general-status').value = profile.statusText || '';
+        additionalPickers.get('general-status')?.sync();
         document.querySelector('#general-school').value = profile.schoolName || '';
         onboardingState.education.general.status = profile.statusText || '';
         onboardingState.education.general.school = profile.schoolName || '';

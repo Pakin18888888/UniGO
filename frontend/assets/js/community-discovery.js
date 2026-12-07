@@ -56,9 +56,10 @@ var uiText = window.UniGoPreferences?.t || (text => text);
         const rank = document.createElement('b');
         rank.textContent = '#' + (index + 1);
         const name = document.createElement('span');
-        name.textContent = item.name;
+        name.textContent = String(item.name || '').replace(/^มหาวิทยาลัย\s*/, '') || item.name;
+        name.title = item.name;
         const count = document.createElement('small');
-        count.textContent = new Intl.NumberFormat(window.UniGoPreferences?.locale || 'th-TH').format(item.portfolioCount) + ' ' + uiText('พอร์ตสาธารณะ');
+        count.textContent = new Intl.NumberFormat(window.UniGoPreferences?.locale || 'th-TH').format(item.portfolioCount) + ' ' + uiText('พอร์ต');
         row.append(rank);
         if (item.logoUrl) {
           const image = document.createElement('img');

@@ -9,6 +9,7 @@ function validateRegister(body) {
     const {
         firstName,
         lastName,
+        nickname,
         username,
         email,
         password,
@@ -25,6 +26,7 @@ function validateRegister(body) {
 
     const cleanFirstName = firstName.trim();
     const cleanLastName = lastName.trim();
+    const cleanNickname = nickname === undefined ? cleanFirstName : typeof nickname === 'string' ? nickname.trim() : '';
     const cleanUsername = username.trim();
     const cleanEmail = email.trim().toLowerCase();
 
@@ -32,7 +34,7 @@ function validateRegister(body) {
         !cleanFirstName ||
         !cleanLastName ||
         cleanFirstName.length > 100 ||
-        cleanLastName.length > 100
+        cleanLastName.length > 100 || !cleanNickname || cleanNickname.length > 100
     ) {
         return { ok: false, message: 'ชื่อหรือนามสกุลไม่ถูกต้อง' };
     }
@@ -40,7 +42,7 @@ function validateRegister(body) {
     if (!/^[a-zA-Z0-9_]{3,30}$/.test(cleanUsername)) {
         return {
             ok: false,
-            message: 'Username ต้องมี 3–30 ตัว และใช้ภาษาอังกฤษ ตัวเลข หรือ _'
+            message: 'ชื่อผู้ใช้ต้องมี 3–30 ตัว และใช้ภาษาอังกฤษ ตัวเลข หรือ _'
         };
     }
 
@@ -48,7 +50,7 @@ function validateRegister(body) {
         cleanEmail.length > 254 ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
     ) {
-        return { ok: false, message: 'รูปแบบ Email ไม่ถูกต้อง' };
+        return { ok: false, message: 'รูปแบบอีเมลไม่ถูกต้อง' };
     }
 
     if (
@@ -74,6 +76,7 @@ function validateRegister(body) {
         data: {
             firstName: cleanFirstName,
             lastName: cleanLastName,
+            nickname: cleanNickname,
             username: cleanUsername,
             email: cleanEmail,
             password

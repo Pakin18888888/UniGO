@@ -5,7 +5,7 @@
   <script src="assets/js/user-preferences.js"></script>
   <script src="assets/js/user-strings.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#eef3fa" />
+    <meta name="theme-color" content="#0077ff" />
     <title>ตั้งค่าบัญชีของคุณ | UniGO</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,7 +19,7 @@
   <script src="assets/js/account-service.js" defer></script>
   <script src="assets/js/public-profiles.js" defer></script>
   <script src="assets/js/routes.js" defer></script>
-    <script src="assets/js/onboarding.js" defer></script>
+    <script src="assets/js/onboarding.js?v=20261207-age-validation" defer></script>
     <link rel="stylesheet" href="assets/css/user-theme.css">
 </head>
   <body class="onboarding-page" data-auth-required="account">
@@ -46,7 +46,7 @@
 
             <div class="onboarding-field onboarding-field-full onboarding-age-field">
               <label for="onboarding-age">อายุ</label>
-              <input id="onboarding-age" type="number" min="13" max="120" step="1" inputmode="numeric" required aria-describedby="onboarding-age-error" />
+              <input id="onboarding-age" type="number" min="7" max="120" step="1" inputmode="numeric" placeholder="กรอกอายุปัจจุบัน" required aria-describedby="onboarding-age-error" />
               <span class="onboarding-error" id="onboarding-age-error" hidden></span>
             </div>
             <p class="onboarding-api-note" id="onboarding-load-status" role="status" aria-live="polite"></p>
@@ -54,8 +54,9 @@
             <div class="onboarding-role-fields" id="student-fields">
               <div class="onboarding-field-grid">
                 <div class="onboarding-field">
-                  <label for="student-level">ระดับการศึกษา</label>
-                  <select id="student-level" autocomplete="off" required aria-describedby="student-level-error">
+                  <label id="student-level-label" for="student-level">ระดับการศึกษา</label>
+                  <div class="onboarding-custom-select" id="student-level-picker">
+                  <select id="student-level" autocomplete="off" required aria-describedby="student-level-error" tabindex="-1">
                     <option value="">เลือกระดับการศึกษา</option>
                     <option value="ประถมศึกษา">ประถมศึกษา</option>
                     <option value="มัธยมศึกษาตอนต้น">มัธยมศึกษาตอนต้น</option>
@@ -63,8 +64,10 @@
                     <option value="ประกาศนียบัตรวิชาชีพ (ปวช.)">ประกาศนียบัตรวิชาชีพ (ปวช.)</option>
                     <option value="อื่น ๆ">อื่น ๆ</option>
                   </select>
+                  <button class="onboarding-select-trigger" id="student-level-trigger" type="button" role="combobox" aria-labelledby="student-level-label student-level-value" aria-controls="student-level-options" aria-expanded="false" aria-haspopup="listbox" aria-describedby="student-level-error"><span id="student-level-value">เลือกระดับการศึกษา</span><span class="onboarding-select-chevron" aria-hidden="true"></span></button>
+                  <div class="onboarding-select-options" id="student-level-options" role="listbox" aria-labelledby="student-level-label" hidden></div>
+                  </div>
                   <span class="onboarding-error" id="student-level-error" hidden></span>
-                  <small class="onboarding-hint">ระดับชั้นที่บันทึกได้คือช่อง “ระดับชั้น”; ระดับกลุ่มนี้ยังไม่มีช่องแยกใน API</small>
                 </div>
                 <div class="onboarding-field" id="student-grade-select-wrap">
                   <label for="student-grade">ระดับชั้น</label>
@@ -99,16 +102,21 @@
                     <option value="อื่น ๆ">อื่น ๆ</option>
                   </select>
                   <span class="onboarding-error" id="university-level-error" hidden></span>
-                  <small class="onboarding-hint">ประเภทวุฒิยังไม่มีช่องแยกใน API</small>
                 </div>
                 <div class="onboarding-field">
                   <label for="university-year">ระดับชั้นหรือชั้นปี</label>
-                  <input id="university-year" type="number" min="1" max="10" step="1" inputmode="numeric" required placeholder="1–10" autocomplete="off" aria-describedby="university-year-error" />
+                  <select id="university-year" autocomplete="off" required aria-describedby="university-year-error">
+                    <option value="">เลือกชั้นปี</option>
+                    <option value="1">ปี 1</option>
+                    <option value="2">ปี 2</option>
+                    <option value="3">ปี 3</option>
+                    <option value="4">ปี 4</option>
+                  </select>
                   <span class="onboarding-error" id="university-year-error" hidden></span>
                 </div>
               </div>
               <div class="onboarding-field onboarding-field-full">
-                <label for="university-school">โรงเรียนหรือสถานศึกษา</label>
+                <label for="university-school">มหาวิทยาลัยหรือสถานศึกษา</label>
                 <input id="university-school" type="text" maxlength="200" required placeholder="กรอกชื่อมหาวิทยาลัยหรือสถานศึกษา" autocomplete="organization" aria-describedby="university-school-error" />
                 <span class="onboarding-error" id="university-school-error" hidden></span>
               </div>
@@ -130,7 +138,6 @@
                     <option value="ปริญญาเอก">ปริญญาเอก</option>
                     <option value="อื่น ๆ">อื่น ๆ</option>
                   </select>
-                  <small class="onboarding-hint">ระดับการศึกษาสูงสุดยังไม่มีช่องบันทึกใน API</small>
                 </div>
                 <div class="onboarding-field">
                   <label for="general-status">สถานะปัจจุบัน</label>

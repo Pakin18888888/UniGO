@@ -407,6 +407,7 @@
       json: {
         firstName: fields.firstName,
         lastName: fields.lastName,
+        nickname: fields.nickname,
         username: fields.username,
         email: fields.email,
         password: fields.password,
@@ -415,8 +416,21 @@
       },
     });
 
-    const user = requireUser(payload, 'Registration failed');
-    return { user, authenticated: false };
+    const user = requireUser(payload, uiText('สมัครสมาชิกไม่สำเร็จ'));
+    clearIdentityCache('pending');
+    let account;
+    try {
+      account = await getCurrentAccount();
+    } catch (error) {
+      const verificationError = new Error(uiText('สมัครสมาชิกแล้ว แต่ตรวจสอบบัญชีไม่สำเร็จ กรุณาลองเข้าสู่ระบบอีกครั้ง'));
+      verificationError.cause = error;
+      throw verificationError;
+    }
+    if (account.user.id !== user.id) {
+      clearIdentityCache();
+      throw new Error(uiText('บัญชีที่เข้าสู่ระบบไม่ตรงกับบัญชีที่เพิ่งสมัคร กรุณาเข้าสู่ระบบอีกครั้ง'));
+    }
+    return account;
   }
 
   async function logout() {

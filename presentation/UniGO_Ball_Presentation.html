@@ -1,0 +1,3065 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniGO! Presentation — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ)</title>
+  <style>
+    :root {
+      --navy: #0F1E3D;
+      --navy-2: #142850;
+      --blue: #2563EB;
+      --blue-light: #EFF6FF;
+      --teal: #0D9488;
+      --indigo: #4F46E5;
+      --orange: #EA580C;
+      --emerald: #059669;
+      --red: #DC2626;
+      --bg: #F4F7FB;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+      --font-sans: "Leelawadee UI", "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif;
+      --font-mono: "Consolas", "Cascadia Code", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0B1120;
+      font-family: var(--font-sans);
+      color: var(--text);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Stage Wrapper */
+    .deck-stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 16px 56px;
+    }
+
+    .slide-viewport {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    /* Slide Base */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      display: none;
+      flex-direction: column;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    /* Cover Slide */
+    .slide-cover {
+      background: linear-gradient(135deg, #09142B 0%, #142850 52%, #1E3A8A 100%);
+      color: #FFFFFF;
+    }
+
+    .cover-bg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 46px 62px;
+      overflow: hidden;
+    }
+
+    .cover-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .orb-1 { width: 420px; height: 420px; background: #F97316; top: -120px; right: -80px; }
+    .orb-2 { width: 460px; height: 460px; background: #38BDF8; bottom: -160px; left: -120px; opacity: 0.22; }
+    .cover-grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    .cover-content { position: relative; z-index: 2; }
+
+    .cover-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #FDE68A;
+      margin-bottom: 20px;
+    }
+
+    .dot-live {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 0 4px rgba(74,222,128,0.25);
+    }
+
+    .cover-title {
+      font-size: 48px;
+      font-weight: 800;
+      line-height: 1.18;
+      margin-bottom: 14px;
+      letter-spacing: -0.4px;
+    }
+    .cover-title span { color: #FB923C; }
+
+    .cover-sub {
+      font-size: 19px;
+      line-height: 1.55;
+      color: #CBD5E1;
+      margin-bottom: 26px;
+      max-width: 980px;
+    }
+
+    .cover-pillars {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .pillar-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #F1F5F9;
+    }
+
+    .cover-stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-bottom: 30px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: center;
+    }
+    .stat-num {
+      font-size: 32px;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.1;
+      margin-bottom: 5px;
+    }
+    .stat-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #E2E8F0;
+      line-height: 1.35;
+    }
+    .stat-label small {
+      font-size: 11px;
+      color: #93C5FD;
+      font-weight: 500;
+    }
+
+    .cover-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      padding-top: 20px;
+    }
+
+    .presenter-info { display: flex; align-items: center; gap: 14px; }
+    .avatar-circle {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: linear-gradient(135deg, #F97316, #EA580C);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(249, 115, 22, 0.45);
+    }
+    .presenter-name { font-size: 17px; font-weight: 700; color: #FFFFFF; }
+    .presenter-role { font-size: 13px; color: #CBD5E1; margin-top: 2px; }
+    .presenter-role code {
+      background: rgba(255,255,255,0.14);
+      padding: 2px 7px; border-radius: 5px;
+      font-family: var(--font-mono); color: #FDE68A; font-size: 12px;
+    }
+
+    .team-tags { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #CBD5E1; }
+    .tag-chip {
+      background: rgba(37, 99, 235, 0.35);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      color: #EFF6FF;
+      padding: 5px 11px; border-radius: 999px; font-weight: 600;
+    }
+
+    /* Content Slide Header & Footer */
+    .s-header {
+      background: linear-gradient(90deg, #0F1E3D 0%, #1B3468 100%);
+      color: #FFFFFF;
+      padding: 16px 36px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 4px solid #F97316;
+      flex-shrink: 0;
+    }
+    .s-section {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #FDBA74;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .s-title {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.22;
+      color: #FFFFFF;
+    }
+    .s-subtitle {
+      font-size: 13px;
+      color: #CBD5E1;
+      margin-top: 3px;
+    }
+    .s-brand-mark {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-shrink: 0;
+      margin-left: 18px;
+    }
+    .bm-logo {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #FFFFFF;
+    }
+    .bm-tag {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(249,115,22,0.22);
+      border: 1px solid rgba(251,146,60,0.55);
+      color: #FED7AA;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+
+    .s-body {
+      flex: 1;
+      padding: 18px 36px 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .s-footer {
+      height: 34px;
+      padding: 0 36px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #64748B;
+      flex-shrink: 0;
+    }
+    .s-footer code { font-family: var(--font-mono); color: #1E3A8A; font-size: 11px; }
+    .s-page-num { font-weight: 800; color: var(--navy); font-size: 12.5px; }
+
+    /* Utility Layout Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; }
+    .grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+    .gap-12 { gap: 12px; }
+    .gap-14 { gap: 14px; }
+    .gap-16 { gap: 16px; }
+    .mt-6 { margin-top: 6px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-10 { margin-top: 10px; }
+    .mt-12 { margin-top: 12px; }
+    .mt-14 { margin-top: 14px; }
+    .mb-12 { margin-bottom: 12px; }
+    .mb-14 { margin-bottom: 14px; }
+    .text-xs { font-size: 11.5px; }
+    .text-muted { color: var(--muted); }
+    .text-blue { color: var(--blue); }
+    .text-indigo { color: var(--indigo); }
+    .text-green { color: var(--emerald); }
+    .text-emerald { color: #34D399; }
+
+    code {
+      font-family: var(--font-mono);
+      background: #EEF2FF;
+      color: #1E3A8A;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    .border-orange { border-left: 4px solid #F97316; }
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 9px;
+    }
+
+    .feature-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      border-top: 4px solid var(--blue);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .accent-blue { border-top-color: #2563EB; }
+    .accent-teal { border-top-color: #0D9488; }
+    .accent-indigo { border-top-color: #4F46E5; }
+    .accent-orange { border-top-color: #F97316; }
+
+    .fc-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 9px;
+    }
+    .fc-head h3 { font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 2px; }
+    .fc-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+
+    .bg-navy { background: #142850; color: #FFF; }
+    .bg-blue { background: #DBEAFE; color: #1D4ED8; }
+    .bg-teal { background: #CCFBF1; color: #0F766E; }
+    .bg-indigo { background: #E0E7FF; color: #3730A3; }
+    .bg-orange { background: #FFEDD5; color: #C2410C; }
+
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.8px;
+      line-height: 1.45;
+      color: #1E293B;
+    }
+    .clean-list li {
+      position: relative;
+      padding-left: 15px;
+    }
+    .clean-list li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: #2563EB;
+      font-weight: 700;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .badge-blue { background: #DBEAFE; color: #1E40AF; }
+    .badge-teal { background: #CCFBF1; color: #115E59; }
+    .badge-indigo { background: #E0E7FF; color: #3730A3; }
+    .badge-orange { background: #FFEDD5; color: #9A3412; }
+    .badge-green { background: #D1FAE5; color: #065F46; }
+    .badge-red { background: #FEE2E2; color: #991B1B; }
+
+    /* Timeline Bar */
+    .timeline-bar {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+    .tl-label { font-weight: 800; color: var(--navy); white-space: nowrap; }
+    .tl-step {
+      background: #F1F5F9;
+      padding: 5px 9px;
+      border-radius: 7px;
+      line-height: 1.3;
+      color: #1E293B;
+    }
+    .tl-step span { color: #64748B; font-size: 10.5px; }
+    .tl-step.active { background: #DBEAFE; color: #1E3A8A; border: 1px solid #93C5FD; }
+    .tl-arrow { color: #94A3B8; font-weight: 800; }
+
+    /* File Tree Panels */
+    .panel {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+    }
+    .panel-sub { font-size: 11.5px; color: var(--muted); }
+
+    .code-tree {
+      font-family: var(--font-mono);
+      font-size: 11.3px;
+      line-height: 1.5;
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px 14px;
+      border-radius: 9px;
+      white-space: pre;
+      overflow: hidden;
+      flex: 1;
+    }
+    .code-tree .dir { color: #38BDF8; font-weight: 700; }
+    .code-tree .file { color: #FDE68A; }
+    .code-tree .cm { color: #94A3B8; }
+
+    /* Callouts */
+    .callout {
+      padding: 9px 13px;
+      border-radius: 9px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .callout-blue { background: #EFF6FF; border-left: 4px solid #2563EB; color: #1E3A8A; }
+    .callout-green { background: #ECFDF5; border-left: 4px solid #059669; color: #065F46; }
+    .callout-teal { background: #F0FDFA; border-left: 4px solid #0D9488; color: #115E59; }
+    .callout-orange { background: #FFF7ED; border-left: 4px solid #EA580C; color: #9A3412; }
+    .callout-navy { background: #F1F5F9; border-left: 4px solid #142850; color: #0F172A; }
+
+    /* SVG Card */
+    .svg-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 3px 12px rgba(15,23,42,0.04);
+    }
+
+    .mini-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+    .mc-title { font-size: 13px; font-weight: 800; margin-bottom: 4px; }
+    .mini-card p { font-size: 12px; line-height: 1.45; color: #334155; }
+
+    /* Tables */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .data-table th {
+      background: #F1F5F9;
+      color: var(--navy);
+      text-align: left;
+      padding: 7px 10px;
+      font-weight: 800;
+      border-bottom: 2px solid #CBD5E1;
+    }
+    .data-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #E2E8F0;
+      vertical-align: top;
+      line-height: 1.4;
+      color: #1E293B;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .integration-table td { padding: 8px 10px; font-size: 11.8px; }
+
+    /* HTTP Method Badges */
+    .http-get, .http-post {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      margin-right: 4px;
+    }
+    .http-get { background: #DBEAFE; color: #1D4ED8; }
+    .http-post { background: #D1FAE5; color: #047857; }
+
+    /* Code Blocks */
+    .code-box {
+      background: #0F172A;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid #1E293B;
+      display: flex;
+      flex-direction: column;
+    }
+    .code-header {
+      background: #1E293B;
+      color: #E2E8F0;
+      padding: 7px 13px;
+      font-size: 11.8px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .code-block {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.44;
+      color: #E2E8F0;
+      padding: 10px 13px;
+      overflow: hidden;
+      white-space: pre;
+    }
+    .bg-dark-code { background: #0F172A; border-color: #1E293B; color: #E2E8F0; }
+    .code-caption { font-size: 12px; font-weight: 700; color: #93C5FD; margin-bottom: 6px; }
+    .code-caption code { background: #1E293B; color: #FDE68A; }
+    .code-sm { font-family: var(--font-mono); font-size: 11px; line-height: 1.55; color: #E2E8F0; white-space: pre; }
+    .kw { color: #C084FC; font-weight: 700; }
+    .fn { color: #60A5FA; }
+    .st { color: #86EFAC; }
+    .nm { color: #FDBA74; }
+    .cm { color: #94A3B8; font-style: italic; }
+    .rg { color: #F472B6; }
+    .ck { color: #7DD3FC; }
+
+    /* KMUTT Grid */
+    .kmutt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .k-item {
+      background: #FFF7ED;
+      border: 1px solid #FED7AA;
+      border-radius: 7px;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+    }
+    .k-item strong { font-size: 11.8px; color: #9A3412; }
+    .k-item span { font-size: 11px; color: #475569; margin-top: 1px; }
+
+    /* Script List */
+    .script-list { display: flex; flex-direction: column; gap: 9px; }
+    .script-item {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 8px 11px;
+    }
+    .sc-cmd {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: #0F172A;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+    .sc-file { display: inline-block; margin-left: 8px; font-size: 11.5px; color: #1D4ED8; font-weight: 600; }
+    .script-item p { font-size: 11.6px; color: #334155; margin-top: 5px; line-height: 1.4; }
+
+    /* Flow Strip (Slide 8) */
+    .flow-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fs-box {
+      flex: 1;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .fs-blue { border-color: #3B82F6; background: #EFF6FF; }
+    .fs-teal { border-color: #14B8A6; background: #F0FDFA; }
+    .fs-indigo { border-color: #6366F1; background: #EEF2FF; }
+    .fs-orange { border-color: #F97316; background: #FFF7ED; }
+    .fs-step { font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: #475569; }
+    .fs-box strong { font-size: 13px; color: var(--navy); }
+    .fs-box span { font-size: 11px; color: #334155; }
+    .fs-arrow { font-size: 20px; font-weight: 800; color: #64748B; }
+
+    /* Exam Chips */
+    .exam-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .e-chip {
+      background: #F0FDFA;
+      border: 1px solid #99F6E4;
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+    }
+    .e-chip:nth-child(3) { grid-column: span 2; }
+    .e-chip strong { font-size: 12.5px; color: #0F766E; }
+    .e-chip span { font-size: 11.2px; color: #334155; }
+
+    /* Security Cards */
+    .sec-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      position: relative;
+      box-shadow: 0 3px 10px rgba(15,23,42,0.03);
+    }
+    .sec-num {
+      position: absolute;
+      top: 10px; right: 12px;
+      font-size: 19px; font-weight: 800;
+      color: #E2E8F0;
+    }
+    .sec-card h4 { font-size: 13.5px; font-weight: 800; color: var(--navy); margin-bottom: 5px; }
+    .sec-card p { font-size: 11.8px; line-height: 1.45; color: #334155; }
+
+    .st-code {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .st-400 { background: #FEF3C7; color: #92400E; }
+    .st-401 { background: #FEE2E2; color: #991B1B; }
+    .st-403 { background: #FCE7F3; color: #9D174D; }
+    .st-404 { background: #E2E8F0; color: #334155; }
+    .st-500 { background: #1E293B; color: #FCA5A5; }
+
+    /* Demo UI List */
+    .mini-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .mini-tags span {
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+      color: #9A3412;
+      font-size: 10.8px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .demo-list { display: flex; flex-direction: column; gap: 8px; }
+    .demo-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12px;
+      line-height: 1.42;
+      color: #1E293B;
+      padding-bottom: 7px;
+      border-bottom: 1px dashed #E2E8F0;
+    }
+    .demo-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .demo-badge {
+      font-family: var(--font-mono);
+      font-size: 10.8px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-width: 118px;
+      text-align: center;
+    }
+
+    /* Slide 16 Trace Rows */
+    .trace-container {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      flex: 1;
+      justify-content: center;
+    }
+    .trace-row {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--blue);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 3px 10px rgba(15,23,42,0.04);
+    }
+    .trace-blue { border-left-color: #2563EB; }
+    .trace-teal { border-left-color: #0D9488; }
+    .trace-indigo { border-left-color: #4F46E5; }
+    .trace-orange { border-left-color: #F97316; }
+
+    .trace-label {
+      width: 155px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tl-badge {
+      display: inline-block;
+      width: fit-content;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .trace-label strong { font-size: 14px; color: var(--navy); }
+    .trace-label small { font-size: 11px; color: var(--muted); }
+
+    .trace-steps {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .t-node {
+      flex: 1;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-height: 68px;
+      justify-content: center;
+    }
+    .t-node strong { font-size: 11.5px; color: var(--navy); }
+    .t-node span { font-size: 10.5px; color: #334155; line-height: 1.35; }
+    .t-db { background: #0F172A; border-color: #334155; color: #F8FAFC; }
+    .t-db strong { color: #FDE68A; }
+    .t-db span { color: #E2E8F0; }
+    .t-db code { background: #1E293B; color: #7DD3FC; }
+    .t-arr { font-size: 16px; font-weight: 800; color: #64748B; flex-shrink: 0; }
+
+    /* Slide 17 Tests */
+    .test-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--blue);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+    }
+    .tc-blue { border-top-color: #2563EB; }
+    .tc-teal { border-top-color: #0D9488; }
+    .tc-indigo { border-top-color: #4F46E5; }
+    .tc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--navy);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .pass-pill {
+      background: #D1FAE5;
+      color: #065F46;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .test-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.8px;
+      line-height: 1.42;
+      color: #1E293B;
+    }
+
+    .terminal-bar {
+      background: #0F172A;
+      color: #F8FAFC;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .term-prompt { color: #38BDF8; font-weight: 700; }
+
+    /* Slide 18 Summary */
+    .summary-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .summary-card h3 { font-size: 18px; font-weight: 800; color: var(--navy); }
+    .highlight-list { display: flex; flex-direction: column; gap: 13px; }
+    .hl-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #1E293B;
+    }
+    .hl-ico {
+      width: 30px; height: 30px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px; flex-shrink: 0;
+    }
+    .qa-banner {
+      background: linear-gradient(125deg, #0F1E3D 0%, #1E3A8A 65%, #EA580C 100%);
+      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .qa-title { font-size: 20px; font-weight: 800; }
+    .qa-sub { font-size: 12.5px; color: #E2E8F0; margin-top: 3px; }
+    .qa-badge {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      backdrop-filter: blur(10px);
+      color: #F8FAFC;
+      padding: 6px 14px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 100;
+      font-size: 12.5px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .ctrl-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #F8FAFC;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .ctrl-btn:hover { background: rgba(37, 99, 235, 0.75); }
+    .ctrl-btn.active { background: #F97316; color: #FFFFFF; }
+    .ctrl-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.2); }
+    .ctrl-counter { font-weight: 700; min-width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
+    .progress-track {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 3px;
+      background: rgba(255,255,255,0.1); z-index: 101;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #2563EB, #F97316);
+      width: 0%; transition: width 0.2s ease;
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      bottom: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, 92vw);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(251, 146, 60, 0.5);
+      border-radius: 14px;
+      padding: 14px 18px;
+      color: #F1F5F9;
+      z-index: 105;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+    }
+    .notes-drawer.open { display: block; }
+    .notes-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 800; color: #FDBA74; margin-bottom: 6px;
+    }
+    .notes-text { font-size: 14px; line-height: 1.6; color: #E2E8F0; }
+
+    /* Overview Grid Modal */
+    .grid-modal {
+      position: fixed; inset: 0;
+      background: rgba(11, 17, 32, 0.94);
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      padding: 24px 36px;
+      overflow-y: auto;
+    }
+    .grid-modal.open { display: flex; }
+    .gm-head {
+      display: flex; justify-content: space-between; align-items: center;
+      color: #FFFFFF; margin-bottom: 18px;
+    }
+    .gm-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .gm-card {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 13px 15px;
+      color: #F8FAFC;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .gm-card:hover { border-color: #F97316; transform: translateY(-2px); }
+    .gm-card.current { border-color: #38BDF8; background: #1E3A8A; }
+    .gm-num { font-size: 11px; font-weight: 800; color: #FDBA74; margin-bottom: 4px; }
+    .gm-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+
+    /* Print / PDF Export Mode (Exact 1280x720 per page) */
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      html, body {
+        width: 1280px;
+        height: auto;
+        overflow: visible;
+        background: #FFFFFF;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .controls-bar, .progress-track, .notes-drawer, .grid-modal { display: none !important; }
+      .deck-stage {
+        position: static;
+        display: block;
+        padding: 0;
+      }
+      .slide-viewport {
+        width: 1280px !important;
+        height: auto !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1280px !important;
+        height: 720px !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+
+    /* Single-Slide Screenshot Capture Mode (?capture=N) */
+    body.capture-mode { background: #FFFFFF; }
+    body.capture-mode .controls-bar,
+    body.capture-mode .progress-track,
+    body.capture-mode .notes-drawer,
+    body.capture-mode .grid-modal { display: none !important; }
+    body.capture-mode .deck-stage { padding: 0; }
+    body.capture-mode .slide-viewport {
+      transform: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-stage">
+    <div class="slide-viewport" id="viewport">
+      
+  <section class="slide slide-cover" data-slide="1" data-notes="สวัสดีอาจารย์และเพื่อน ๆ ครับ ผมบอล ปฐณวรรณ จารุนงคราญ รับผิดชอบส่วนงาน Backend Developer ของแพลตฟอร์ม UniGO! ครับ วันนี้จะมาพรีเซ็นอย่างละเอียดว่าในส่วนงานของผมได้ออกแบบและพัฒนาอะไรบ้าง ภายในโค้ดแต่ละไฟล์มีโครงสร้างและกลไกอย่างไร และทุกส่วนเชื่อมต่อกับ Database รวมถึงโค้ดของเพื่อนในทีม (คิน พีค แจน) ตรงไหนบ้างครับ">
+    
+      <div class="cover-bg">
+        <div class="cover-orb orb-1"></div>
+        <div class="cover-orb orb-2"></div>
+        <div class="cover-grid-lines"></div>
+        <div class="cover-content">
+          <div class="cover-badge">
+            <span class="dot-live"></span>
+            UniGO! COMMUNITY PLATFORM • BACKEND TECHNICAL PRESENTATION
+          </div>
+          <h1 class="cover-title">
+            โครงสร้างระบบ &amp; โค้ดส่วนงานของ<span>บอล</span>
+          </h1>
+          <p class="cover-sub">
+            เจาะลึกสิ่งที่พัฒนา โครงสร้างโค้ด 3 ชั้น (Routes → Controllers → Models + Socket.IO)<br/>
+            การออกแบบฐานข้อมูล 9 ตาราง และจุดเชื่อมต่อทั้งหมดเข้าสู่ระบบหลักของทีม UniGO!
+          </p>
+
+          <div class="cover-pillars">
+            <div class="pillar-pill"><span class="p-ico">🏛️</span> University Explorer API</div>
+            <div class="pillar-pill"><span class="p-ico">📝</span> Exam Library API</div>
+            <div class="pillar-pill"><span class="p-ico">💬</span> Live Chat (REST + Socket.IO)</div>
+            <div class="pillar-pill"><span class="p-ico">⏳</span> TCAS Real-time Countdown</div>
+          </div>
+
+          <div class="cover-stats">
+            <div class="stat-box">
+              <div class="stat-num">9</div>
+              <div class="stat-label">Database Tables<br/><small>InnoDB • utf8mb4</small></div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">8</div>
+              <div class="stat-label">REST API Endpoints<br/><small>/api/v1/*</small></div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">4</div>
+              <div class="stat-label">Socket.IO Events<br/><small>Real-time + Session</small></div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">17/17</div>
+              <div class="stat-label">Automated Tests<br/><small>node:test Passed</small></div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">34</div>
+              <div class="stat-label">Files Delivered<br/><small>~10,284 Lines</small></div>
+            </div>
+          </div>
+
+          <div class="cover-footer">
+            <div class="presenter-info">
+              <div class="avatar-circle">B</div>
+              <div>
+                <div class="presenter-name">บอล — ปฐณวรรณ จารุนงคราญ</div>
+                <div class="presenter-role">Backend Developer • Git Branch: <code>feature/university-api-ball</code></div>
+              </div>
+            </div>
+            <div class="team-tags">
+              <span>🔗 เชื่อมต่อทีม:</span>
+              <span class="tag-chip">คิน (Backend/DB Lead)</span>
+              <span class="tag-chip">พีค (Frontend Uni)</span>
+              <span class="tag-chip">แจน (Frontend Exam/Chat)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="2" data-notes="เริ่มจากภาพรวมครับ งานของผมครอบคลุม 4 ระบบหลัก ได้แก่ 1) University Explorer ค้นหามหาวิทยาลัย คณะ สาขา และรอบ TCAS 1-4 โดยลงข้อมูล มจธ. อย่างละเอียด 6 คณะ 17 สาขา 2) Exam Library คลังข้อสอบ 5 หมวด 15 ชุดพร้อมลิงก์แนวข้อสอบจริงจาก ทปอ., IELTS และ College Board 3) Live Chat แบบ Real-time ทั้ง REST API และ Socket.IO ที่แชร์ Session และตรวจสิทธิ์สมาชิกจาก DB ทุกครั้ง และ 4) ระบบนับถอยหลังวันสอบ TCAS 6 หน่วย พร้อมชุดทดสอบอัตโนมัติ 17 เคส และคู่มือส่งต่อทีมครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">01 • ภาพรวมงานที่รับผิดชอบ</div>
+          <h2 class="s-title">ภาพรวมสิ่งที่บอลพัฒนาทั้งหมด (Scope & Deliverables)</h2>
+          <div class="s-subtitle">4 ระบบหลัก + ฐานข้อมูล + ชุดทดสอบอัตโนมัติ + หน้า Demo UI + เอกสารส่งต่อทีม</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="grid-2x2 gap-14">
+        <div class="feature-card accent-blue">
+          <div class="fc-head">
+            <div class="fc-icon bg-blue">🏛️</div>
+            <div>
+              <h3>1. University Explorer</h3>
+              <span class="badge badge-blue">3 REST Endpoints • 4 Tables</span>
+            </div>
+          </div>
+          <ul class="clean-list">
+            <li>ค้นหา/กรองมหาวิทยาลัยตามคำค้น (<code>q</code>), ประเภท 5 แบบ, จังหวัด และแบ่งหน้า (Pagination)</li>
+            <li>ดึงโครงสร้างซ้อน 3 ชั้น: <strong>คณะ → สาขา → รอบรับสมัคร TCAS 1–4</strong></li>
+            <li>Seed ข้อมูลจริง <strong>15 มหาลัย • 22 คณะ • 34 สาขา • 25 รอบ TCAS</strong> (เจาะลึก มจธ. 6 คณะ 17 สาขา)</li>
+            <li>หน้า Demo <code>universities.html</code> (Ver 2) ดึงข้อมูลไดนามิก 100% + Live Autocomplete</li>
+          </ul>
+        </div>
+
+        <div class="feature-card accent-teal">
+          <div class="fc-head">
+            <div class="fc-icon bg-teal">📝</div>
+            <div>
+              <h3>2. Exam Library</h3>
+              <span class="badge badge-teal">2 REST Endpoints • 2 Tables</span>
+            </div>
+          </div>
+          <ul class="clean-list">
+            <li>ดึงหมวดหมู่และรายการข้อสอบพร้อมกันด้วย <code>Promise.all</code> ลดเวลา Response</li>
+            <li>กรองด้วย <code>category</code> (รองรับทั้ง slug และ id) + ค้นหา <code>q</code> + ดูรายละเอียดรายชุด</li>
+            <li>Seed <strong>5 หมวดหมู่</strong> (<code>tgat</code>, <code>tpat</code>, <code>a-level</code>, <code>ielts</code>, <code>sat</code>) <strong>15 ชุดข้อสอบ</strong></li>
+            <li>ลิงก์แนวข้อสอบจริงจาก <strong>MyTCAS Blueprint (ทปอ.)</strong>, <strong>IELTS.org</strong> และ <strong>College Board</strong></li>
+          </ul>
+        </div>
+
+        <div class="feature-card accent-indigo">
+          <div class="fc-head">
+            <div class="fc-icon bg-indigo">💬</div>
+            <div>
+              <h3>3. Live Chat (REST + Socket.IO)</h3>
+              <span class="badge badge-indigo">3 Endpoints • 4 Socket Events • 3 Tables</span>
+            </div>
+          </div>
+          <ul class="clean-list">
+            <li>รองรับทั้ง <strong>Direct Chat (1-on-1)</strong> ใช้ <code>direct_key</code> กันห้องซ้ำ และ <strong>Group Chat</strong></li>
+            <li>Real-time ผ่าน <strong>Socket.IO</strong> แชร์ <code>express-session</code> เดียวกับ REST API</li>
+            <li>ตรวจสิทธิ์สมาชิกห้อง (<code>isRoomParticipant</code>) จาก MySQL ทุกครั้ง บล็อกคนนอก <code>403</code></li>
+            <li>หน้า Demo <code>chat.html</code> สไตล์ IG Direct + <strong>ตัวเทสคุย 2 ฝั่งในหน้าเดียว</strong></li>
+          </ul>
+        </div>
+
+        <div class="feature-card accent-orange">
+          <div class="fc-head">
+            <div class="fc-icon bg-orange">⏳</div>
+            <div>
+              <h3>4. TCAS Countdown, QA &amp; Handoff</h3>
+              <span class="badge badge-orange">17/17 Tests • Full Docs</span>
+            </div>
+          </div>
+          <ul class="clean-list">
+            <li><code>countdown.html</code> (Ver 3): นับถอยหลังวันสอบ ทปอ. ครบ <strong>6 หน่วย (ปี–วินาที)</strong> สดทุก <code>250ms</code></li>
+            <li>ชุดทดสอบอัตโนมัติ <code>node:test</code> ครบ 3 ระบบ <strong>ผ่าน 17/17 เคส</strong> (ยิง DB จริง + Cleanup)</li>
+            <li>สคริปต์ Setup DB อัตโนมัติ (<code>db:setup</code>, <code>db:seed:ball</code>, <code>db:test</code>)</li>
+            <li>เอกสารครบชุด: <code>database/erd.md</code>, <code>api-contract.md</code>, <code>database-schema.md</code>, <code>HANDOFF_BALL.md</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="timeline-bar mt-14">
+        <div class="tl-label">พัฒนาการ (Git Changelog):</div>
+        <div class="tl-step"><strong>Ver 1</strong> <span>(18 พ.ย. • <code>4bea417</code>)</span> Backend 3 ระบบ + DB 9 ตาราง + 17 Tests + Docs</div>
+        <div class="tl-arrow">→</div>
+        <div class="tl-step"><strong>Ver 2</strong> <span>(18 พ.ย. • <code>2fc1313</code>)</span> ยกเครื่อง <code>universities.html</code> เป็น Dynamic 100% + Autocomplete</div>
+        <div class="tl-arrow">→</div>
+        <div class="tl-step"><strong>Ver 3</strong> <span>(25 พ.ย. • <code>3fcc5ff</code>)</span> เพิ่ม <code>countdown.html</code> 6 หน่วย + แถบนับถอยหลังใน <code>exams.html</code></div>
+        <div class="tl-arrow">→</div>
+        <div class="tl-step active"><strong>Integrated</strong> <span>(<code>main</code>)</span> รวมเข้า App หลักของคิน/พีค/แจน</div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">2 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="3" data-notes="ในเรื่องการจัดระเบียบไฟล์ ผมแยกออกเป็น 2 กลุ่มชัดเจนครับ กลุ่ม A ซ้ายมือคือ 20 ไฟล์งานจริง (Core Production) สำหรับ Merge เข้าโปรเจกต์หลัก ประกอบด้วย routes, controllers, models อย่างละ 3 ไฟล์, chat.socket.js 1 ไฟล์, tests 3 ไฟล์, migration 2 ไฟล์, seed 2 ไฟล์, ERD และเอกสาร API/Schema ครับ ส่วนกลุ่ม B ขวามือคือเครื่องมือรันทดสอบและหน้า Demo UI เฉพาะเครื่อง รวมถึงตาราง users จำลองใน local_tmp ที่อยู่ใน .gitignore เพื่อให้พัฒนาและทดสอบได้อิสระโดยไม่ไปชนไฟล์ของคินครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">02 • โครงสร้างไฟล์ในโปรเจกต์</div>
+          <h2 class="s-title">โครงสร้างไฟล์ทั้งหมด: แยกชัดเจนระหว่างงานจริง vs Demo</h2>
+          <div class="s-subtitle">ออกแบบให้ Merge เข้า Repo หลักได้ทันทีโดยไม่ทับไฟล์โครงหลักของทีม (app.js / server.js)</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="grid-2 gap-16">
+        <div class="panel panel-prod">
+          <div class="panel-header">
+            <span class="badge badge-green">กลุ่ม A • Core Production (20 ไฟล์)</span>
+            <span class="panel-sub">สำหรับ Merge เข้า <code>main</code></span>
+          </div>
+          <div class="code-tree"><span class="dir">backend/src/</span>
+├── <span class="dir">routes/</span>          <span class="cm"># กำหนด URL + Middleware</span>
+│   ├── <span class="file">university.routes.js</span>    <span class="cm">(25 บรรทัด)</span>
+│   ├── <span class="file">exam.routes.js</span>          <span class="cm">(22 บรรทัด)</span>
+│   └── <span class="file">chat.routes.js</span>          <span class="cm">(50 บรรทัด • requireAuth)</span>
+├── <span class="dir">controllers/</span>     <span class="cm"># Validate Input + ตอบ JSON</span>
+│   ├── <span class="file">university.controller.js</span> <span class="cm">(188 บรรทัด)</span>
+│   ├── <span class="file">exam.controller.js</span>       <span class="cm">(112 บรรทัด)</span>
+│   └── <span class="file">chat.controller.js</span>       <span class="cm">(245 บรรทัด)</span>
+├── <span class="dir">models/</span>          <span class="cm"># SQL Parameterized (?) ล้วน</span>
+│   ├── <span class="file">university.model.js</span>     <span class="cm">(240 บรรทัด)</span>
+│   ├── <span class="file">exam.model.js</span>           <span class="cm">(142 บรรทัด)</span>
+│   └── <span class="file">chat.model.js</span>           <span class="cm">(347 บรรทัด • Transactions)</span>
+└── <span class="dir">sockets/</span>
+    └── <span class="file">chat.socket.js</span>          <span class="cm">(140 บรรทัด • Socket.IO)</span>
+
+<span class="dir">backend/tests/</span>       <span class="cm"># Automated Tests (17/17 เคส)</span>
+├── <span class="file">university.test.js</span>  <span class="cm">(7 เคส)</span>  ├── <span class="file">exam.test.js</span> <span class="cm">(4 เคส)</span>
+└── <span class="file">chat.test.js</span>        <span class="cm">(6 เคส • REST + Socket.IO)</span>
+
+<span class="dir">database/</span> &amp; <span class="dir">docs/</span>
+├── <span class="file">migrations/004_universities_exams.sql</span> <span class="cm">(6 ตาราง)</span>
+├── <span class="file">migrations/006_chat.sql</span>               <span class="cm">(3 ตาราง)</span>
+├── <span class="file">seeds/universities.sql</span> • <span class="file">seeds/exams.sql</span>
+├── <span class="file">database/erd.md</span> • <span class="file">docs/api-contract.md</span> • <span class="file">database-schema.md</span></div>
+        </div>
+
+        <div class="panel panel-demo">
+          <div class="panel-header">
+            <span class="badge badge-orange">กลุ่ม B • Local Dev, Scripts &amp; Demo UI</span>
+            <span class="panel-sub">แยกอิสระ ไม่ทับไฟล์หลัก</span>
+          </div>
+          <div class="code-tree"><span class="dir">backend/scripts/</span>     <span class="cm"># สคริปต์ตั้งค่าฐานข้อมูลอัตโนมัติ</span>
+├── <span class="file">setup-local-db.js</span>   <span class="cm"># สร้าง DB unigo + user unigo_user</span>
+├── <span class="file">run-sql.js</span>          <span class="cm"># ยิง Migration + Seed + ห้องแชตตัวอย่าง</span>
+└── <span class="file">test-db.js</span>          <span class="cm"># ทดสอบ mysql2 Connection Pool</span>
+
+<span class="dir">backend/local-demo/</span>  <span class="cm"># Standalone Server + 5 Demo Pages</span>
+├── <span class="file">dev-server.js</span>       <span class="cm"># Express + Session + Socket.IO + Mock Login</span>
+└── <span class="dir">public/</span>
+    ├── <span class="file">index.html</span>         <span class="cm"># หน้าหลักรวมลิงก์ทุกฟีเจอร์</span>
+    ├── <span class="file">universities.html</span>  <span class="cm"># ค้นหามหาลัย/คณะ/สาขา (1,552 บรรทัด)</span>
+    ├── <span class="file">exams.html</span>         <span class="cm"># คลังแนวข้อสอบ + นับถอยหลังย่อ</span>
+    ├── <span class="file">countdown.html</span>     <span class="cm"># นับถอยหลัง TCAS 6 หน่วย (1,105 บรรทัด)</span>
+    └── <span class="file">chat.html</span>          <span class="cm"># ห้องแชต IG Style + ตัวเทสคุย 2 ฝั่ง</span>
+
+<span class="dir">database/local_tmp/</span>  <span class="cm"># เฉพาะเครื่องทดสอบ (.gitignore)</span>
+└── <span class="file">000_temp_users.sql</span>  <span class="cm"># ตาราง users จำลอง (ball/peak/jan/kin)</span>
+
+<span class="dir">Root Docs &amp; Config/</span>
+├── <span class="file">HANDOFF_BALL.md</span>     <span class="cm"># คู่มือส่งต่อสำหรับ คิน พีค แจน</span>
+├── <span class="file">README.md</span>           <span class="cm"># สรุปงานส่วนบอล + Quick Start</span>
+└── <span class="file">backend/.env</span>        <span class="cm"># ค่าลับ DB (ถูก .gitignore ไม่ commit)</span></div>
+
+          <div class="callout callout-blue mt-10">
+            <strong>💡 แนวคิดการออกแบบ:</strong> ทุก Model ใช้ <code>try { require('../config/db') } catch { fallback }</code> และ <code>chat.routes.js</code> ใช้ <code>try { require('../middleware/requireAuth') }</code> ทำให้เสียบเข้า Repo หลักของคินได้ทันที (Plug-and-Play)
+          </div>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">3 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="4" data-notes="สไลด์นี้แสดงสถาปัตยกรรมภาพรวมครับ ข้อมูลจะไหลจากฝั่ง Client (ทั้งหน้าเว็บจริงของพีค/แจน และหน้า Demo ของผม) เข้ามา 2 ช่องทางคือ HTTP REST API ไปที่ Express App และ WebSocket ไปที่ Socket.IO Server โดยทั้ง 2 ช่องทางแชร์ Express Session Middleware ตัวเดียวกันครับ ฝั่ง REST จะผ่าน Route เพื่อตรวจสอบสิทธิ์ requireAuth จากนั้นส่งต่อ Controller เพื่อตรวจ Input และควบคุม Business Logic แล้วเรียก Model ซึ่งรวมคำสั่ง SQL Parameterized Query ไว้ที่เดียว ก่อนยิงเข้า MySQL Connection Pool ครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">03 • สถาปัตยกรรมและการเชื่อมต่อ</div>
+          <h2 class="s-title">สถาปัตยกรรม 3 ชั้น (Layered Architecture) & จุดเชื่อมต่อ</h2>
+          <div class="s-subtitle">แยกหน้าที่ชัดเจน: HTTP/Socket Entry → Routes → Controllers → Models → MySQL Connection Pool</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="svg-card">
+        <svg viewBox="0 0 1180 355" width="100%" height="345" xmlns="http://www.w3.org/2000/svg" font-family="Leelawadee UI, Segoe UI, Tahoma, sans-serif">
+          <defs>
+            <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+            </marker>
+            <marker id="arrI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5"/>
+            </marker>
+            <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+            </marker>
+            <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+            </marker>
+          </defs>
+
+          <!-- Layer Backgrounds -->
+          <rect x="8" y="10" width="205" height="335" rx="14" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+          <text x="110" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">1. CLIENT / FRONTEND</text>
+
+          <rect x="235" y="10" width="210" height="335" rx="14" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.5"/>
+          <text x="340" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">2. ENTRY &amp; ROUTES</text>
+
+          <rect x="467" y="10" width="225" height="335" rx="14" fill="#FFF7ED" stroke="#FED7AA" stroke-width="1.5"/>
+          <text x="580" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#9A3412">3. CONTROLLERS / SOCKET</text>
+
+          <rect x="714" y="10" width="215" height="335" rx="14" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+          <text x="822" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">4. MODELS (SQL LAYER)</text>
+
+          <rect x="951" y="10" width="220" height="335" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+          <text x="1061" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#F8FAFC">5. MYSQL / MARIADB</text>
+
+          <!-- Col 1: Clients -->
+          <rect x="22" y="52" width="177" height="62" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+          <text x="110" y="75" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E3D">🏛️ University UI</text>
+          <text x="110" y="93" text-anchor="middle" font-size="10.5" fill="#475569">university-api.js (พีค)</text>
+          <text x="110" y="106" text-anchor="middle" font-size="10" fill="#2563EB">Demo: universities.html</text>
+
+          <rect x="22" y="128" width="177" height="62" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+          <text x="110" y="151" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E3D">📝 Exam &amp; Timer UI</text>
+          <text x="110" y="169" text-anchor="middle" font-size="10.5" fill="#475569">exam-service.js (แจน)</text>
+          <text x="110" y="182" text-anchor="middle" font-size="10" fill="#0D9488">Demo: exams + countdown</text>
+
+          <rect x="22" y="204" width="177" height="122" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+          <text x="110" y="228" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E3D">💬 Live Chat UI</text>
+          <text x="110" y="246" text-anchor="middle" font-size="10.5" fill="#475569">chat-backend-api.js (แจน)</text>
+          <text x="110" y="261" text-anchor="middle" font-size="10" fill="#4F46E5">Demo: chat.html</text>
+          <rect x="34" y="272" width="153" height="20" rx="5" fill="#EEF2FF"/>
+          <text x="110" y="286" text-anchor="middle" font-size="10" font-weight="600" fill="#3730A3">fetch(..., credentials:'include')</text>
+          <rect x="34" y="297" width="153" height="20" rx="5" fill="#EEF2FF"/>
+          <text x="110" y="311" text-anchor="middle" font-size="10" font-weight="600" fill="#3730A3">io({ withCredentials: true })</text>
+
+          <!-- Col 2: Routes + Shared Session -->
+          <rect x="249" y="52" width="182" height="52" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+          <text x="340" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E3A8A">university.routes.js</text>
+          <text x="340" y="91" text-anchor="middle" font-size="10.5" fill="#475569">/api/v1/universities/*</text>
+
+          <rect x="249" y="118" width="182" height="52" rx="9" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+          <text x="340" y="139" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115E59">exam.routes.js</text>
+          <text x="340" y="157" text-anchor="middle" font-size="10.5" fill="#475569">/api/v1/exams/*</text>
+
+          <rect x="249" y="184" width="182" height="58" rx="9" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+          <text x="340" y="204" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3730A3">chat.routes.js</text>
+          <text x="340" y="220" text-anchor="middle" font-size="10" fill="#475569">/api/v1/chat/*</text>
+          <text x="340" y="234" text-anchor="middle" font-size="9.5" font-weight="700" fill="#DC2626">🔒 router.use(requireAuth)</text>
+
+          <rect x="249" y="256" width="182" height="72" rx="9" fill="#4F46E5" stroke="#312E81" stroke-width="1.5"/>
+          <text x="340" y="277" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">🔑 Shared Session</text>
+          <text x="340" y="294" text-anchor="middle" font-size="10" fill="#E0E7FF">express-session Middleware</text>
+          <text x="340" y="309" text-anchor="middle" font-size="10" fill="#FDE68A">io.engine.use(session)</text>
+          <text x="340" y="322" text-anchor="middle" font-size="9.5" fill="#C7D2FE">app.js + server.js / dev-server</text>
+
+          <!-- Col 3: Controllers & Socket -->
+          <rect x="481" y="52" width="197" height="58" rx="9" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/>
+          <text x="580" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9A3412">university.controller.js</text>
+          <text x="580" y="88" text-anchor="middle" font-size="10" fill="#475569">Validate type, page, limit≤50, :id</text>
+          <text x="580" y="102" text-anchor="middle" font-size="9.5" fill="#2563EB">list • detail • programs</text>
+
+          <rect x="481" y="122" width="197" height="58" rx="9" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/>
+          <text x="580" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9A3412">exam.controller.js</text>
+          <text x="580" y="158" text-anchor="middle" font-size="10" fill="#475569">Promise.all(categories + exams)</text>
+          <text x="580" y="172" text-anchor="middle" font-size="9.5" fill="#0D9488">listExams • getExamDetail</text>
+
+          <rect x="481" y="192" width="197" height="62" rx="9" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/>
+          <text x="580" y="212" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9A3412">chat.controller.js</text>
+          <text x="580" y="228" text-anchor="middle" font-size="10" fill="#475569">req.session.userId + Member Check</text>
+          <text x="580" y="243" text-anchor="middle" font-size="9.5" fill="#4F46E5">listRooms • createOrGet • messages</text>
+
+          <rect x="481" y="266" width="197" height="62" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8"/>
+          <text x="580" y="286" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3730A3">⚡ chat.socket.js</text>
+          <text x="580" y="302" text-anchor="middle" font-size="10" fill="#1E1B4B">socket.request.session.userId</text>
+          <text x="580" y="317" text-anchor="middle" font-size="9.5" fill="#4F46E5">chat:join • chat:send → chat:message</text>
+
+          <!-- Col 4: Models -->
+          <rect x="728" y="52" width="187" height="68" rx="9" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+          <text x="822" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">university.model.js</text>
+          <text x="822" y="90" text-anchor="middle" font-size="10" fill="#475569">LEFT JOIN COUNT(DISTINCT)</text>
+          <text x="822" y="105" text-anchor="middle" font-size="10" fill="#059669">3-Query Batch + JS Map Tree</text>
+
+          <rect x="728" y="132" width="187" height="62" rx="9" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+          <text x="822" y="153" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">exam.model.js</text>
+          <text x="822" y="170" text-anchor="middle" font-size="10" fill="#475569">INNER JOIN exam_categories</text>
+          <text x="822" y="185" text-anchor="middle" font-size="10" fill="#059669">Slug or ID Filter + LIKE ?</text>
+
+          <rect x="728" y="206" width="187" height="122" rx="9" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+          <text x="822" y="228" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">chat.model.js</text>
+          <text x="822" y="246" text-anchor="middle" font-size="10" fill="#475569">• isRoomParticipant()</text>
+          <text x="822" y="262" text-anchor="middle" font-size="10" fill="#475569">• findOrCreateDirectRoom()</text>
+          <text x="822" y="278" text-anchor="middle" font-size="10" fill="#475569">• createGroupRoom() [TX]</text>
+          <text x="822" y="294" text-anchor="middle" font-size="10" fill="#475569">• createMessage() + updated_at</text>
+          <rect x="742" y="303" width="160" height="18" rx="4" fill="#D1FAE5"/>
+          <text x="822" y="316" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065F46">mysql2/promise Pool (?)</text>
+
+          <!-- Col 5: DB Tables -->
+          <rect x="965" y="52" width="192" height="82" rx="9" fill="#1E293B" stroke="#3B82F6" stroke-width="1.5"/>
+          <text x="1061" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="#93C5FD">University (4 ตาราง)</text>
+          <text x="1061" y="90" text-anchor="middle" font-size="10" fill="#E2E8F0">universities • faculties</text>
+          <text x="1061" y="106" text-anchor="middle" font-size="10" fill="#E2E8F0">programs • admission_details</text>
+          <text x="1061" y="123" text-anchor="middle" font-size="9.5" fill="#60A5FA">Migration 004</text>
+
+          <rect x="965" y="146" width="192" height="62" rx="9" fill="#1E293B" stroke="#14B8A6" stroke-width="1.5"/>
+          <text x="1061" y="166" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5EEAD4">Exam Library (2 ตาราง)</text>
+          <text x="1061" y="183" text-anchor="middle" font-size="10" fill="#E2E8F0">exam_categories • exams</text>
+          <text x="1061" y="199" text-anchor="middle" font-size="9.5" fill="#2DD4BF">Migration 004</text>
+
+          <rect x="965" y="220" width="192" height="108" rx="9" fill="#1E293B" stroke="#818CF8" stroke-width="1.5"/>
+          <text x="1061" y="240" text-anchor="middle" font-size="11.5" font-weight="700" fill="#C7D2FE">Live Chat (3 ตาราง)</text>
+          <text x="1061" y="257" text-anchor="middle" font-size="10" fill="#E2E8F0">chat_rooms • chat_participants</text>
+          <text x="1061" y="273" text-anchor="middle" font-size="10" fill="#E2E8F0">chat_messages (BIGINT id)</text>
+          <rect x="978" y="285" width="166" height="32" rx="6" fill="#312E81" stroke="#A5B4FC" stroke-dasharray="4 2"/>
+          <text x="1061" y="299" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FDE68A">🔗 FK → users(id) ของคิน</text>
+          <text x="1061" y="311" text-anchor="middle" font-size="9" fill="#E0E7FF">(+ profiles บน main)</text>
+
+          <!-- Arrows -->
+          <line x1="199" y1="78" x2="247" y2="78" stroke="#2563EB" stroke-width="2" marker-end="url(#arrB)"/>
+          <line x1="199" y1="146" x2="247" y2="146" stroke="#2563EB" stroke-width="2" marker-end="url(#arrB)"/>
+          <line x1="199" y1="224" x2="247" y2="215" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrI)"/>
+          <line x1="199" y1="295" x2="247" y2="295" stroke="#4F46E5" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrI)"/>
+
+          <line x1="431" y1="78" x2="479" y2="78" stroke="#EA580C" stroke-width="2" marker-end="url(#arrO)"/>
+          <line x1="431" y1="146" x2="479" y2="146" stroke="#EA580C" stroke-width="2" marker-end="url(#arrO)"/>
+          <line x1="431" y1="215" x2="479" y2="215" stroke="#EA580C" stroke-width="2" marker-end="url(#arrO)"/>
+          <line x1="431" y1="295" x2="479" y2="295" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrI)"/>
+
+          <line x1="678" y1="80" x2="726" y2="80" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+          <line x1="678" y1="152" x2="726" y2="158" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+          <line x1="678" y1="224" x2="726" y2="242" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+          <line x1="678" y1="296" x2="726" y2="282" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+
+          <line x1="915" y1="86" x2="963" y2="86" stroke="#2563EB" stroke-width="2" marker-end="url(#arrB)"/>
+          <line x1="915" y1="164" x2="963" y2="174" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+          <line x1="915" y1="266" x2="963" y2="266" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrI)"/>
+        </svg>
+      </div>
+
+      <div class="grid-3 gap-12 mt-12">
+        <div class="mini-card">
+          <div class="mc-title text-blue">📌 Separation of Concerns</div>
+          <p>ห้ามเขียน SQL ใน Route หรือ Controller เด็ดขาด — แยก SQL ทั้งหมดไว้ใน <code>models/*.model.js</code> เพื่อดูแลและสลับ DB Pool ได้จากจุดเดียว</p>
+        </div>
+        <div class="mini-card">
+          <div class="mc-title text-indigo">📌 Single Source of Truth (Session)</div>
+          <p>ทั้ง REST API และ Socket.IO อ่านตัวตนผู้ใช้จาก <code>session.userId</code> ของ Server เท่านั้น ป้องกันการปลอม <code>senderId</code> จากฝั่ง Client</p>
+        </div>
+        <div class="mini-card">
+          <div class="mc-title text-green">📌 Unified JSON Contract</div>
+          <p>ทุก Endpoint ตอบกลับรูปแบบมาตรฐาน <code>{ success: true, data }</code> หรือ <code>{ success: false, error: { code, message } }</code> เหมือนกันทั้งทีม</p>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">4 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="5" data-notes="มาดูการออกแบบฐานข้อมูลครับ ผมออกแบบทั้งหมด 9 ตารางแบ่งเป็น 3 กลุ่ม กลุ่มแรกด้านบนคือ University Explorer 4 ตารางต่อกันเป็นลำดับชั้น 1-to-Many: universities ไป faculties ไป programs ไป admission_details โดยใช้ ON DELETE CASCADE ทั้งหมด กลุ่มที่สองด้านล่างซ้ายคือ Exam Library 2 ตาราง: exam_categories ไป exams ใช้ ON DELETE RESTRICT กันเผลอลบหมวดหมู่ที่มีข้อสอบอยู่ กลุ่มที่สามด้านขวาคือ Live Chat 3 ตารางเชื่อมแบบ Many-to-Many กับตาราง users ของคิน ผ่านตารางกลาง chat_participants และมี direct_key แบบ UNIQUE กันห้อง 1-ต่อ-1 ซ้ำครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">04 • การออกแบบฐานข้อมูล (9 ตาราง)</div>
+          <h2 class="s-title">แผนภาพ Entity Relationship Diagram (ERD) ทั้ง 9 ตาราง</h2>
+          <div class="s-subtitle">InnoDB • utf8mb4_unicode_ci (รองรับภาษาไทย + อีโมจิ) • เชื่อม Foreign Key ครบทุกความสัมพันธ์</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="svg-card">
+        <svg viewBox="0 0 1180 415" width="100%" height="405" xmlns="http://www.w3.org/2000/svg" font-family="Leelawadee UI, Segoe UI, Tahoma, sans-serif">
+          <defs>
+            <marker id="erdArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+            <marker id="erdBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+            </marker>
+            <marker id="erdIndigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5"/>
+            </marker>
+          </defs>
+
+          <!-- Domain 1 Container: University Explorer -->
+          <rect x="10" y="8" width="1160" height="172" rx="12" fill="#F0F7FF" stroke="#BFDBFE" stroke-width="1.5"/>
+          <text x="26" y="30" font-size="12.5" font-weight="700" fill="#1E40AF">🏛️ DOMAIN 1: UNIVERSITY EXPLORER (Migration 004 — 4 ตาราง • ON DELETE CASCADE)</text>
+
+          <!-- universities -->
+          <rect x="24" y="42" width="250" height="126" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6"/>
+          <rect x="24" y="42" width="250" height="26" rx="8" fill="#2563EB"/>
+          <text x="149" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">universities</text>
+          <text x="34" y="84" font-size="10.5" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (INT UNSIGNED)</text>
+          <text x="34" y="100" font-size="10.5" fill="#334155">name_th, name_en, short_name</text>
+          <text x="34" y="116" font-size="10.5" fill="#334155">type (ENUM 5 ประเภท) [IDX]</text>
+          <text x="34" y="132" font-size="10.5" fill="#334155">province [IDX], region, website_url</text>
+          <text x="34" y="148" font-size="10.5" fill="#64748B">logo_url, cover_url, description</text>
+
+          <!-- faculties -->
+          <rect x="316" y="42" width="235" height="126" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6"/>
+          <rect x="316" y="42" width="235" height="26" rx="8" fill="#2563EB"/>
+          <text x="433" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">faculties</text>
+          <text x="326" y="84" font-size="10.5" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (INT UNSIGNED)</text>
+          <text x="326" y="100" font-size="10.5" fill="#1D4ED8"><tspan font-weight="700">FK</tspan> university_id → universities(id)</text>
+          <text x="326" y="116" font-size="10.5" fill="#334155">name_th, name_en</text>
+          <text x="326" y="132" font-size="10.5" fill="#64748B">description, created_at</text>
+          <text x="326" y="150" font-size="10" fill="#2563EB">IDX: idx_faculties_university_id</text>
+
+          <!-- programs -->
+          <rect x="593" y="42" width="255" height="126" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6"/>
+          <rect x="593" y="42" width="255" height="26" rx="8" fill="#2563EB"/>
+          <text x="720" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">programs</text>
+          <text x="603" y="84" font-size="10.5" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (INT UNSIGNED)</text>
+          <text x="603" y="100" font-size="10.5" fill="#1D4ED8"><tspan font-weight="700">FK</tspan> faculty_id → faculties(id)</text>
+          <text x="603" y="116" font-size="10.5" fill="#334155">name_th, name_en</text>
+          <text x="603" y="132" font-size="10.5" fill="#334155">degree_level, study_type (ENUM)</text>
+          <text x="603" y="148" font-size="10.5" fill="#334155">tuition_fee, duration_years</text>
+
+          <!-- admission_details -->
+          <rect x="890" y="42" width="266" height="126" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6"/>
+          <rect x="890" y="42" width="266" height="26" rx="8" fill="#2563EB"/>
+          <text x="1023" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">admission_details (TCAS)</text>
+          <text x="900" y="84" font-size="10.5" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (INT UNSIGNED)</text>
+          <text x="900" y="100" font-size="10.5" fill="#1D4ED8"><tspan font-weight="700">FK</tspan> program_id → programs(id)</text>
+          <text x="900" y="116" font-size="10.5" fill="#334155">academic_year, tcas_round (1–4)</text>
+          <text x="900" y="132" font-size="10.5" fill="#334155">round_name, quota_seats, min_gpax</text>
+          <text x="900" y="148" font-size="10.5" fill="#334155">required_exams, application_url</text>
+
+          <!-- Domain 1 Arrows -->
+          <line x1="274" y1="105" x2="314" y2="105" stroke="#2563EB" stroke-width="2" marker-end="url(#erdBlue)"/>
+          <text x="294" y="97" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">1:N</text>
+          <line x1="551" y1="105" x2="591" y2="105" stroke="#2563EB" stroke-width="2" marker-end="url(#erdBlue)"/>
+          <text x="571" y="97" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">1:N</text>
+          <line x1="848" y1="105" x2="888" y2="105" stroke="#2563EB" stroke-width="2" marker-end="url(#erdBlue)"/>
+          <text x="868" y="97" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">1:N</text>
+
+          <!-- Domain 2 Container: Exam Library -->
+          <rect x="10" y="194" width="440" height="212" rx="12" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.5"/>
+          <text x="26" y="216" font-size="12.5" font-weight="700" fill="#0F766E">📝 DOMAIN 2: EXAM LIBRARY (Migration 004 — 2 ตาราง)</text>
+
+          <!-- exam_categories -->
+          <rect x="24" y="230" width="185" height="162" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6"/>
+          <rect x="24" y="230" width="185" height="26" rx="8" fill="#0D9488"/>
+          <text x="116" y="247" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">exam_categories</text>
+          <text x="34" y="273" font-size="10.5" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (INT UNSIGNED)</text>
+          <text x="34" y="291" font-size="10.5" fill="#0F766E"><tspan font-weight="700">UK</tspan> slug (VARCHAR 50)</text>
+          <text x="34" y="309" font-size="10" fill="#64748B">tgat, tpat, a-level,</text>
+          <text x="34" y="324" font-size="10" fill="#64748B">ielts, sat</text>
+          <text x="34" y="344" font-size="10.5" fill="#334155">name, description</text>
+          <text x="34" y="366" font-size="9.5" font-weight="700" fill="#DC2626">ON DELETE RESTRICT</text>
+
+          <!-- exams -->
+          <rect x="246" y="230" width="190" height="162" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6"/>
+          <rect x="246" y="230" width="190" height="26" rx="8" fill="#0D9488"/>
+          <text x="341" y="247" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">exams</text>
+          <text x="256" y="273" font-size="10.5" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (INT UNSIGNED)</text>
+          <text x="256" y="290" font-size="10.5" fill="#0F766E"><tspan font-weight="700">FK</tspan> category_id → categories</text>
+          <text x="256" y="307" font-size="10.5" fill="#334155">title, subject, exam_year</text>
+          <text x="256" y="324" font-size="10.5" fill="#334155">difficulty (easy/med/hard)</text>
+          <text x="256" y="341" font-size="10.5" fill="#334155">duration_min, total_q</text>
+          <text x="256" y="358" font-size="10.5" fill="#2563EB">file_url, answer_key_url</text>
+          <text x="256" y="376" font-size="9.5" fill="#0D9488">IDX: category_id, exam_year</text>
+
+          <line x1="209" y1="305" x2="244" y2="305" stroke="#0D9488" stroke-width="2" marker-end="url(#erdArrow)"/>
+          <text x="226" y="297" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">1:N</text>
+
+          <!-- Domain 3 Container: Live Chat -->
+          <rect x="466" y="194" width="704" height="212" rx="12" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.5"/>
+          <text x="482" y="216" font-size="12.5" font-weight="700" fill="#3730A3">💬 DOMAIN 3: LIVE CHAT (Migration 006 — 3 ตาราง • ผูก FK กับ users ของคิน)</text>
+
+          <!-- users (Kin) -->
+          <rect x="480" y="230" width="145" height="162" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5 3"/>
+          <rect x="480" y="230" width="145" height="26" rx="8" fill="#D97706"/>
+          <text x="552" y="247" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">users (ตารางคิน)</text>
+          <text x="490" y="274" font-size="10.5" fill="#78350F"><tspan font-weight="700">PK</tspan> id</text>
+          <text x="490" y="292" font-size="10" fill="#92400E">username</text>
+          <text x="490" y="308" font-size="10" fill="#92400E">display_name*</text>
+          <text x="490" y="330" font-size="9.5" fill="#B45309">• Branch บอล:</text>
+          <text x="490" y="344" font-size="9.5" fill="#B45309">  INT UNSIGNED</text>
+          <text x="490" y="362" font-size="9.5" font-weight="700" fill="#78350F">• Main (รวมทีม):</text>
+          <text x="490" y="376" font-size="9.5" font-weight="700" fill="#78350F">  BIGINT + profiles</text>
+
+          <!-- chat_rooms -->
+          <rect x="656" y="230" width="160" height="162" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.6"/>
+          <rect x="656" y="230" width="160" height="26" rx="8" fill="#4F46E5"/>
+          <text x="736" y="247" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">chat_rooms</text>
+          <text x="665" y="272" font-size="10" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (INT UNSIGNED)</text>
+          <text x="665" y="289" font-size="10" fill="#334155">room_type (direct/group)</text>
+          <text x="665" y="306" font-size="10" fill="#334155">name (VARCHAR 150)</text>
+          <text x="665" y="323" font-size="10" fill="#DC2626"><tspan font-weight="700">UK</tspan> direct_key ("1:2")</text>
+          <text x="665" y="340" font-size="10" fill="#4F46E5"><tspan font-weight="700">FK</tspan> created_by → users</text>
+          <text x="665" y="357" font-size="9.5" fill="#64748B">ON DELETE SET NULL</text>
+          <text x="665" y="376" font-size="9.5" fill="#4F46E5">IDX: updated_at</text>
+
+          <!-- chat_participants -->
+          <rect x="836" y="230" width="155" height="162" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.6"/>
+          <rect x="836" y="230" width="155" height="26" rx="8" fill="#4F46E5"/>
+          <text x="913" y="247" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">chat_participants</text>
+          <text x="845" y="272" font-size="10" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (INT UNSIGNED)</text>
+          <text x="845" y="289" font-size="10" fill="#4F46E5"><tspan font-weight="700">FK</tspan> room_id → rooms</text>
+          <text x="845" y="306" font-size="10" fill="#D97706"><tspan font-weight="700">FK</tspan> user_id → users</text>
+          <text x="845" y="323" font-size="10" fill="#334155">role (member/admin)</text>
+          <text x="845" y="340" font-size="10" fill="#334155">joined_at, last_read_at</text>
+          <text x="845" y="362" font-size="9.5" font-weight="700" fill="#DC2626">UK(room_id, user_id)</text>
+          <text x="845" y="378" font-size="9.5" fill="#4F46E5">IDX: user_id</text>
+
+          <!-- chat_messages -->
+          <rect x="1008" y="230" width="148" height="162" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.6"/>
+          <rect x="1008" y="230" width="148" height="26" rx="8" fill="#4F46E5"/>
+          <text x="1082" y="247" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">chat_messages</text>
+          <text x="1016" y="272" font-size="10" fill="#0F172A"><tspan font-weight="700" fill="#B45309">PK</tspan> id (BIGINT)</text>
+          <text x="1016" y="289" font-size="10" fill="#4F46E5"><tspan font-weight="700">FK</tspan> room_id → rooms</text>
+          <text x="1016" y="306" font-size="10" fill="#D97706"><tspan font-weight="700">FK</tspan> sender_id → users</text>
+          <text x="1016" y="323" font-size="10" fill="#334155">content (TEXT)</text>
+          <text x="1016" y="340" font-size="10" fill="#334155">created_at</text>
+          <text x="1016" y="362" font-size="9.5" font-weight="700" fill="#4F46E5">IDX(room_id,</text>
+          <text x="1016" y="376" font-size="9.5" font-weight="700" fill="#4F46E5">    created_at)</text>
+
+          <!-- Chat Relations -->
+          <line x1="625" y1="335" x2="654" y2="335" stroke="#D97706" stroke-width="1.8" marker-end="url(#erdArrow)"/>
+          <line x1="816" y1="286" x2="834" y2="286" stroke="#4F46E5" stroke-width="1.8" marker-end="url(#erdIndigo)"/>
+          <path d="M 736 392 L 736 402 L 1082 402 L 1082 394" fill="none" stroke="#4F46E5" stroke-width="1.6" marker-end="url(#erdIndigo)"/>
+          <path d="M 552 392 L 552 399 L 913 399 L 913 394" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#erdArrow)"/>
+        </svg>
+      </div>
+      <div class="callout callout-navy mt-10">
+        <strong>🔍 เหตุผลเชิงวิศวกรรมใน ERD:</strong> (1) <code>chat_messages.id</code> ใช้ <code>BIGINT UNSIGNED</code> รองรับข้อความระยะยาว (2) Composite Index <code>(room_id, created_at)</code> เร่งความเร็วโหลดประวัติแชต (3) <code>UNIQUE(room_id, user_id)</code> และ <code>UNIQUE(direct_key)</code> บังคับความถูกต้องระดับ Database Engine ไม่ใช่แค่โค้ด JS
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">5 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="6" data-notes="ต่อมาคือเรื่องไฟล์ SQL และสคริปต์จัดการฐานข้อมูลครับ ตัว Seed ออกแบบให้ Idempotent คือรันซ้ำกี่รอบข้อมูลก็ไม่ซ้ำ โดย universities.sql ใช้ INSERT IGNORE ระบุ ID ชัดเจน มีมหาวิทยาลัย 15 แห่งทั่วทุกภูมิภาค และเน้น มจธ. ID 6 ครบ 6 คณะ 17 สาขา ส่วน exams.sql ใช้ ON DUPLICATE KEY UPDATE เพื่ออัปเดตลิงก์ข้อสอบจริงได้เสมอ นอกจากนั้นผมยังทำสคริปต์ Node.js 3 ตัวใน backend/scripts คือ setup-local-db.js สร้างบัญชี unigo_user แยกจาก root, run-sql.js ยิง SQL ตามลำดับ และ test-db.js ตรวจ Connection Pool ครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">04 • ฐานข้อมูล & ข้อมูลตั้งต้น</div>
+          <h2 class="s-title">Migration, Seed Data จริง & สคริปต์จัดการ Database อัตโนมัติ</h2>
+          <div class="s-subtitle">ออกแบบ Seed ให้ Idempotent รันซ้ำกี่ครั้งก็ไม่พัง พร้อมสคริปต์ Setup 1 คำสั่งจบ</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="grid-2 gap-16">
+        <div>
+          <div class="card mb-12">
+            <div class="card-title">📊 สรุปข้อมูล Seed จริงที่ลงในฐานข้อมูล</div>
+            <table class="data-table">
+              <thead>
+                <tr><th>ไฟล์ Seed</th><th>กลไกกันซ้ำ</th><th>จำนวนข้อมูลจริง</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>universities.sql</code></td>
+                  <td><code>INSERT IGNORE</code></td>
+                  <td><strong>15</strong> มหาลัย • <strong>22</strong> คณะ • <strong>34</strong> สาขา • <strong>25</strong> รอบ TCAS</td>
+                </tr>
+                <tr>
+                  <td><code>exams.sql</code></td>
+                  <td><code>ON DUPLICATE KEY UPDATE</code></td>
+                  <td><strong>5</strong> หมวดหมู่ • <strong>15</strong> ชุดข้อสอบ (ลิงก์จริง)</td>
+                </tr>
+                <tr>
+                  <td><code>run-sql.js</code></td>
+                  <td>เช็ก <code>direct_key='1:2'</code></td>
+                  <td>สร้างห้องแชตตัวอย่าง <strong>บอล ↔ พีค</strong> + 2 ข้อความแรก</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🎓 เจาะลึกข้อมูล มจธ. (KMUTT — <code>university_id = 6</code>)</div>
+            <div class="kmutt-grid">
+              <div class="k-item"><strong>SIT (id=8)</strong><span>CS (EP), IT, DSI (3 สาขา)</span></div>
+              <div class="k-item"><strong>วิศวกรรมศาสตร์ (id=18)</strong><span>CPE, CPE Inter, ไฟฟ้า, เครื่องกล, โยธา, เคมี (6 สาขา)</span></div>
+              <div class="k-item"><strong>วิทยาศาสตร์ (id=19)</strong><span>ACS, สถิติฯ Data Science, คณิตศาสตร์ (3 สาขา)</span></div>
+              <div class="k-item"><strong>ครุศาสตร์อุตสาหกรรม (id=20)</strong><span>CMM มัลติมีเดีย, เทคโนโลยีการศึกษาฯ (2 สาขา)</span></div>
+              <div class="k-item"><strong>SoA+D (id=21)</strong><span>สถาปัตยกรรม Inter (5 ปี), นิเทศศิลป์ Inter (2 สาขา)</span></div>
+              <div class="k-item"><strong>FIBO (id=22)</strong><span>วิศวกรรมหุ่นยนต์และระบบอัตโนมัติ (1 สาขา)</span></div>
+            </div>
+            <div class="text-xs text-muted mt-8">รวม <strong>6 คณะ • 17 สาขา</strong> พร้อมค่าเทอม (22,000–68,000 บ.), ระยะเวลาเรียน, รอบ TCAS 1–4, GPAX และลิงก์ <code>join.kmutt.ac.th</code></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card mb-12">
+            <div class="card-title">⚙️ สคริปต์จัดการ DB อัตโนมัติ (<code>backend/scripts/</code>)</div>
+            <div class="script-list">
+              <div class="script-item">
+                <div class="sc-cmd">npm --prefix backend run db:setup</div>
+                <div class="sc-file">→ <code>scripts/setup-local-db.js</code></div>
+                <p>เชื่อม XAMPP <code>root</code> สร้าง DB <code>unigo</code> (<code>utf8mb4_unicode_ci</code>) + สร้างบัญชีแยก <code>unigo_user</code> ทั้ง <code>@localhost</code> &amp; <code>@127.0.0.1</code> ให้สิทธิ์เฉพาะ <code>unigo.*</code></p>
+              </div>
+              <div class="script-item">
+                <div class="sc-cmd">npm --prefix backend run db:seed:ball</div>
+                <div class="sc-file">→ <code>scripts/run-sql.js</code></div>
+                <p>ยิงไฟล์ SQL ตามลำดับ dependency: <code>000_temp_users</code> → <code>004</code> → <code>seeds/universities</code> → <code>seeds/exams</code> → <code>006_chat</code> + พิมพ์ตารางสรุปจำนวนแถวทุกตาราง</p>
+              </div>
+              <div class="script-item">
+                <div class="sc-cmd">npm --prefix backend run db:test</div>
+                <div class="sc-file">→ <code>scripts/test-db.js</code></div>
+                <p>ทดสอบ <code>mysql2/promise</code> Pool ด้วย <code>SELECT 1</code>, <code>DATABASE()</code>, <code>SHOW TABLES</code> พร้อมข้อความแนะนำวิธีแก้ Error (<code>ECONNREFUSED</code>, <code>ER_ACCESS_DENIED</code>)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card bg-dark-code">
+            <div class="code-caption">แหล่งลิงก์ข้อสอบจริงใน <code>database/seeds/exams.sql</code></div>
+            <pre class="code-sm">• <span class="ck">TGAT 1–3, TPAT 1/3/4, A-Level 7 วิชา</span> → https://www.mytcas.com/blueprint/...
+• <span class="ck">IELTS Academic Sample Questions</span>   → https://ielts.org/.../academic-test
+• <span class="ck">Digital SAT Official Practice</span>     → https://satsuite.collegeboard.org/...</pre>
+          </div>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">6 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="7" data-notes="มาเจาะลึกโค้ดระบบแรกคือ University Explorer ครับ มี 3 Endpoints ใต้ /api/v1/universities คือดึงรายชื่อทั้งหมดพร้อมค้นหา/กรอง, ดึงรายละเอียดรายมหาวิทยาลัย และดึงคณะ/สาขา/รอบรับสมัคร TCAS ครับ ในชั้น Controller ผมเขียนฟังก์ชัน parsePositiveInt ตรวจรหัส ID ด้วย Regex เพื่อกันค่าแปลกปลอม, ใช้ Set ALLOWED_TYPES ตรวจค่า type 5 ประเภท, จำกัด limit ไม่เกิน 50 แถวเพื่อป้องกันการดึงข้อมูลหนักเกินไป และส่ง Error Code มาตรฐาน 400/404/500 ทุกจุดครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">05 • เจาะลึกโค้ดระบบที่ 1: University Explorer</div>
+          <h2 class="s-title">University Explorer: Routes & Controller Validation</h2>
+          <div class="s-subtitle">backend/src/routes/university.routes.js → backend/src/controllers/university.controller.js</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="card mb-12">
+        <table class="data-table">
+          <thead>
+            <tr><th style="width:30%">Method &amp; Endpoint</th><th style="width:24%">Controller Function</th><th style="width:26%">Query / Path Params</th><th style="width:20%">Response หลัก</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="http-get">GET</span> <code>/api/v1/universities</code></td>
+              <td><code>listUniversities</code></td>
+              <td><code>q</code>, <code>type</code>, <code>province</code>, <code>page=1</code>, <code>limit=10 (≤50)</code></td>
+              <td><code>{ items, pagination }</code></td>
+            </tr>
+            <tr>
+              <td><span class="http-get">GET</span> <code>/api/v1/universities/:id</code></td>
+              <td><code>getUniversityDetail</code></td>
+              <td><code>:id</code> (จำนวนเต็มบวก เช่น <code>6</code>)</td>
+              <td>ข้อมูลมหาลัย + นับคณะ/สาขา</td>
+            </tr>
+            <tr>
+              <td><span class="http-get">GET</span> <code>/api/v1/universities/:id/programs</code></td>
+              <td><code>getUniversityPrograms</code></td>
+              <td><code>:id</code>, <code>faculty_id</code>, <code>q</code></td>
+              <td><code>{ university, faculties[] }</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2 gap-14">
+        <div class="code-box">
+          <div class="code-header">
+            <span>📄 backend/src/controllers/university.controller.js</span>
+            <span class="badge badge-blue">Input Validation &amp; Caps</span>
+          </div>
+          <pre class="code-block"><span class="kw">const</span> ALLOWED_TYPES = <span class="kw">new</span> Set([
+  <span class="st">'public'</span>, <span class="st">'autonomous'</span>, <span class="st">'private'</span>, <span class="st">'rajabhat'</span>, <span class="st">'rajamangala'</span>
+]);
+<span class="kw">const</span> MAX_LIMIT = <span class="nm">50</span>;
+<span class="kw">function</span> <span class="fn">parsePositiveInt</span>(value) {
+  <span class="kw">if</span> (!<span class="rg">/^d+$/</span>.test(String(value))) <span class="kw">return null</span>;
+  <span class="kw">const</span> num = Number(value);
+  <span class="kw">return</span> num &gt; <span class="nm">0</span> ? num : <span class="kw">null</span>;
+}
+<span class="cm">// 1. ตัดความยาวคำค้นหาไม่เกิน 100 ตัวอักษร</span>
+<span class="kw">const</span> q = <span class="kw">typeof</span> req.query.q === <span class="st">'string'</span> ? req.query.q.trim().slice(<span class="nm">0</span>, <span class="nm">100</span>) : <span class="st">''</span>;
+<span class="cm">// 2. ตรวจ Whitelist ประเภทมหาวิทยาลัย</span>
+<span class="kw">if</span> (type &amp;&amp; !ALLOWED_TYPES.has(type)) {
+  <span class="kw">return</span> res.status(<span class="nm">400</span>).json({
+    success: <span class="kw">false</span>,
+    error: { code: <span class="st">'INVALID_INPUT'</span>, message: <span class="st">'ค่า type ไม่ถูกต้อง...'</span> }
+  });
+}
+<span class="cm">// 3. บังคับเพดาน limit สูงสุด 50 ป้องกันดึงข้อมูลหนักเกินไป</span>
+<span class="kw">const</span> limit = Math.min(rawLimit, MAX_LIMIT);</pre>
+        </div>
+
+        <div class="code-box">
+          <div class="code-header">
+            <span>📦 ตัวอย่าง JSON Response: GET /universities/6/programs</span>
+            <span class="badge badge-green">200 OK</span>
+          </div>
+          <pre class="code-block">{
+  <span class="ck">"success"</span>: <span class="kw">true</span>,
+  <span class="ck">"data"</span>: {
+    <span class="ck">"university"</span>: {
+      <span class="ck">"id"</span>: <span class="nm">6</span>, <span class="ck">"short_name"</span>: <span class="st">"มจธ. / KMUTT"</span>, <span class="ck">"province"</span>: <span class="st">"กรุงเทพมหานคร"</span>
+    },
+    <span class="ck">"faculties"</span>: [{
+      <span class="ck">"id"</span>: <span class="nm">8</span>, <span class="ck">"name_th"</span>: <span class="st">"คณะเทคโนโลยีสารสนเทศ"</span>,
+      <span class="ck">"programs"</span>: [{
+        <span class="ck">"id"</span>: <span class="nm">19</span>, <span class="ck">"name_th"</span>: <span class="st">"เทคโนโลยีสารสนเทศ (IT)"</span>,
+        <span class="ck">"tuition_fee"</span>: <span class="nm">26000</span>, <span class="ck">"duration_years"</span>: <span class="nm">4</span>,
+        <span class="ck">"admissions"</span>: [{
+          <span class="ck">"academic_year"</span>: <span class="nm">2569</span>, <span class="ck">"tcas_round"</span>: <span class="nm">1</span>,
+          <span class="ck">"round_name"</span>: <span class="st">"Portfolio"</span>, <span class="ck">"min_gpax"</span>: <span class="st">"2.75"</span>,
+          <span class="ck">"quota_seats"</span>: <span class="nm">90</span>, <span class="ck">"application_url"</span>: <span class="st">"https://join.kmutt.ac.th"</span>
+        }]
+      }]
+    }]
+  }
+}</pre>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">7 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="8" data-notes="ไฮไลต์เชิงวิศวกรรมใน university.model.js มี 2 จุดครับ จุดแรกใน findUniversities ใช้ Dynamic WHERE แบบ Parameterized Query ทั้งหมด พร้อม LEFT JOIN เพื่อนับจำนวนคณะ (COUNT DISTINCT f.id) และสาขา (COUNT DISTINCT p.id) แบบเรียลไทม์จากฐานข้อมูลโดยไม่ hardcode จุดที่สองคือ findUniversityPrograms ซึ่งต้องคืนโครงสร้างซ้อน 3 ชั้น (คณะ -> สาขา -> รอบ TCAS) ผมไม่วนลูปยิง SQL ทีละคณะ (ซึ่งจะเกิด N+1 Query) แต่ใช้เทคนิค 3-Query Batch Loading ด้วย WHERE IN แล้วใช้ JavaScript Map จับคู่ในหน่วยความจำ O(N) ครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">05 • เจาะลึกโค้ดระบบที่ 1: University Explorer (SQL)</div>
+          <h2 class="s-title">University Model: Dynamic SQL & แก้ปัญหา N+1 Query</h2>
+          <div class="s-subtitle">backend/src/models/university.model.js — ยิง SQL เพียง 3 ครั้งแล้วประกอบ Tree ด้วย JS Map</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="flow-strip mb-12">
+        <div class="fs-box fs-blue">
+          <div class="fs-step">Query 1</div>
+          <strong>SELECT faculties</strong>
+          <span><code>WHERE university_id = ?</code></span>
+        </div>
+        <div class="fs-arrow">→</div>
+        <div class="fs-box fs-teal">
+          <div class="fs-step">Query 2</div>
+          <strong>SELECT programs</strong>
+          <span><code>WHERE faculty_id IN (?,?...)</code> + <code>LIKE ?</code></span>
+        </div>
+        <div class="fs-arrow">→</div>
+        <div class="fs-box fs-indigo">
+          <div class="fs-step">Query 3</div>
+          <strong>SELECT admission_details</strong>
+          <span><code>WHERE program_id IN (?,?...)</code></span>
+        </div>
+        <div class="fs-arrow">→</div>
+        <div class="fs-box fs-orange">
+          <div class="fs-step">JS Map O(N)</div>
+          <strong>ประกอบร่าง Nested Tree</strong>
+          <span><code>Faculties → Programs → Admissions</code></span>
+        </div>
+      </div>
+
+      <div class="grid-2 gap-14">
+        <div class="code-box">
+          <div class="code-header">
+            <span>📄 findUniversities() — นับคณะ/สาขาแบบ Dynamic</span>
+            <span class="badge badge-green">Parameterized (?)</span>
+          </div>
+          <pre class="code-block"><span class="kw">if</span> (q) {
+  conditions.push(<span class="st">'(u.name_th LIKE ? OR u.name_en LIKE ? OR u.short_name LIKE ?)'</span>);
+  <span class="kw">const</span> keyword = <span class="st">`%${q}%`</span>;
+  params.push(keyword, keyword, keyword);
+}
+<span class="cm">// Query หลัก: LEFT JOIN 2 ตารางเพื่อคำนวณจำนวนจริงจาก DB</span>
+<span class="kw">const</span> [rows] = <span class="kw">await</span> pool.query(<span class="st">`
+  SELECT u.id, u.name_th, u.short_name, u.type, u.province,
+         COUNT(DISTINCT f.id) AS faculty_count,
+         COUNT(DISTINCT p.id) AS program_count
+  FROM universities u
+  LEFT JOIN faculties f ON f.university_id = u.id
+  LEFT JOIN programs  p ON p.faculty_id = f.id
+  ${whereClause}
+  GROUP BY u.id
+  ORDER BY u.id ASC
+  LIMIT ? OFFSET ?`</span>, [...params, Number(limit), Number(offset)]);</pre>
+        </div>
+
+        <div class="code-box">
+          <div class="code-header">
+            <span>📄 findUniversityPrograms() — Map Grouping O(N)</span>
+            <span class="badge badge-orange">Zero N+1 Query</span>
+          </div>
+          <pre class="code-block"><span class="cm">// 3. จับคู่ admission_details ด้วย Map ตาม program_id</span>
+admissionsByProgram = admissions.reduce((map, item) =&gt; {
+  <span class="kw">if</span> (!map.has(item.program_id)) map.set(item.program_id, []);
+  map.get(item.program_id).push(item);
+  <span class="kw">return</span> map;
+}, <span class="kw">new</span> Map());
+
+<span class="cm">// 4. จับคู่ programs เข้าคณะ พร้อมแนบ admissions[]</span>
+<span class="kw">const</span> programsByFaculty = programs.reduce((map, prog) =&gt; {
+  <span class="kw">if</span> (!map.has(prog.faculty_id)) map.set(prog.faculty_id, []);
+  map.get(prog.faculty_id).push({
+    ...prog,
+    admissions: admissionsByProgram.get(prog.id) || [],
+  });
+  <span class="kw">return</span> map;
+}, <span class="kw">new</span> Map());
+
+<span class="cm">// ถ้ามีคำค้น q ให้กรองเฉพาะคณะที่พบสาขาตรงคำค้นเท่านั้น</span>
+<span class="kw">return</span> q ? result.filter(fac =&gt; fac.programs.length &gt; <span class="nm">0</span>) : result;</pre>
+        </div>
+      </div>
+
+      <div class="callout callout-green mt-10">
+        <strong>⚡ ประสิทธิภาพที่ได้:</strong> ไม่ว่ามหาวิทยาลัยจะมี 6 คณะหรือ 30 คณะ 200 สาขา ระบบจะยิง SQL <strong>คงที่แค่ 3 ครั้ง</strong> (Constant Query Count) ไม่เกิด N+1 Query และถ้ามีการเพิ่มมหาวิทยาลัยหรือสาขาใหม่ในอนาคต API จะอัปเดตตัวเลขให้อัตโนมัติทันที
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">8 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="9" data-notes="ระบบที่สองคือ Exam Library ครับ มี 2 Endpoints คือ GET /api/v1/exams และ GET /api/v1/exams/:id จุดเด่นใน Controller คือใช้ Promise.all ยิงดึงหมวดหมู่ข้อสอบทั้งหมด (findAllCategories) พร้อมกับดึงรายการข้อสอบตามเงื่อนไข (findExams) ไปพร้อมกันในคราวเดียว ช่วยลดเวลา Latency และส่ง categories กลับไปให้ฝั่ง Frontend ของแจนเรนเดอร์ปุ่มแท็บหมวดหมู่ได้โดยไม่ต้องยิง API 2 รอบ ส่วนใน Model รองรับทั้งการกรองด้วย slug เช่น a-level หรือตัวเลข category_id โดยอัตโนมัติครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">06 • เจาะลึกโค้ดระบบที่ 2: Exam Library</div>
+          <h2 class="s-title">Exam Library: Parallel Queries & Flexible Category Filter</h2>
+          <div class="s-subtitle">exam.routes.js → exam.controller.js → exam.model.js (5 หมวดหมู่ • 15 ชุดข้อสอบจริง)</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="grid-2 gap-16">
+        <div>
+          <div class="card mb-12">
+            <div class="card-title">🔗 Endpoints &amp; ความสามารถของ Exam Library</div>
+            <table class="data-table">
+              <thead><tr><th>Endpoint</th><th>Query / Params</th><th>สิ่งที่คืนกลับ</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><span class="http-get">GET</span> <code>/api/v1/exams</code></td>
+                  <td><code>category</code> (slug หรือ id)<br/><code>q</code>, <code>page=1</code>, <code>limit≤50</code></td>
+                  <td><code>categories[]</code> + <code>items[]</code> + <code>pagination</code></td>
+                </tr>
+                <tr>
+                  <td><span class="http-get">GET</span> <code>/api/v1/exams/:id</code></td>
+                  <td><code>:id</code> (จำนวนเต็มบวก)</td>
+                  <td>รายละเอียดข้อสอบ + <code>file_url</code> + <code>answer_key_url</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="code-box">
+            <div class="code-header">
+              <span>📄 exam.controller.js — Parallel Execution</span>
+              <span class="badge badge-teal">Promise.all</span>
+            </div>
+            <pre class="code-block"><span class="cm">// ดึงหมวดหมู่และรายการข้อสอบพร้อมกัน ลด Round-trip</span>
+<span class="kw">const</span> [categories, examResult] = <span class="kw">await</span> Promise.all([
+  examModel.findAllCategories(),
+  examModel.findExams({ category, q, page, limit }),
+]);
+<span class="kw">return</span> res.json({
+  success: <span class="kw">true</span>,
+  data: {
+    categories,
+    items: examResult.items,
+    pagination: {
+      page, limit, total: examResult.total,
+      totalPages: Math.ceil(examResult.total / limit) || <span class="nm">1</span>,
+    },
+  },
+});</pre>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-box mb-12">
+            <div class="code-header">
+              <span>📄 exam.model.js — Smart Slug/ID Filter + JOIN</span>
+              <span class="badge badge-blue">SQL Model</span>
+            </div>
+            <pre class="code-block"><span class="kw">if</span> (category) {
+  <span class="cm">// รองรับทั้งส่งตัวเลข id ("3") หรือส่ง slug ("a-level")</span>
+  <span class="kw">if</span> (<span class="rg">/^d+$/</span>.test(String(category))) {
+    conditions.push(<span class="st">'e.category_id = ?'</span>);
+    params.push(Number(category));
+  } <span class="kw">else</span> {
+    conditions.push(<span class="st">'c.slug = ?'</span>);
+    params.push(String(category).toLowerCase());
+  }
+}
+<span class="kw">if</span> (q) {
+  conditions.push(<span class="st">'(e.title LIKE ? OR e.subject LIKE ? OR e.summary LIKE ?)'</span>);
+  params.push(<span class="st">`%${q}%`</span>, <span class="st">`%${q}%`</span>, <span class="st">`%${q}%`</span>);
+}
+<span class="cm">// INNER JOIN ดึง category_slug &amp; category_name มาพร้อมกัน</span>
+<span class="cm">// ORDER BY e.exam_year DESC, e.id ASC LIMIT ? OFFSET ?</span></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-title">📚 หมวดหมู่ข้อสอบทั้ง 5 หมวดใน Seed (15 ชุด)</div>
+            <div class="exam-chips">
+              <div class="e-chip"><strong>TGAT</strong><span>3 ชุด (91, 92, 93)</span></div>
+              <div class="e-chip"><strong>TPAT</strong><span>3 ชุด (TPAT1, 3, 4)</span></div>
+              <div class="e-chip"><strong>A-Level</strong><span>7 ชุด (คณิต1/2, ฟิสิกส์, เคมี, ชีวะ, อังกฤษ, ไทย)</span></div>
+              <div class="e-chip"><strong>IELTS</strong><span>1 ชุด (Academic Official)</span></div>
+              <div class="e-chip"><strong>SAT</strong><span>1 ชุด (Digital SAT College Board)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">9 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="10" data-notes="ระบบที่สามคือ Live Chat ฝั่ง REST API ครับ ทุกเส้นทางต้องผ่าน middleware requireAuth เพื่อยืนยันตัวตนก่อน มี 3 Endpoints คือดึงห้องแชตของฉัน, สร้างหรือเปิดห้องแชต และดึงประวัติข้อความครับ กลไกสำคัญใน chat.model.js มี 3 เรื่องครับ 1) ห้อง 1-ต่อ-1 ใช้ direct_key รูปแบบ minId:maxId เช่น 1:2 พร้อม MySQL Transaction และดัก ER_DUP_ENTRY กรณี 2 คนกดสร้างห้องพร้อมกัน เพื่อรับประกันว่าไม่มีห้องซ้ำ 2) ห้องกลุ่มใส่ผู้สร้างเป็น admin และสมาชิกอื่นเป็น member ใน Transaction เดียว 3) การโหลดประวัติแชตจะเช็ก isRoomParticipant ใน DB ก่อนเสมอ ถ้าไม่ใช่สมาชิกคืน 403 FORBIDDEN ทันทีครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">07 • เจาะลึกโค้ดระบบที่ 3: Live Chat (REST API)</div>
+          <h2 class="s-title">Live Chat REST API: Transaction, Anti-Duplicate & Member Guard</h2>
+          <div class="s-subtitle">chat.routes.js → chat.controller.js → chat.model.js (ล็อกสิทธิ์ทุกเส้นทางด้วย requireAuth)</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="card mb-12">
+        <table class="data-table">
+          <thead><tr><th>Endpoint (ทุกเส้นผ่าน <code>requireAuth</code>)</th><th>การทำงาน &amp; การตรวจสอบใน Controller</th><th>HTTP Status</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="http-get">GET</span> <code>/api/v1/chat/rooms</code></td>
+              <td>ดึงห้องทั้งหมดที่ <code>userId</code> เป็นสมาชิก + รายชื่อ <code>participants[]</code> + <code>last_message</code> (Subquery <code>MAX(id)</code>)</td>
+              <td><code>200</code> / <code>401</code></td>
+            </tr>
+            <tr>
+              <td><span class="http-post">POST</span> <code>/api/v1/chat/rooms</code></td>
+              <td>• <strong>direct</strong>: ดักแชตกับตัวเอง (<code>400</code>), ตรวจ <code>targetUserId</code> มีจริง (<code>404</code>), กันห้องซ้ำด้วย <code>direct_key</code><br/>• <strong>group</strong>: ชื่อห้อง 1–150 ตัวอักษร + ตรวจ <code>participantIds</code> ทุกคนใน <code>users</code></td>
+              <td><code>201</code> สร้างใหม่<br/><code>200</code> ห้องเดิม</td>
+            </tr>
+            <tr>
+              <td><span class="http-get">GET</span> <code>/api/v1/chat/rooms/:id/messages</code></td>
+              <td>ตรวจห้องมีจริง (<code>404</code>) → <strong>ตรวจ <code>isRoomParticipant(roomId, userId)</code></strong> (<code>403</code>) → แบ่งหน้า (<code>limit ≤ 100</code>)</td>
+              <td><code>200</code> / <code>403</code> / <code>404</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2 gap-14">
+        <div class="code-box">
+          <div class="code-header">
+            <span>📄 chat.model.js — Anti-Duplicate Direct Room + TX</span>
+            <span class="badge badge-indigo">ACID Transaction</span>
+          </div>
+          <pre class="code-block"><span class="kw">const</span> userA = Math.min(Number(currentUserId), Number(targetUserId));
+<span class="kw">const</span> userB = Math.max(Number(currentUserId), Number(targetUserId));
+<span class="kw">const</span> directKey = <span class="st">`${userA}:${userB}`</span>; <span class="cm">// เช่น "1:2" เสมอไม่ว่าใครทักก่อน</span>
+
+<span class="kw">const</span> conn = <span class="kw">await</span> pool.getConnection();
+<span class="kw">try</span> {
+  <span class="kw">await</span> conn.beginTransaction();
+  <span class="cm">// 1. INSERT chat_rooms (direct_key UNIQUE)</span>
+  <span class="cm">// 2. INSERT chat_participants 2 คนพร้อมกัน</span>
+  <span class="kw">await</span> conn.commit();
+} <span class="kw">catch</span> (err) {
+  <span class="kw">await</span> conn.rollback();
+  <span class="cm">// ดัก Race Condition ถ้า 2 ฝั่งกดสร้างพร้อมกัน → คืนห้องเดิม!</span>
+  <span class="kw">if</span> (err.code === <span class="st">'ER_DUP_ENTRY'</span>) <span class="kw">return</span> { created: <span class="kw">false</span>, room };
+  <span class="kw">throw</span> err;
+} <span class="kw">finally</span> { conn.release(); }</pre>
+        </div>
+
+        <div class="code-box">
+          <div class="code-header">
+            <span>📄 chat.model.js — โหลดประวัติ &amp; ข้อความล่าสุด</span>
+            <span class="badge badge-green">Optimized SQL</span>
+          </div>
+          <pre class="code-block"><span class="cm">// ดึงข้อความล่าสุดของทุกห้องใน 1 Query (JOIN MAX(id))</span>
+<span class="kw">SELECT</span> m.id, m.room_id, m.sender_id, u.display_name <span class="kw">AS</span> sender_name,
+       m.content, m.created_at
+<span class="kw">FROM</span> chat_messages m
+<span class="kw">INNER JOIN</span> (
+  <span class="kw">SELECT</span> room_id, MAX(id) <span class="kw">AS</span> max_id <span class="kw">FROM</span> chat_messages
+  <span class="kw">WHERE</span> room_id <span class="kw">IN</span> (?, ?...) <span class="kw">GROUP BY</span> room_id
+) latest <span class="kw">ON</span> latest.max_id = m.id
+<span class="kw">INNER JOIN</span> users u <span class="kw">ON</span> u.id = m.sender_id;
+
+<span class="cm">// โหลดประวัติหน้าละ limit ข้อความ: เอาล่าสุดมาก่อนแล้ว reverse</span>
+<span class="cm">// ORDER BY m.id DESC LIMIT ? OFFSET ?  →  rows.reverse()</span>
+<span class="cm">// เพื่อให้แสดงผลบนหน้าจอจากข้อความเก่า → ใหม่</span></pre>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">10 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="11" data-notes="สำหรับส่วน Real-time ใน chat.socket.js เราแชร์ Express Session Middleware ให้ Socket.IO ผ่านคำสั่ง io.engine.use(sessionMiddleware) ครับ เมื่อ Client เชื่อมต่อเข้ามา Server จะอ่าน userId จาก socket.request.session.userId ทันที ถ้าไม่ได้ล็อกอินจะยิง chat:error UNAUTHORIZED แล้วสั่ง disconnect ทันทีครับ เมื่อผู้ใช้กดเข้าห้อง (chat:join) หรือส่งข้อความ (chat:send) ระบบจะคิวรี isRoomParticipant เช็กกับ MySQL ทุกครั้ง เมื่อผ่านและข้อความยาว 1 ถึง 2,000 ตัวอักษร จะบันทึกลง chat_messages และอัปเดต updated_at ของห้องก่อน แล้วค่อย broadcast chat:message เฉพาะสมาชิกใน channel room:<id> ครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">07 • เจาะลึกโค้ดระบบที่ 3: Live Chat (Real-time Socket.IO)</div>
+          <h2 class="s-title">Live Chat Real-time: Socket.IO Lifecycle & Session Sharing</h2>
+          <div class="s-subtitle">backend/src/sockets/chat.socket.js — แชร์ Express Session + ยืนยันสิทธิ์จาก DB ทุก Event</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="svg-card mb-12">
+        <svg viewBox="0 0 1180 265" width="100%" height="258" xmlns="http://www.w3.org/2000/svg" font-family="Leelawadee UI, Segoe UI, Tahoma, sans-serif">
+          <defs>
+            <marker id="seqB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+            </marker>
+            <marker id="seqG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+            </marker>
+            <marker id="seqI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5"/>
+            </marker>
+            <marker id="seqO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+            </marker>
+          </defs>
+
+          <!-- Actors -->
+          <rect x="20" y="8" width="170" height="36" rx="8" fill="#1E3A8A"/>
+          <text x="105" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">👤 Client A (ผู้ส่ง)</text>
+          <line x1="105" y1="44" x2="105" y2="255" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+          <rect x="275" y="8" width="215" height="36" rx="8" fill="#4F46E5"/>
+          <text x="382" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">🔑 io.engine(session)</text>
+          <line x1="382" y1="44" x2="382" y2="255" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+          <rect x="565" y="8" width="185" height="36" rx="8" fill="#EA580C"/>
+          <text x="657" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">⚡ chat.socket.js</text>
+          <line x1="657" y1="44" x2="657" y2="255" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+          <rect x="815" y="8" width="145" height="36" rx="8" fill="#059669"/>
+          <text x="887" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">🗄️ MySQL DB</text>
+          <line x1="887" y1="44" x2="887" y2="255" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+          <rect x="1000" y="8" width="160" height="36" rx="8" fill="#0F172A"/>
+          <text x="1080" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">👥 Client B (ในห้อง)</text>
+          <line x1="1080" y1="44" x2="1080" y2="255" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+          <!-- Step 1: Connect -->
+          <line x1="105" y1="72" x2="380" y2="72" stroke="#4F46E5" stroke-width="2" marker-end="url(#seqI)"/>
+          <text x="242" y="65" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3730A3">1. io({ withCredentials: true }) + Cookie</text>
+          <line x1="382" y1="84" x2="655" y2="84" stroke="#4F46E5" stroke-width="2" marker-end="url(#seqI)"/>
+          <text x="518" y="77" text-anchor="middle" font-size="10" fill="#3730A3">แนบ socket.request.session.userId (ไม่มี → disconnect!)</text>
+
+          <!-- Step 2: chat:join -->
+          <line x1="105" y1="118" x2="655" y2="118" stroke="#2563EB" stroke-width="2" marker-end="url(#seqB)"/>
+          <rect x="262" y="97" width="236" height="17" rx="4" fill="#FFFFFF"/>
+          <text x="380" y="110" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1D4ED8">2. emit('chat:join', { roomId: 1 }, ack)</text>
+          <line x1="657" y1="130" x2="885" y2="130" stroke="#059669" stroke-width="2" marker-end="url(#seqG)"/>
+          <text x="771" y="123" text-anchor="middle" font-size="10" fill="#065F46">isRoomParticipant(1, userId)</text>
+          <rect x="572" y="138" width="170" height="20" rx="5" fill="#EFF6FF" stroke="#93C5FD"/>
+          <text x="657" y="152" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1D4ED8">socket.join("room:1")</text>
+
+          <!-- Step 3: chat:send -->
+          <line x1="105" y1="184" x2="655" y2="184" stroke="#EA580C" stroke-width="2" marker-end="url(#seqO)"/>
+          <rect x="200" y="163" width="360" height="17" rx="4" fill="#FFFFFF"/>
+          <text x="380" y="176" text-anchor="middle" font-size="10.5" font-weight="700" fill="#C2410C">3. emit('chat:send', { roomId: 1, content: "สวัสดีครับ" }, ack)</text>
+          <line x1="657" y1="196" x2="885" y2="196" stroke="#059669" stroke-width="2" marker-end="url(#seqG)"/>
+          <text x="771" y="189" text-anchor="middle" font-size="10" fill="#065F46">ตรวจสมาชิก + INSERT + UPDATE room</text>
+          <line x1="885" y1="212" x2="659" y2="212" stroke="#059669" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#seqG)"/>
+          <text x="771" y="208" text-anchor="middle" font-size="9.5" fill="#047857">savedMessage (พร้อม sender_name)</text>
+
+          <!-- Step 4: Broadcast -->
+          <line x1="657" y1="238" x2="107" y2="238" stroke="#4F46E5" stroke-width="2.2" marker-end="url(#seqI)"/>
+          <line x1="657" y1="238" x2="1078" y2="238" stroke="#4F46E5" stroke-width="2.2" marker-end="url(#seqI)"/>
+          <rect x="465" y="226" width="380" height="22" rx="6" fill="#4F46E5"/>
+          <text x="655" y="241" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">4. io.to("room:1").emit("chat:message", savedMessage)</text>
+        </svg>
+      </div>
+
+      <div class="grid-2 gap-14">
+        <div class="card">
+          <div class="card-title">📡 สเปก Socket.IO Events ทั้ง 4 ตัว</div>
+          <table class="data-table">
+            <thead><tr><th>ทิศทาง</th><th>Event</th><th>Payload / หน้าที่</th></tr></thead>
+            <tbody>
+              <tr><td>Client → Server</td><td><code>chat:join</code></td><td><code>{ roomId }</code> ตรวจสมาชิก DB แล้วเข้า <code>room:&lt;id&gt;</code></td></tr>
+              <tr><td>Client → Server</td><td><code>chat:send</code></td><td><code>{ roomId, content }</code> (1–2,000 ตัวอักษร) + บันทึก MySQL</td></tr>
+              <tr><td>Server → Client</td><td><code>chat:message</code></td><td><code>{ id, room_id, sender_id, sender_name, content, created_at }</code></td></tr>
+              <tr><td>Server → Client</td><td><code>chat:error</code></td><td><code>{ code, message }</code> (<code>UNAUTHORIZED</code>, <code>FORBIDDEN</code>, <code>INVALID_INPUT</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-box">
+          <div class="code-header">
+            <span>📄 backend/src/sockets/chat.socket.js</span>
+            <span class="badge badge-red">Zero-Trust Check</span>
+          </div>
+          <pre class="code-block"><span class="kw">const</span> sessionUserId = parsePositiveInt(socket.request?.session?.userId);
+<span class="kw">if</span> (!sessionUserId) {
+  socket.emit(<span class="st">'chat:error'</span>, { code: <span class="st">'UNAUTHORIZED'</span>, message: <span class="st">'...'</span> });
+  socket.disconnect(<span class="kw">true</span>); <span class="kw">return</span>;
+}
+<span class="cm">// ใน chat:send — ตรวจซ้ำใน DB ทุกครั้งก่อนบันทึก</span>
+<span class="kw">const</span> isMember = <span class="kw">await</span> chatModel.isRoomParticipant(roomId, sessionUserId);
+<span class="kw">if</span> (!isMember) <span class="kw">return</span> emitError(<span class="st">'FORBIDDEN'</span>);
+<span class="kw">const</span> saved = <span class="kw">await</span> chatModel.createMessage(roomId, sessionUserId, content);
+io.to(<span class="st">`room:${roomId}`</span>).emit(<span class="st">'chat:message'</span>, saved);</pre>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">11 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="12" data-notes="ด้านความปลอดภัยและมาตรฐานโค้ด ผมวางระบบป้องกันไว้ 6 ด้านครับ 1) ป้องกัน SQL Injection 100% ด้วย Parameterized Query 2) ยืนยันตัวตนฝั่ง Server จาก Session เท่านั้น 3) ป้องกัน IDOR ด้วยการเช็กสิทธิ์สมาชิกห้องใน DB ทุกครั้งทั้ง REST และ Socket 4) ตรวจ Input เข้มงวดพร้อมเพดาน limit 50/100 และความยาวข้อความไม่เกิน 2,000 ตัวอักษร 5) แยกสิทธิ์ Database User เป็น unigo_user ไม่ใช้ root และเก็บความลับไว้ใน .env ที่อยู่ใน .gitignore และ 6) ใช้ Error Code มาตรฐาน 5 ตัวเหมือนกันทั้งระบบครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">08 • ความปลอดภัย & มาตรฐานวิศวกรรม</div>
+          <h2 class="s-title">มาตรฐานความปลอดภัย (Security) และ Error Contract ครบทุกชั้น</h2>
+          <div class="s-subtitle">ป้องกันช่องโหว่ OWASP พื้นฐานครบ: SQLi, IDOR, Session Spoofing, DoS Pagination</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="grid-3 gap-12 mb-14">
+        <div class="sec-card">
+          <div class="sec-num">01</div>
+          <h4>🛡️ ป้องกัน SQL Injection 100%</h4>
+          <p>ทุกคำสั่งใน <code>university.model</code>, <code>exam.model</code> และ <code>chat.model</code> ใช้ <strong>Parameterized Query (<code>?</code>)</strong> แทนการต่อสตริง SQL ทั้งหมด รวมถึง Dynamic <code>IN (?, ?)</code></p>
+        </div>
+        <div class="sec-card">
+          <div class="sec-num">02</div>
+          <h4>🔐 Server-Side Identity</h4>
+          <p>อ่านรหัสผู้ใช้จาก <code>req.session.userId</code> และ <code>socket.request.session.userId</code> เท่านั้น ไม่เชื่อ <code>userId</code> หรือ <code>senderId</code> ที่ Client ส่งมาใน Body/Payload</p>
+        </div>
+        <div class="sec-card">
+          <div class="sec-num">03</div>
+          <h4>🚫 ป้องกัน IDOR / คนนอกแอบอ่านแชต</h4>
+          <p>ตรวจ <code>isRoomParticipant(roomId, userId)</code> ใน MySQL ทุกครั้งทั้ง <code>GET /messages</code>, <code>chat:join</code> และ <code>chat:send</code> หากไม่ใช่สมาชิกบล็อกด้วย <code>403 FORBIDDEN</code></p>
+        </div>
+        <div class="sec-card">
+          <div class="sec-num">04</div>
+          <h4>📏 Input Validation &amp; DoS Caps</h4>
+          <p>ใช้ <code>parsePositiveInt()</code>, Whitelist <code>ALLOWED_TYPES</code>, ตัดคำค้นหา ≤100 ตัวอักษร, จำกัด <code>limit</code> สูงสุด 50 (รายการ) / 100 (ข้อความ) และความยาวแชต 1–2,000 ตัวอักษร</p>
+        </div>
+        <div class="sec-card">
+          <div class="sec-num">05</div>
+          <h4>🗝️ Least-Privilege DB &amp; Secrets</h4>
+          <p>สคริปต์ <code>setup-local-db.js</code> สร้างบัญชี <code>unigo_user</code> สิทธิ์เฉพาะฐานข้อมูล <code>unigo.*</code> แยกจาก <code>root</code> และไฟล์ <code>.env</code> ถูก <code>.gitignore</code> ไม่หลุดขึ้น Git</p>
+        </div>
+        <div class="sec-card">
+          <div class="sec-num">06</div>
+          <h4>🍪 Cross-Origin Cookie Policy</h4>
+          <p>ตั้งค่า Cookie <code>httpOnly: true</code>, <code>sameSite: 'lax'</code> พร้อมระบุสเปกให้ Frontend ใส่ <code>credentials: 'include'</code> และ <code>withCredentials: true</code> (+ CSRF บน <code>main</code>)</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 ตาราง Standard Error Codes (<code>docs/api-contract.md</code>)</div>
+        <table class="data-table">
+          <thead><tr><th>HTTP Status</th><th><code>error.code</code></th><th>กรณีที่เกิดขึ้นจริงในระบบ</th></tr></thead>
+          <tbody>
+            <tr><td><span class="st-code st-400">400</span></td><td><code>INVALID_INPUT</code></td><td><code>:id</code> ไม่ใช่ตัวเลขบวก, <code>type</code> นอกเหนือ 5 ค่า, <code>page &lt; 1</code>, แชตกับตัวเอง, ข้อความว่าง/&gt;2,000 ตัวอักษร</td></tr>
+            <tr><td><span class="st-code st-401">401</span></td><td><code>UNAUTHORIZED</code></td><td>เรียก <code>/api/v1/chat/*</code> หรือเชื่อม Socket.IO โดยไม่มี <code>session.userId</code></td></tr>
+            <tr><td><span class="st-code st-403">403</span></td><td><code>FORBIDDEN</code></td><td>พยายามอ่านประวัติแชต, <code>chat:join</code> หรือ <code>chat:send</code> ในห้องที่ไม่ได้เป็นสมาชิก</td></tr>
+            <tr><td><span class="st-code st-404">404</span></td><td><code>NOT_FOUND</code></td><td>ไม่พบ <code>university_id</code>, <code>exam_id</code>, <code>roomId</code> หรือ <code>targetUserId</code> ในฐานข้อมูล</td></tr>
+            <tr><td><span class="st-code st-500">500</span></td><td><code>INTERNAL_ERROR</code></td><td>ข้อผิดพลาดฝั่ง Server/DB (บันทึก <code>console.error</code> ภายใน ไม่รั่ว stack trace ออก Client)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">12 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="13" data-notes="นอกเหนือจาก Backend API แล้ว ผมยังสร้าง Standalone Demo Server และหน้าเว็บตัวอย่างครบทั้ง 5 หน้าใน backend/local-demo เพื่อใช้ทดสอบจริงกับ MySQL + Socket.IO และให้พีคกับแจนดูเป็นตัวอย่างการต่อ API ด้วยครับ ไฮไลต์ที่เพิ่มเติมเข้ามาใน Ver 2 คือยกเครื่อง universities.html ให้รองรับทุกมหาวิทยาลัยแบบไดนามิกพร้อม Live Autocomplete และ Ver 3 เพิ่มหน้า countdown.html ที่เขียนฟังก์ชัน computeExactCountdown คำนวณวันสอบ ทปอ. แบบปฏิทินจริงครบ 6 หน่วยตั้งแต่ปีจนถึงวินาที เดินสดทุก 250 มิลลิวินาทีครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">09 • TCAS Countdown & หน้า Demo UI</div>
+          <h2 class="s-title">ระบบที่ 4: TCAS Real-time Countdown & หน้าเว็บ Demo ครบ 5 หน้า</h2>
+          <div class="s-subtitle">backend/local-demo/dev-server.js + public/{index, universities, exams, countdown, chat}.html</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="grid-2 gap-14">
+        <div>
+          <div class="card mb-12 border-orange">
+            <div class="card-title">⏳ <code>countdown.html</code> — นับถอยหลังวันสอบ TCAS Real-time (Ver 3)</div>
+            <ul class="clean-list">
+              <li>คำนวณเวลาตามปฏิทินจริงด้วย <code>computeExactCountdown(now, targetDate)</code> ครบ <strong>6 หน่วย: ปี • เดือน • วัน • ชั่วโมง • นาที • วินาที</strong> อัปเดตทุก <code>250ms</code></li>
+              <li>อ้างอิงกำหนดการจริง ทปอ. (<code>www.mytcas.com</code>, เวลาไทย GMT+7):
+                <div class="mini-tags mt-6">
+                  <span>TGAT / TPAT 2–5 (30 ม.ค.–1 ก.พ. 70)</span>
+                  <span>TPAT1 กสพท (13 ก.พ. 70)</span>
+                  <span>A-Level 8 วิชา (13–15 มี.ค. 70)</span>
+                  <span>TCAS รอบ 3 (6 พ.ค. 70)</span>
+                  <span>รุ่นถัดไป +1 ปี</span>
+                </div>
+              </li>
+              <li>การ์ดรายวิชาและตารางปฏิทินเดินเวลาสดพร้อมกันทั้งหมด คลิกวิชาใดก็สลับขึ้นจอนับหลักทันที + ฝังแถบนับถอยหลังย่อใน <code>exams.html</code></li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🖥️ <code>dev-server.js</code> — เซิร์ฟเวอร์ทดสอบแยกเครื่อง</div>
+            <ul class="clean-list">
+              <li>รัน API จริงทั้ง 3 เส้น (<code>/universities</code>, <code>/exams</code>, <code>/chat</code>) + แชร์ <code>sessionMiddleware</code> ให้ Socket.IO เหมือน Production</li>
+              <li>มี Mock Helper เฉพาะ Demo (<code>/api/local-demo/users</code>, <code>/session</code>, <code>/simulate-reply</code>) สำหรับสลับบัญชีและ<strong>จำลองคุย 2 ฝั่งในหน้าเดียว</strong> (บันทึก MySQL + Broadcast Socket.IO จริง!)</li>
+              <li>Redirect ลิงก์เก่า <code>/kmutt.html</code> → <code>/universities.html</code> อัตโนมัติ</li>
+            </ul>
+          </div>
+        </div>
+
+        <div>
+          <div class="card mb-12">
+            <div class="card-title">🎨 5 หน้า Demo UI ใน <code>backend/local-demo/public/</code></div>
+            <div class="demo-list">
+              <div class="demo-item">
+                <span class="demo-badge bg-navy">index.html</span>
+                <div><strong>หน้าหลักรวมระบบ</strong> — Portal กดเข้าทดสอบทั้ง 4 ฟีเจอร์ได้ทันที</div>
+              </div>
+              <div class="demo-item">
+                <span class="demo-badge bg-blue">universities.html</span>
+                <div><strong>Dynamic Explorer (Ver 2 • 1,552 บรรทัด)</strong> — Live Autocomplete รองรับคีย์บอร์ด <code>↑ ↓ Enter Esc</code>, สลับมหาลัยจบในหน้าเดียว, Debounce Live Search, ซ่อนตัวเลข hardcode</div>
+              </div>
+              <div class="demo-item">
+                <span class="demo-badge bg-teal">exams.html</span>
+                <div><strong>Exam Library + Inline Timer</strong> — แท็บหมวดหมู่, ค้นหา, Modal รายละเอียด, เปิดลิงก์ Blueprint จริง + แถบนับถอยหลัง TCAS</div>
+              </div>
+              <div class="demo-item">
+                <span class="demo-badge bg-orange">countdown.html</span>
+                <div><strong>TCAS Exam Timer (1,105 บรรทัด)</strong> — จอนับ 6 หน่วย + การ์ดรายวิชา + ตารางปฏิทิน ทปอ.</div>
+              </div>
+              <div class="demo-item">
+                <span class="demo-badge bg-indigo">chat.html</span>
+                <div><strong>IG Direct Style (1,221 บรรทัด)</strong> — สร้างห้อง 1-on-1 / กลุ่ม, เชื่อม Socket.IO สด + กล่อง <strong>🧪 ตัวเทสคุย 2 ฝั่ง</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout callout-teal">
+            <strong>🎨 พร้อมส่งต่อทีม Frontend:</strong> ทุกหน้าแยกตัวแปรสีไว้ใน <code>:root { --tcas-navy, --tcas-blue, --accent, ... }</code> เปลี่ยนธีมสีเป็นแบรนด์ UniGO! ได้โดยไม่ต้องรื้อ Logic API
+          </div>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">13 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="14" data-notes="สไลด์นี้สำคัญมากครับ ตอบคำถามว่า &quot;โค้ดของผมเชื่อมไปตรงไหนกับระบบหลักของคิน&quot; ผมออกแบบไว้แบบ Plug-and-Play 5 จุด และเมื่อรวมเข้า Branch main ก็เสียบต่อกันได้จริงครบทุกจุดครับ 1) Database Pool สลับจาก fallback ไปใช้ config/database.js ของคิน 2) Routes 3 ไฟล์ถูก mount เข้า app.js หลัก 3) chat.routes.js ต่อเข้า middleware requireAuth และ requirePostCsrf ของคิน 4) server.js ของคินแชร์ sessionMiddleware เข้า Socket.IO และเรียก registerChatSocket(io) และ 5) ตาราง chat ผูก FK กับ users.id (ปรับเป็น BIGINT UNSIGNED) และ LEFT JOIN ตาราง profiles ของคินเพื่อดึง display_name กับ avatar_url ครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">10 • จุดเชื่อมต่อกับระบบหลักของทีม (Backend Integration)</div>
+          <h2 class="s-title">จุดเชื่อมต่อที่ 1: เชื่อมโค้ดบอลเข้า Backend หลักของ "คิน" (Branch main)</h2>
+          <div class="s-subtitle">แสดงให้เห็นชัดว่า 5 จุดเชื่อมที่บอลเตรียมไว้ถูกนำไปต่อใช้งานจริงบน main อย่างไร</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <table class="data-table integration-table mb-14">
+        <thead>
+          <tr>
+            <th style="width:18%">จุดเชื่อมต่อ</th>
+            <th style="width:36%">สิ่งที่บอลเตรียมไว้ (<code>feature/university-api-ball</code>)</th>
+            <th style="width:46%">การเชื่อมต่อจริงบนระบบหลัก (<code>main</code> ของทีม)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Database Pool</strong></td>
+            <td><code>try { pool = require('../config/db'); }</code><br/>ในทั้ง 3 Models (มี Fallback Pool สำหรับรันแยก)</td>
+            <td>เชื่อมต่อตรงกับ <code>const { pool } = require('../config/database')</code> ใน <code>university.model</code>, <code>exam.model</code>, <code>chat.model</code></td>
+          </tr>
+          <tr>
+            <td><strong>2. Express Routes</strong></td>
+            <td>Export Express Router อิสระทั้ง 3 ไฟล์<br/>(<code>university</code>, <code>exam</code>, <code>chat.routes.js</code>)</td>
+            <td>Mount ใน <code>backend/src/app.js</code> บรรทัด 112–114:<br/><code>app.use('/api/v1/universities' | '/exams' | '/chat', ...)</code></td>
+          </tr>
+          <tr>
+            <td><strong>3. Auth &amp; CSRF</strong></td>
+            <td><code>try { require('../middleware/requireAuth') }</code><br/>อ่านตัวตนจาก <code>req.session.userId</code></td>
+            <td>เชื่อม <code>middleware/require-auth.js</code> บนทุกเส้น Chat<br/>+ เพิ่ม <code>requirePostCsrf</code> บน <code>POST /api/v1/chat/rooms</code></td>
+          </tr>
+          <tr>
+            <td><strong>4. Socket.IO + Session</strong></td>
+            <td>Export <code>registerChatSocket(io)</code><br/>อ่าน <code>socket.request.session.userId</code></td>
+            <td>ใน <code>backend/src/server.js</code>: <code>io.engine.use(sessionMiddleware)</code> + <code>registerChatSocket(io)</code> + ตรวจ <code>sessionStore</code> &amp; <code>session_version</code></td>
+          </tr>
+          <tr>
+            <td><strong>5. ตาราง <code>users</code> &amp; <code>profiles</code></strong></td>
+            <td>FK <code>users(id)</code> ใน <code>006_chat.sql</code> (<code>INT UNSIGNED</code>)<br/>และ SELECT <code>id, username, display_name</code></td>
+            <td>Migrations <code>020–024</code> ปรับ FK เป็น <code>BIGINT UNSIGNED</code> ให้ตรง <code>users.id</code> + <code>LEFT JOIN profiles</code> ดึง <code>display_name</code> &amp; <code>avatar_url</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-2 gap-14">
+        <div class="code-box">
+          <div class="code-header">
+            <span>🔗 main: backend/src/app.js (จุดต่อ Routes ของบอล)</span>
+            <span class="badge badge-green">Live on main</span>
+          </div>
+          <pre class="code-block">app.use(<span class="st">'/api/v1/admin'</span>, adminRoutes);
+app.use(<span class="st">'/api/v1/universities'</span>, universityRoutes); <span class="cm">// ← บอล</span>
+app.use(<span class="st">'/api/v1/exams'</span>, examRoutes);               <span class="cm">// ← บอล</span>
+app.use(<span class="st">'/api/v1/chat'</span>, chatRoutes);                <span class="cm">// ← บอล</span></pre>
+        </div>
+
+        <div class="code-box">
+          <div class="code-header">
+            <span>🔗 main: backend/src/server.js (จุดต่อ Socket.IO)</span>
+            <span class="badge badge-indigo">Shared Session</span>
+          </div>
+          <pre class="code-block"><span class="kw">const</span> io = <span class="kw">new</span> SocketServer(server, {
+  cors: { credentials: <span class="kw">true</span>, origin: allowedOriginsCheck }
+});
+io.engine.use(sessionMiddleware); <span class="cm">// ← แชร์ Session จาก Express</span>
+registerChatSocket(io);           <span class="cm">// ← Handler ของบอล</span></pre>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">14 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="15" data-notes="ต่อมาดูฝั่ง Frontend กันครับว่าหน้าเว็บจริงของพีคและแจนมาเชื่อมกับโค้ดของผมตรงไหนบ้าง ฝั่งพีคทำหน้า university.html โดยผ่านตัวกลาง university-api.js เรียกใช้ทั้ง 3 Endpoint ของ University Explorer ฝั่งแจนมี 2 ระบบคือ หน้า Exam Library.html ผ่าน exam-service.js เรียก /api/v1/exams และ exam-countdown.js ส่วนหน้า Live Chat.html ผ่าน chat-backend-api.js เรียก /api/v1/chat/rooms, /messages และโหลด /socket.io/socket.io.js มายิง chat:join, chat:send และรอรับ chat:message ครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">10 • จุดเชื่อมต่อกับระบบหลักของทีม (Frontend Integration)</div>
+          <h2 class="s-title">จุดเชื่อมต่อที่ 2: Frontend ของ "พีค" & "แจน" เรียกใช้ API บอลอย่างไร</h2>
+          <div class="s-subtitle">Full-Stack Wiring Map แสดงไฟล์จริงใน frontend/ ที่เชื่อมเข้ากับทุก Endpoint & Socket Event ของบอล</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="svg-card mb-12">
+        <svg viewBox="0 0 1180 280" width="100%" height="274" xmlns="http://www.w3.org/2000/svg" font-family="Leelawadee UI, Segoe UI, Tahoma, sans-serif">
+          <defs>
+            <marker id="fwB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+            </marker>
+            <marker id="fwT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+            </marker>
+            <marker id="fwI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5"/>
+            </marker>
+          </defs>
+
+          <!-- Headers -->
+          <text x="155" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B">🎨 FRONTEND PAGES (พีค / แจน)</text>
+          <text x="515" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B">🔌 JS API ADAPTERS (frontend/assets/js/)</text>
+          <text x="955" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B">⚙️ BACKEND API &amp; SOCKET (ส่วนของบอล)</text>
+
+          <!-- Row 1: Peak - University -->
+          <rect x="14" y="36" width="282" height="68" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+          <text x="28" y="59" font-size="12" font-weight="700" fill="#1E3A8A">🏛️ พีค — University Explorer</text>
+          <text x="28" y="77" font-size="10.5" fill="#334155">frontend/university.html</text>
+          <text x="28" y="93" font-size="10" fill="#2563EB">อ้างอิง Demo: universities.html</text>
+
+          <rect x="355" y="36" width="320" height="68" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6"/>
+          <text x="370" y="58" font-size="11.5" font-weight="700" fill="#1E40AF">university-api.js (window.UniGoApi)</text>
+          <text x="370" y="76" font-size="10.5" fill="#334155">• list({ q, type, province, page, limit })</text>
+          <text x="370" y="93" font-size="10.5" fill="#334155">• get(id) • programs(id, { facultyId, q })</text>
+
+          <rect x="740" y="36" width="426" height="68" rx="10" fill="#0F172A" stroke="#3B82F6" stroke-width="1.6"/>
+          <text x="756" y="57" font-size="11" font-weight="700" fill="#93C5FD">GET /api/v1/universities</text>
+          <text x="756" y="75" font-size="11" font-weight="700" fill="#93C5FD">GET /api/v1/universities/:id</text>
+          <text x="756" y="93" font-size="11" font-weight="700" fill="#93C5FD">GET /api/v1/universities/:id/programs</text>
+
+          <line x1="296" y1="70" x2="353" y2="70" stroke="#2563EB" stroke-width="2" marker-end="url(#fwB)"/>
+          <line x1="675" y1="70" x2="738" y2="70" stroke="#2563EB" stroke-width="2" marker-end="url(#fwB)"/>
+
+          <!-- Row 2: Jan - Exam -->
+          <rect x="14" y="118" width="282" height="68" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.6"/>
+          <text x="28" y="141" font-size="12" font-weight="700" fill="#115E59">📝 แจน — Exam Library &amp; Timer</text>
+          <text x="28" y="159" font-size="10.5" fill="#334155">frontend/Exam Library.html</text>
+          <text x="28" y="175" font-size="10" fill="#0D9488">อ้างอิง Demo: exams.html + countdown.html</text>
+
+          <rect x="355" y="118" width="320" height="68" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6"/>
+          <text x="370" y="140" font-size="11.5" font-weight="700" fill="#0F766E">exam-service.js + exam/exam-countdown.js</text>
+          <text x="370" y="158" font-size="10.5" fill="#334155">• listExams({ category, q, page, limit })</text>
+          <text x="370" y="175" font-size="10.5" fill="#334155">• getExam(id) + updateExamCountdowns()</text>
+
+          <rect x="740" y="118" width="426" height="68" rx="10" fill="#0F172A" stroke="#14B8A6" stroke-width="1.6"/>
+          <text x="756" y="145" font-size="11" font-weight="700" fill="#5EEAD4">GET /api/v1/exams  → { categories, items, pagination }</text>
+          <text x="756" y="167" font-size="11" font-weight="700" fill="#5EEAD4">GET /api/v1/exams/:id → { file_url, answer_key_url }</text>
+
+          <line x1="296" y1="152" x2="353" y2="152" stroke="#0D9488" stroke-width="2" marker-end="url(#fwT)"/>
+          <line x1="675" y1="152" x2="738" y2="152" stroke="#0D9488" stroke-width="2" marker-end="url(#fwT)"/>
+
+          <!-- Row 3: Jan - Live Chat -->
+          <rect x="14" y="200" width="282" height="72" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.6"/>
+          <text x="28" y="222" font-size="12" font-weight="700" fill="#3730A3">💬 แจน — Live Chat Real-time</text>
+          <text x="28" y="240" font-size="10.5" fill="#334155">frontend/Live Chat.html</text>
+          <text x="28" y="256" font-size="10" fill="#4F46E5">อ้างอิง Demo: chat.html (ตัด /local-demo ออก)</text>
+
+          <rect x="355" y="200" width="320" height="72" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.6"/>
+          <text x="370" y="221" font-size="11.5" font-weight="700" fill="#3730A3">chat/chat-backend-api.js + chat-service.js</text>
+          <text x="370" y="239" font-size="10.5" fill="#334155">• fetchRoomList() • createRoom() • loadMessages()</text>
+          <text x="370" y="256" font-size="10.5" fill="#4F46E5">• /socket.io/socket.io.js (withCredentials: true)</text>
+
+          <rect x="740" y="200" width="426" height="72" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.6"/>
+          <text x="756" y="220" font-size="10.8" font-weight="700" fill="#C7D2FE">REST: GET/POST /api/v1/chat/rooms • GET /rooms/:id/messages</text>
+          <text x="756" y="240" font-size="10.8" font-weight="700" fill="#FDE68A">WS → Server: chat:join, chat:send</text>
+          <text x="756" y="259" font-size="10.8" font-weight="700" fill="#86EFAC">WS ← Server: chat:message, chat:error</text>
+
+          <line x1="296" y1="236" x2="353" y2="236" stroke="#4F46E5" stroke-width="2" marker-end="url(#fwI)"/>
+          <line x1="675" y1="236" x2="738" y2="236" stroke="#4F46E5" stroke-width="2" marker-end="url(#fwI)"/>
+        </svg>
+      </div>
+
+      <div class="grid-2 gap-14">
+        <div class="callout callout-blue">
+          <strong>⚠️ กฎสำคัญที่ระบุใน <code>HANDOFF_BALL.md</code>:</strong> เมื่อ Frontend เรียก Chat API หรือ Socket.IO ข้ามพอร์ต ต้องส่ง <code>{ credentials: 'include' }</code> ใน <code>fetch()</code> และ <code>{ withCredentials: true }</code> ใน <code>io()</code> เสมอเพื่อให้แนบ Session Cookie
+        </div>
+        <div class="callout callout-orange">
+          <strong>🔗 เชื่อมต่อข้ามโมดูลในระบบรวม:</strong> หน้า Live Chat ของแจนเรียก <code>/api/v1/users/search</code> ของคินเพื่อค้นหาเพื่อน แล้วส่ง <code>targetUserId</code> เข้ามาเปิดห้องที่ <code>POST /api/v1/chat/rooms</code> ของบอลได้อย่างลงตัว
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">15 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="16" data-notes="สไลด์นี้สรุป Trace เส้นทางโค้ดจริงตั้งแต่ผู้ใช้คลิกบนเบราว์เซอร์ไปจนถึงตาราง MySQL และย้อนกลับมาแสดงผลครับ เช่น Flow A เมื่อผู้ใช้เลือก มจธ. จะเรียก /universities/6/programs วิ่งเข้า route -> getUniversityPrograms() -> findUniversityPrograms() ยิง 3 ตารางแล้วประกอบ Tree ส่งกลับ, Flow B กรองข้อสอบ TPAT จะยิง Promise.all คิวรี 2 ตารางพร้อมกัน, และ Flow C พิมพ์ข้อความแชต จะส่งผ่าน Socket.IO -> ตรวจ Session -> เช็กสมาชิกใน chat_participants -> INSERT ลง chat_messages -> UPDATE chat_rooms แล้วกระจาย chat:message ให้ทุกคนในห้องแบบทันทีครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">11 • แผนผังเส้นทางข้อมูลครบวงจร</div>
+          <h2 class="s-title">Trace เส้นทางโค้ดจริง End-to-End (คลิกจากหน้าเว็บ → โค้ด → SQL → กลับหน้าจอ)</h2>
+          <div class="s-subtitle">ไล่ลำดับฟังก์ชันทีละขั้นครบทั้ง 3 ระบบ เพื่อให้เห็นการเชื่อมโยงทุกไฟล์อย่างชัดเจน</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="trace-container">
+        <!-- Flow A -->
+        <div class="trace-row trace-blue">
+          <div class="trace-label">
+            <span class="tl-badge bg-blue">FLOW A</span>
+            <strong>University Explorer</strong>
+            <small>คลิกดูคณะ/สาขา มจธ.</small>
+          </div>
+          <div class="trace-steps">
+            <div class="t-node"><strong>Frontend</strong><span><code>GET /universities/6/programs</code><br/><code>?q=หุ่นยนต์</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>university.routes</strong><span>จับคู่ <code>/:id/programs</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>university.controller</strong><span><code>getUniversityPrograms()</code><br/>ตรวจ <code>id=6</code> + มีใน DB</span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>university.model</strong><span><code>findUniversityPrograms()</code><br/>3 SQL + Map Tree</span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node t-db"><strong>MySQL (4 ตาราง)</strong><span><code>universities</code> → <code>faculties</code> → <code>programs</code> → <code>admission_details</code></span></div>
+          </div>
+        </div>
+
+        <!-- Flow B -->
+        <div class="trace-row trace-teal">
+          <div class="trace-label">
+            <span class="tl-badge bg-teal">FLOW B</span>
+            <strong>Exam Library</strong>
+            <small>กดแท็บ A-Level + ค้นหา</small>
+          </div>
+          <div class="trace-steps">
+            <div class="t-node"><strong>Frontend</strong><span><code>GET /api/v1/exams?category=a-level&amp;q=ฟิสิกส์</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>exam.routes</strong><span>จับคู่ <code>GET /</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>exam.controller</strong><span><code>listExams()</code><br/><code>Promise.all([...])</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>exam.model</strong><span><code>findAllCategories()</code> +<br/><code>findExams()</code> (JOIN)</span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node t-db"><strong>MySQL (2 ตาราง)</strong><span><code>exam_categories</code> ⋈ <code>exams</code> → ส่ง <code>file_url</code> จริง</span></div>
+          </div>
+        </div>
+
+        <!-- Flow C -->
+        <div class="trace-row trace-indigo">
+          <div class="trace-label">
+            <span class="tl-badge bg-indigo">FLOW C</span>
+            <strong>Live Chat</strong>
+            <small>พิมพ์ส่งข้อความสด</small>
+          </div>
+          <div class="trace-steps">
+            <div class="t-node"><strong>Frontend</strong><span><code>socket.emit('chat:send', {roomId, content})</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>Session MW</strong><span><code>io.engine.use()</code><br/>ดึง <code>session.userId</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>chat.socket.js</strong><span>ตรวจความยาว 1–2000<br/>+ <code>isRoomParticipant()</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>chat.model.js</strong><span><code>createMessage()</code><br/>INSERT + UPDATE</span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node t-db"><strong>MySQL → Broadcast</strong><span><code>chat_messages</code> + <code>chat_rooms</code> → <code>io.to('room:id').emit('chat:message')</code></span></div>
+          </div>
+        </div>
+
+        <!-- Flow D -->
+        <div class="trace-row trace-orange">
+          <div class="trace-label">
+            <span class="tl-badge bg-orange">FLOW D</span>
+            <strong>TCAS Countdown</strong>
+            <small>นับถอยหลัง Real-time</small>
+          </div>
+          <div class="trace-steps">
+            <div class="t-node"><strong>countdown.html</strong><span>โหลด <code>TCAS_EVENTS[]</code> (ปฏิทิน ทปอ. GMT+7)</span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>setInterval(250ms)</strong><span>เรียก <code>tickAllCountdowns()</code></span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>Calendar Math</strong><span><code>computeExactCountdown()</code> คำนวณปี/เดือน/วัน/ชม./นาที/วิ</span></div>
+            <div class="t-arr">→</div>
+            <div class="t-node"><strong>DOM Sync</strong><span>อัปเดตจอนับหลัก + การ์ดทุกวิชา + ตารางปฏิทินพร้อมกัน</span></div>
+          </div>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">16 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="17" data-notes="เพื่อความมั่นใจก่อนส่งมอบโค้ดให้เพื่อน ผมเขียน Automated Test ครบทั้ง 3 ระบบใน backend/tests ด้วย node:test ซึ่งเป็น Test Runner ในตัว Node.js โดยไม่ต้องลงไลบรารีเพิ่มครับ ทั้งหมด 17 เคสแบ่งเป็น University 7 เคส, Exam 4 เคส และ Chat 6 เคส ซึ่งครอบคลุมทั้ง Happy Path, Edge Case (เช่น limit เกิน 50, id ไม่ใช่ตัวเลข, ไม่พบข้อมูล 404), Security Case (ยังไม่ล็อกอิน 401, คนนอกแอบอ่านแชต 403) รวมถึงจำลอง Socket.IO Server ทดสอบ chat:join และ chat:send ลง DB จริงแล้วลบแถวทดสอบทิ้งใน after() hook ให้ DB สะอาดเหมือนเดิมครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">12 • การทดสอบคุณภาพระบบ (Quality Assurance)</div>
+          <h2 class="s-title">ชุดทดสอบอัตโนมัติ (Automated Tests) — ผ่านครบ 17/17 เคส</h2>
+          <div class="s-subtitle">ใช้ node:test + node:assert/strict ในตัว Node.js ทดสอบกับ MySQL จริง + ล้างข้อมูลทดสอบอัตโนมัติ</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="grid-3 gap-14 mb-12">
+        <div class="test-card tc-blue">
+          <div class="tc-head">
+            <span>📄 university.test.js</span>
+            <span class="pass-pill">✓ 7 / 7 Passed</span>
+          </div>
+          <ol class="test-list">
+            <li><code>GET /universities</code> คืนรายชื่อ + pagination มาตรฐาน (total ≥ 15)</li>
+            <li>ส่ง <code>limit=999</code> → ถูกจำกัดเพดานเหลือ <code>50</code></li>
+            <li>ค้นหา <code>q=พระจอมเกล้าธนบุรี</code> + <code>type=autonomous</code> + <code>province=กรุงเทพ</code> → เจอ มจธ. (<code>id=6</code>)</li>
+            <li><code>type=invalid_type</code> และ <code>page=0</code> → คืน <code>400 INVALID_INPUT</code></li>
+            <li><code>GET /universities/6</code> → คืนข้อมูล มจธ. (คณะ ≥ 6, สาขา ≥ 17)</li>
+            <li><code>:id=abc</code> คืน <code>400</code> และ <code>:id=999999</code> คืน <code>404 NOT_FOUND</code></li>
+            <li><code>GET /universities/6/programs</code> คืนคณะ/สาขา/TCAS + กรอง <code>q=หุ่นยนต์</code> เจอ FIBO</li>
+          </ol>
+        </div>
+
+        <div class="test-card tc-teal">
+          <div class="tc-head">
+            <span>📄 exam.test.js</span>
+            <span class="pass-pill">✓ 4 / 4 Passed</span>
+          </div>
+          <ol class="test-list">
+            <li><code>GET /exams?page=1&amp;limit=5</code> คืน <code>categories</code> (≥ 5), <code>items</code> (5 ชุด) และ <code>pagination</code> (total ≥ 15)</li>
+            <li>กรอง <code>category=a-level</code> ได้เฉพาะ A-Level 100% + ค้นหา <code>q=TPAT3</code> เจอข้อสอบ TPAT3</li>
+            <li>ส่ง <code>limit=500</code> → จำกัดเหลือ <code>50</code> และ <code>page=-1</code> → คืน <code>400 INVALID_INPUT</code></li>
+            <li><code>GET /exams/5</code> คืนรายละเอียด TPAT3 + ดัก <code>not-a-number</code> (<code>400</code>) และ <code>999999</code> (<code>404</code>)</li>
+          </ol>
+          <div class="callout callout-teal mt-12">
+            <strong>🧪 Isolation:</strong> แต่ละไฟล์เปิด HTTP Server บน Ephemeral Port (<code>listen(0)</code>) ยิง <code>fetch()</code> จริงแล้วปิด Pool ใน <code>after()</code>
+          </div>
+        </div>
+
+        <div class="test-card tc-indigo">
+          <div class="tc-head">
+            <span>📄 chat.test.js</span>
+            <span class="pass-pill">✓ 6 / 6 Passed</span>
+          </div>
+          <ol class="test-list">
+            <li>ไม่ส่ง Session Cookie → คืน <code>401 UNAUTHORIZED</code></li>
+            <li><code>POST /chat/rooms</code> ยิงซ้ำคู่ บอล↔พีค → คืนห้องเดิม <code>200 (created: false)</code> ไม่สร้างซ้ำ</li>
+            <li>ดักแชตกับตัวเอง (<code>400</code>) และ <code>targetUserId=999999</code> (<code>404</code>)</li>
+            <li><code>GET /chat/rooms</code> คืนรายการห้องของบัญชีที่ล็อกอินอยู่</li>
+            <li><code>GET /rooms/:id/messages</code> บอล (สมาชิก) ได้ <code>200</code> • แจน (คนนอก) โดน <code>403 FORBIDDEN</code></li>
+            <li><strong>Socket.IO 5 ขั้น:</strong> ไร้ Session→disconnect, แจน join→<code>FORBIDDEN</code>, บอล join→เข้า <code>room:id</code>, ข้อความ 2,001 ตัว→<code>INVALID_INPUT</code>, ส่งจริง→บันทึก DB + Broadcast + <strong>Auto Cleanup</strong></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="terminal-bar">
+        <span class="term-prompt">$ npm --prefix backend test</span>
+        <span class="term-out">ℹ tests 17 &nbsp;|&nbsp; <strong class="text-emerald">✔ pass 17</strong> &nbsp;|&nbsp; fail 0 &nbsp;|&nbsp; suites 3 (university, exam, chat)</span>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">17 / 18</span>
+      </footer>
+    
+  </section>
+
+  <section class="slide slide-content" data-slide="18" data-notes="โดยสรุปครับ ในส่วนงานของผมได้ออกแบบและพัฒนา Backend ครบทั้ง 3 ระบบหลัก (University Explorer, Exam Library, Live Chat REST + Socket.IO) พร้อมระบบนับถอยหลังวันสอบ TCAS แบบ Real-time, ฐานข้อมูล 9 ตาราง, ชุดทดสอบอัตโนมัติผ่าน 17/17 เคส, หน้า Demo UI 5 หน้า และคู่มือส่งต่อทีมครบถ้วน สามารถรันทดสอบได้ทันทีด้วยคำสั่ง Quick Start 5 บรรทัดทางด้านขวา และเชื่อมเข้ากับระบบหลักของคิน พีค แจนบน main เรียบร้อยครับ ขอบคุณอาจารย์และเพื่อน ๆ มากครับ มีคำถามเพิ่มเติมสอบถามได้เลยครับ">
+    
+      <header class="s-header">
+        <div class="s-header-left">
+          <div class="s-section">13 • สรุป & การสาธิตระบบ</div>
+          <h2 class="s-title">สรุปผลงานส่วนของบอล & ขั้นตอนการรันสาธิต (Quick Start)</h2>
+          <div class="s-subtitle">พร้อมใช้งานทั้งแบบ Standalone Demo และแบบรวมเต็มระบบใน UniGO! Main Platform</div>
+        </div>
+        <div class="s-brand-mark">
+          <span class="bm-logo">UniGO!</span>
+          <span class="bm-tag">Ball • Backend</span>
+        </div>
+      </header>
+      <main class="s-body">
+        
+      <div class="grid-2 gap-16">
+        <div class="summary-card">
+          <h3>🏆 จุดเด่นของงานส่วนบอล</h3>
+          <div class="highlight-list">
+            <div class="hl-item">
+              <div class="hl-ico bg-blue">1</div>
+              <div><strong>โครงสร้างสะอาดตามมาตรฐานทีม:</strong> แยก <code>routes → controllers → models → sockets</code> ชัดเจน อ่านง่าย ขยายต่อได้ทันที</div>
+            </div>
+            <div class="hl-item">
+              <div class="hl-ico bg-teal">2</div>
+              <div><strong>ข้อมูลจริง &amp; โครงสร้างยืดหยุ่น:</strong> 9 ตาราง InnoDB <code>utf8mb4</code>, แก้ N+1 Query ด้วย Batch Map, ลิงก์แนวข้อสอบจริงจาก ทปอ./IELTS/SAT</div>
+            </div>
+            <div class="hl-item">
+              <div class="hl-ico bg-indigo">3</div>
+              <div><strong>Real-time ที่ปลอดภัยจริง:</strong> แชร์ Express Session เข้า Socket.IO + ตรวจสมาชิกห้องจาก DB ทุก Event + Transaction กันห้อง 1-on-1 ซ้ำ</div>
+            </div>
+            <div class="hl-item">
+              <div class="hl-ico bg-orange">4</div>
+              <div><strong>Plug-and-Play Handoff &amp; QA:</strong> มี Fallback Hook, เอกสาร ERD/API Contract/Handoff ครบ และ Automated Test ผ่าน 17/17 เคส</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-box mb-12">
+            <div class="code-header">
+              <span>🚀 คำสั่งรันทดสอบและสาธิต (Quick Start)</span>
+              <span class="badge badge-green">5 ขั้นตอน</span>
+            </div>
+            <pre class="code-block"><span class="cm"># 1. เปิด XAMPP Control Panel → Start MySQL (Port 3306)</span>
+<span class="cm"># 2. ติดตั้งแพ็กเกจและตั้งค่า backend/.env</span>
+npm --prefix backend install
+
+<span class="cm"># 3. สร้าง DB unigo + บัญชี unigo_user และยิง Migration + Seed</span>
+npm --prefix backend run db:setup
+npm --prefix backend run db:seed:ball
+
+<span class="cm"># 4. ตรวจเชื่อมต่อ DB และรัน Automated Tests (ผ่าน 17/17 เคส)</span>
+npm --prefix backend run db:test
+npm --prefix backend test
+
+<span class="cm"># 5. เปิดเซิร์ฟเวอร์สาธิตหน้าเว็บครบทุกฟีเจอร์</span>
+npm --prefix backend run dev:demo
+<span class="cm"># → http://localhost:3000/  (universities | exams | countdown | chat)</span></pre>
+          </div>
+
+          <div class="qa-banner">
+            <div>
+              <div class="qa-title">ขอบคุณครับ • Thank You &amp; Q&amp;A</div>
+              <div class="qa-sub">บอล (ปฐณวรรณ จารุนงคราญ) — Backend Developer • UniGO! Project</div>
+            </div>
+            <div class="qa-badge">🙋‍♂️ Q &amp; A</div>
+          </div>
+        </div>
+      </div>
+    
+      </main>
+      <footer class="s-footer">
+        <span>UniGO! Community Platform — ส่วนงานของบอล (ปฐณวรรณ จารุนงคราญ) • Branch: <code>feature/university-api-ball</code></span>
+        <span class="s-page-num">18 / 18</span>
+      </footer>
+    
+  </section>
+    </div>
+  </div>
+
+  <!-- Speaker Notes Drawer -->
+  <div class="notes-drawer" id="notes-drawer">
+    <div class="notes-head">
+      <span>🎙️ สคริปต์พูดพรีเซ็น (Speaker Notes) — สไลด์ <span id="notes-slide-num">1</span></span>
+      <button class="ctrl-btn" onclick="toggleNotes()">ปิด (N)</button>
+    </div>
+    <div class="notes-text" id="notes-text"></div>
+  </div>
+
+  <!-- Overview Grid Modal -->
+  <div class="grid-modal" id="grid-modal">
+    <div class="gm-head">
+      <h2>📑 สารบัญสไลด์ทั้งหมด (18 สไลด์)</h2>
+      <button class="ctrl-btn" onclick="toggleGrid()">ปิด (Esc)</button>
+    </div>
+    <div class="gm-list" id="gm-list"></div>
+  </div>
+
+  <!-- Floating Controls -->
+  <div class="controls-bar">
+    <button class="ctrl-btn" onclick="prevSlide()" title="ย้อนกลับ (←)">◀ ก่อนหน้า</button>
+    <span class="ctrl-counter" id="slide-counter">1 / 18</span>
+    <button class="ctrl-btn" onclick="nextSlide()" title="ถัดไป (→ / Space)">ถัดไป ▶</button>
+    <div class="ctrl-sep"></div>
+    <button class="ctrl-btn" id="btn-notes" onclick="toggleNotes()" title="เปิด/ปิดสคริปต์พูด (N)">🎙️ สคริปต์ (N)</button>
+    <button class="ctrl-btn" onclick="toggleGrid()" title="ดูสไลด์ทั้งหมด (G)">📑 สารบัญ (G)</button>
+    <button class="ctrl-btn" onclick="toggleFullscreen()" title="เต็มหน้าจอ (F)">⛶ เต็มจอ (F)</button>
+    <button class="ctrl-btn" onclick="window.print()" title="บันทึกเป็น PDF">🖨️ PDF</button>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <script>
+    const slideEls = Array.from(document.querySelectorAll('.slide'));
+    const total = slideEls.length;
+    const viewport = document.getElementById('viewport');
+    const counterEl = document.getElementById('slide-counter');
+    const progressEl = document.getElementById('progress-fill');
+    const notesDrawer = document.getElementById('notes-drawer');
+    const notesText = document.getElementById('notes-text');
+    const notesNum = document.getElementById('notes-slide-num');
+    const btnNotes = document.getElementById('btn-notes');
+    const gridModal = document.getElementById('grid-modal');
+    const gmList = document.getElementById('gm-list');
+
+    const params = new URLSearchParams(window.location.search);
+    const captureParam = Number(params.get('capture'));
+    let currentIndex = 0;
+
+    if (captureParam >= 1 && captureParam <= total) {
+      document.body.classList.add('capture-mode');
+      currentIndex = captureParam - 1;
+    } else if (window.location.hash.startsWith('#slide-')) {
+      const n = Number(window.location.hash.replace('#slide-', ''));
+      if (n >= 1 && n <= total) currentIndex = n - 1;
+    }
+
+    function fitViewport() {
+      if (document.body.classList.contains('capture-mode')) return;
+      const padX = 24;
+      const padY = 66;
+      const scaleX = (window.innerWidth - padX) / 1280;
+      const scaleY = (window.innerHeight - padY) / 720;
+      const scale = Math.min(scaleX, scaleY, 1.45);
+      viewport.style.transform = 'scale(' + Math.max(0.25, scale) + ')';
+    }
+
+    function showSlide(index) {
+      currentIndex = Math.max(0, Math.min(total - 1, index));
+      slideEls.forEach((el, i) => el.classList.toggle('active', i === currentIndex));
+      counterEl.textContent = (currentIndex + 1) + ' / ' + total;
+      progressEl.style.width = (((currentIndex + 1) / total) * 100) + '%';
+      notesNum.textContent = currentIndex + 1;
+      notesText.textContent = slideEls[currentIndex].dataset.notes || '';
+      if (!document.body.classList.contains('capture-mode')) {
+        history.replaceState(null, '', '#slide-' + (currentIndex + 1));
+      }
+      renderGrid();
+    }
+
+    function nextSlide() { showSlide(currentIndex + 1); }
+    function prevSlide() { showSlide(currentIndex - 1); }
+
+    function toggleNotes() {
+      notesDrawer.classList.toggle('open');
+      btnNotes.classList.toggle('active', notesDrawer.classList.contains('open'));
+    }
+
+    function toggleGrid() {
+      gridModal.classList.toggle('open');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function renderGrid() {
+      gmList.innerHTML = slideEls.map((el, i) => {
+        const titleEl = el.querySelector('.s-title') || el.querySelector('.cover-title');
+        const secEl = el.querySelector('.s-section');
+        const title = titleEl ? titleEl.textContent.trim() : 'สไลด์ ' + (i + 1);
+        const sec = secEl ? secEl.textContent.trim() : 'COVER';
+        return '<div class="gm-card ' + (i === currentIndex ? 'current' : '') + '" onclick="showSlide(' + i + '); toggleGrid();">'
+          + '<div class="gm-num">SLIDE ' + (i + 1) + ' • ' + sec + '</div>'
+          + '<div class="gm-title">' + title + '</div>'
+          + '</div>';
+      }).join('');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(total - 1); }
+      else if (e.key === 'n' || e.key === 'N') { toggleNotes(); }
+      else if (e.key === 'g' || e.key === 'G') { toggleGrid(); }
+      else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
+      else if (e.key === 'Escape') { gridModal.classList.remove('open'); notesDrawer.classList.remove('open'); btnNotes.classList.remove('active'); }
+    });
+
+    window.addEventListener('resize', fitViewport);
+    fitViewport();
+    showSlide(currentIndex);
+  </script>
+</body>
+</html>

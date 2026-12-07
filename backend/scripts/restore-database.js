@@ -70,7 +70,6 @@ function splitSql(source) {
 function validateStatements(statements, databaseName) {
     const allowed = /^(?:CREATE\s+TABLE\b|INSERT\s+INTO\b|ALTER\s+TABLE\b|LOCK\s+TABLES\b|UNLOCK\s+TABLES\b|SET\b|START\s+TRANSACTION\b|BEGIN\b|COMMIT\b)/i;
     const forbidden = /^(?:USE\b|CREATE\s+(?:DATABASE|USER|ROLE)\b|DROP\b|TRUNCATE\b|GRANT\b|REVOKE\b|ALTER\s+DATABASE\b|SET\s+(?:GLOBAL|PERSIST)\b|LOAD\s+DATA\b|CALL\b|SOURCE\b|SYSTEM\b)/i;
-    const databaseQualifier = /(?:`([^`]+)`|([A-Za-z0-9_$]+))\s*\./g;
     for (const statement of statements) {
         if (forbidden.test(statement) || !allowed.test(statement)) {
             throw new Error('SQL backup contains a statement outside the safe table/data restore allowlist.');
@@ -78,13 +77,112 @@ function validateStatements(statements, databaseName) {
         if (/^SET\b/i.test(statement) && /\b(?:PASSWORD|SQL_LOG_BIN)\b/i.test(statement)) {
             throw new Error('SQL backup contains a restricted server/session security setting.');
         }
-        const withoutQuotedStrings = statement.replace(/'(?:\\.|''|[^'])*'|"(?:\\.|""|[^"])*"/g, "''");
-        for (const match of withoutQuotedStrings.matchAll(databaseQualifier)) {
-            const qualifier = match[1] || match[2];
+        for (const qualifier of referencedSchemas(statement)) {
             if (qualifier !== databaseName) throw new Error('SQL backup references a different database/schema.');
         }
     }
     if (statements.length === 0) throw new Error('SQL backup contains no executable statements.');
+}
+
+// Tokenize only enough MySQL syntax to identify schema-qualified table names.
+// Numeric literals, strings, and comments are never considered identifiers.
+function sqlTokens(sql) {
+    const tokens = [];
+    for (let i = 0; i < sql.length;) {
+        const ch = sql[i];
+        const next = sql[i + 1];
+        if (/\s/.test(ch)) { i += 1; continue; }
+        if (ch === '#' || (ch === '-' && next === '-' && (!sql[i + 2] || /\s/.test(sql[i + 2])))) {
+            while (i < sql.length && sql[i] !== '\n') i += 1;
+            continue;
+        }
+        if (ch === '/' && next === '*') {
+            const end = sql.indexOf('*/', i + 2);
+            if (end < 0) throw new Error('SQL backup contains an unterminated comment.');
+            i = end + 2;
+            continue;
+        }
+        if (ch === "'" || ch === '"') {
+            const quote = ch;
+            i += 1;
+            let value = '';
+            let closed = false;
+            while (i < sql.length) {
+                if (sql[i] === '\\' && i + 1 < sql.length) {
+                    value += sql[i + 1];
+                    i += 2;
+                    continue;
+                }
+                if (sql[i] === quote) {
+                    if (sql[i + 1] === quote) { value += quote; i += 2; continue; }
+                    i += 1;
+                    closed = true;
+                    break;
+                }
+                value += sql[i];
+                i += 1;
+            }
+            if (!closed) throw new Error('SQL backup contains an unterminated quoted value.');
+            // Double quotes are string delimiters in the default MySQL mode,
+            // but may quote identifiers under ANSI_QUOTES. Treat them as an
+            // identifier candidate only when table-name grammar uses a dot.
+            tokens.push(quote === '"' ? { type: 'identifier', value } : { type: 'value' });
+            continue;
+        }
+        if (ch === '`') {
+            i += 1;
+            let value = '';
+            let closed = false;
+            while (i < sql.length) {
+                if (sql[i] === '`') {
+                    if (sql[i + 1] === '`') { value += '`'; i += 2; continue; }
+                    i += 1;
+                    closed = true;
+                    break;
+                }
+                value += sql[i];
+                i += 1;
+            }
+            if (!closed) throw new Error('SQL backup contains an unterminated quoted identifier.');
+            tokens.push({ type: 'identifier', value });
+            continue;
+        }
+        const numeric = sql.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/);
+        if (numeric) { tokens.push({ type: 'value' }); i += numeric[0].length; continue; }
+        const word = sql.slice(i).match(/^[A-Za-z_$][A-Za-z0-9_$]*/);
+        if (word) { tokens.push({ type: 'word', value: word[0] }); i += word[0].length; continue; }
+        tokens.push({ type: ch === '.' ? 'dot' : ch === ',' ? 'comma' : 'symbol', value: ch });
+        i += 1;
+    }
+    return tokens;
+}
+
+function referencedSchemas(statement) {
+    const tokens = sqlTokens(statement);
+    const schemas = [];
+    const isIdentifier = token => token && (token.type === 'word' || token.type === 'identifier');
+    const schemaAt = index => {
+        const schema = tokens[index];
+        if (isIdentifier(schema) && tokens[index + 1]?.type === 'dot' && isIdentifier(tokens[index + 2])) {
+            schemas.push(schema.value);
+        }
+    };
+
+    for (let i = 0; i < tokens.length; i += 1) {
+        const token = tokens[i];
+        if (token.type !== 'word') continue;
+        const keyword = token.value.toUpperCase();
+        if (['INTO', 'REFERENCES', 'FROM', 'JOIN'].includes(keyword)) schemaAt(i + 1);
+        if (keyword === 'TABLE' && ['CREATE', 'ALTER'].includes(tokens[i - 1]?.value?.toUpperCase())) {
+            let targetIndex = i + 1;
+            if (tokens[targetIndex]?.value?.toUpperCase() === 'IF') targetIndex += 3;
+            schemaAt(targetIndex);
+        }
+        if (keyword === 'TABLES' && tokens[i - 1]?.value?.toUpperCase() === 'LOCK') {
+            for (let j = i + 1; j < tokens.length; j += 1) schemaAt(j);
+        }
+    }
+    return schemas;
 }
 
 function expectedMigrations() {

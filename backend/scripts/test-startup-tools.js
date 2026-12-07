@@ -113,6 +113,27 @@ test('SQL backup parser allows table/data statements but rejects database switch
     assert.throws(() => validateStatements(['INSERT INTO other_db.t VALUES (1)'], 'unigo_db'), /different database/);
 });
 
+test('SQL schema validation ignores decimal values, quoted strings and comments', () => {
+    assert.doesNotThrow(() => validateStatements([
+        "INSERT INTO prices (amount, note) VALUES (0.00, 'other_db.table'), (3.50, \"quoted.schema\") /* other_db.hidden */",
+        'CREATE TABLE `unigo_db`.`allowed_table` (amount DECIMAL(4,2)) -- other_db.fake_table\n'
+    ], 'unigo_db'));
+});
+
+test('SQL schema validation rejects cross-database table and foreign-key references', () => {
+    for (const statement of [
+        'INSERT INTO other_db.users (id) VALUES (1)',
+        'CREATE TABLE `other_db`.`users` (id INT)',
+        'ALTER TABLE other_db.users ADD COLUMN display_name VARCHAR(20)',
+        'INSERT INTO archive SELECT id FROM other_db.users',
+        'CREATE TABLE child (id INT, FOREIGN KEY (id) REFERENCES `other_db`.`users` (id))',
+        'CREATE TABLE child (id INT, FOREIGN KEY (id) REFERENCES "other_db"."users" (id))',
+        'LOCK TABLES other_db.users WRITE'
+    ]) {
+        assert.throws(() => validateStatements([statement], 'unigo_db'), /different database/);
+    }
+});
+
 test('SQL backup parser rejects custom delimiters and malformed quotes', () => {
     assert.throws(() => splitSql('DELIMITER //\nCREATE PROCEDURE p() BEGIN SELECT 1; END//'), /DELIMITER/);
     assert.throws(() => splitSql("INSERT INTO t VALUES ('unterminated)"), /unterminated/);

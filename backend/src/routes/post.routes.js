@@ -1,3 +1,4 @@
+// เส้นทาง API ของโพสต์
 'use strict';
 
 const express = require('express');

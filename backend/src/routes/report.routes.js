@@ -1,3 +1,4 @@
+// เส้นทาง API ของรายงานปัญหา
 'use strict';
 
 const express = require('express');

@@ -1,3 +1,4 @@
+// ตั้งค่าการเก็บ session และคุกกี้ของบัญชี
 
 'use strict';
 
@@ -52,9 +53,15 @@ const loadSession = session({
   }
 });
 
+// อ่านและตรวจ session ก่อนส่งต่อคำขอ
 function sessionMiddleware(req, res, next) {
+  // ค่าที่รับมา: req = คำขอที่ส่งมาจากหน้าเว็บ / res = ตัวส่งผลตอบกลับไปหน้าเว็บ / next = คำสั่งไป middleware ถัดไป
+
+  // เรียก loadSession() โดยส่ง req, res, error => { if (!error) fixCookie(req.session); next(error); }
   loadSession(req, res, error => {
+    // ถ้า error เป็นค่าว่างหรือ false ให้ทำคำสั่งในเงื่อนไขนี้
     if (!error) fixCookie(req.session);
+    // เรียก next() โดยส่ง error
     next(error);
   });
 }

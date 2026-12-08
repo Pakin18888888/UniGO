@@ -433,7 +433,7 @@ test('General education is not an authorization role and Profile mutations requi
 });
 
 test('Edit Profile maps supported display, education and avatar fields to the real APIs', () => {
-  const editor = fs.readFileSync(path.join(root, 'assets/js/edit-profile.js'), 'utf8');
+  const editor = fs.readFileSync(path.join(root, 'assets/js/profile/edit-profile.js'), 'utf8');
   assert.match(editor, /updateMyProfile\(/);
   assert.match(editor, /completeOnboarding\(/);
   assert.match(editor, /uploadAvatar\(/);
@@ -534,13 +534,13 @@ test('HTML loads the shared API/auth scripts in dependency order and retains the
     const source = localScripts.map(file => fs.readFileSync(path.join(root, file.split('?')[0]), 'utf8')).join('\n;\n');
     if (page === 'Live Chat.html') assert.ok(scripts.includes('/socket.io/socket.io.js'));
     if (page === 'admin.html') {
-      assert.ok(scripts.includes('assets/js/admin.js'));
+      assert.ok(scripts.includes('assets/js/admin/admin.js'));
       assert.ok(source.includes("const API_ROOT = '/api/v1'"));
       new vm.Script(source, { filename: page });
       continue;
     }
     if (page === 'index.html') {
-      for (const file of ['assets/js/profile-store.js', 'assets/js/api-client.js', 'assets/js/auth-service.js', 'assets/js/login.js']) assert.ok(scripts.includes(file), `${page}: ${file}`);
+      for (const file of ['assets/js/profile-store.js', 'assets/js/api-client.js', 'assets/js/auth-service.js', 'assets/js/auth/login.js']) assert.ok(scripts.includes(file), `${page}: ${file}`);
       assert.ok(scripts.indexOf('assets/js/profile-store.js') < scripts.indexOf('assets/js/auth-service.js'));
       assert.ok(scripts.indexOf('assets/js/api-client.js') < scripts.indexOf('assets/js/auth-service.js'));
       assert.ok(source.includes('UniGoAuth.login'));
@@ -576,7 +576,7 @@ test('HTML loads the shared API/auth scripts in dependency order and retains the
   const feedActions = fs.readFileSync(path.join(root, 'assets/js/feed/feed-actions.js'), 'utf8');
   assert.match(feedActions, /getVerifiedCurrentProfile\(\)/);
   assert.doesNotMatch(feedActions, /getState\(\)\.profile/);
-  const profilePage = fs.readFileSync(path.join(root, 'assets/js/profile.js'), 'utf8');
+  const profilePage = fs.readFileSync(path.join(root, 'assets/js/profile/profile.js'), 'utf8');
   assert.match(profilePage, /getVerifiedCurrentProfile\(\)/);
   assert.match(profilePage, /hideOwnProfileUntilVerified/);
   const chatMessages = fs.readFileSync(path.join(root, 'assets/js/chat/chat-messages.js'), 'utf8');

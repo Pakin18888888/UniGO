@@ -1,3 +1,4 @@
+// เส้นทาง API ของส่วนแอดมิน
 'use strict';
 
 const express = require('express');
@@ -12,8 +13,11 @@ const router = express.Router();
 const writeLimiter = rateLimit({ windowMs: 5 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { success: false, message: 'Too many Admin requests.' } });
 const auditReadLimiter = rateLimit({ windowMs: 5 * 60 * 1000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false, message: { success: false, message: 'Too many audit log requests.' } });
 router.use((req, res, next) => {
+    // เรียก res.setHeader() โดยส่ง “Cache-Control”, “no-store”
     res.setHeader('Cache-Control', 'no-store');
+    // เรียก crypto.randomUUID() แล้วเก็บผลไว้ใน req.adminRequestId
     req.adminRequestId = crypto.randomUUID();
+    // เรียก next()
     next();
 });
 router.use(requireAuth, requireAdmin);

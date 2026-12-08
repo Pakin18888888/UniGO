@@ -1,3 +1,4 @@
+// ผูกเส้นทาง API และส่วนตรวจคำขอก่อนส่งเข้าแต่ละบริการ
 
 'use strict';
 
@@ -56,7 +57,11 @@ const frontendDir = path.resolve(
 app.use('/frontend', express.static(frontendDir, {
     dotfiles: 'deny',
     index: 'index.html',
+    // ตั้งค่า header ที่ต้องแนบกับผลตอบกลับ
     setHeaders(res) {
+      // ค่าที่รับมา: res = ตัวส่งผลตอบกลับไปหน้าเว็บ
+
+        // เรียก res.setHeader() โดยส่ง “X-Content-Type-Options”, “nosniff”
         res.setHeader('X-Content-Type-Options', 'nosniff');
     }
 }));
@@ -69,6 +74,7 @@ app.use('/api/health', healthRoutes);
 
 // Root Route
 app.get('/', (req, res) => {
+    // ส่ง แปลงผลตอบกลับเป็นข้อมูล JavaScript กลับไปให้ส่วนที่เรียกฟังก์ชันนี้
     return res.status(200).json({
         status: 'ok',
         message: 'Welcome to UniGO! Backend API',
@@ -112,7 +118,11 @@ app.use(
     express.static(AVATAR_DIR, {
         index: false,
         dotfiles: 'deny',
+        // ตั้งค่า header ที่ต้องแนบกับผลตอบกลับ
         setHeaders(res) {
+          // ค่าที่รับมา: res = ตัวส่งผลตอบกลับไปหน้าเว็บ
+
+            // เรียก res.setHeader() โดยส่ง “X-Content-Type-Options”, “nosniff”
             res.setHeader(
                 'X-Content-Type-Options',
                 'nosniff'
@@ -124,6 +134,7 @@ app.use(
 app.use('/uploads/profile-covers', express.static(PROFILE_COVER_DIR, {
     index: false,
     dotfiles: 'deny',
+    // ตั้งค่า header ที่ต้องแนบกับผลตอบกลับ
     setHeaders(res) { res.setHeader('X-Content-Type-Options', 'nosniff'); }
 }));
 
@@ -145,6 +156,7 @@ app.get(
 
 // 404 - Route Not Found
 app.use((req, res) => {
+    // ส่ง แปลงผลตอบกลับเป็นข้อมูล JavaScript กลับไปให้ส่วนที่เรียกฟังก์ชันนี้
     return res.status(404).json({
         status: 'error',
         message: 'API route not found'

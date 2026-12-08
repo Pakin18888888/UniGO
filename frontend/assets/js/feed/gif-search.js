@@ -1,3 +1,4 @@
+// ค้นหาและเลือกรูป GIF สำหรับแนบโพสต์
 var uiText = window.UniGoPreferences?.t || (text => text);
 // GIF search has no supported backend endpoint yet. Keep the existing panel as an explanation.
 const gifPanel = document.querySelector('#gif-panel');
@@ -11,7 +12,9 @@ if (gifPanel && gifQuery && gifStatus && gifButton && searchButton) {
   gifStatus.textContent = uiText('การค้นหา GIF ยังไม่มี API รองรับในขณะนี้');
 
   gifButton.addEventListener('click', () => {
+    // ถ้า gifPanel.hidden มีค่าให้แสดง gifPanel ถ้าค่าว่างหรือ false ให้ซ่อน
     gifPanel.hidden = !gifPanel.hidden;
+    // ถ้า gifPanel.hidden เป็นค่าว่างหรือ false ให้ทำคำสั่งในเงื่อนไขนี้
     if (!gifPanel.hidden) gifStatus.focus?.();
   });
 }

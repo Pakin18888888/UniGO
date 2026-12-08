@@ -26,10 +26,10 @@ Migration 026 adds no table: expected final structure is 26 total tables, 26 pri
 From the repository root, run these commands in PowerShell, in order:
 
 ```powershell
-.\backend\scripts\test-mariadb-integration.ps1
-.\backend\scripts\test-account-settings.ps1
-.\backend\scripts\test-auth-logout-csrf.ps1
-.\backend\scripts\test-chat-integration.ps1
+.\backend\tests\integration\test-mariadb-integration.ps1
+.\backend\tests\integration\test-account-settings.ps1
+.\backend\tests\integration\test-auth-logout-csrf.ps1
+.\backend\tests\integration\test-chat-integration.ps1
 .\backend\scripts\start-isolated-frontend.ps1 -ManualSmtp
 ```
 

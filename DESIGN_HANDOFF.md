@@ -78,7 +78,7 @@
 
 ## 5. ลงทะเบียน — ข้อกำหนดล่าสุด
 
-ไฟล์: `frontend/register.html`, `frontend/assets/js/register.js`
+ไฟล์: `frontend/register.html`, `frontend/assets/js/auth/register.js`
 
 - พื้นหลังสีน้ำเงิน โลโก้สีขาว การ์ดสีขาวอยู่กลางจอ หัวข้อและคำอธิบายจัดกลาง
 - จอคอมพยายามให้พอดีจอด้วยระยะห่างกระชับ แต่ไม่ใช้ `overflow: hidden` ตัดฟอร์มหรือ error บนจอเตี้ย/มือถือ
@@ -102,7 +102,7 @@
 
 ## 6. ตั้งค่าบัญชีหลังสมัคร / Onboarding
 
-ไฟล์: `frontend/onboarding.html`, `frontend/assets/js/onboarding.js`
+ไฟล์: `frontend/onboarding.html`, `frontend/assets/js/auth/onboarding.js`
 
 - ขั้นที่ 2 รูปตัวอย่างขนาด 88×88px ลดช่องว่างจากแนะนำตัวถึงความสนใจ
 - ปุ่มย้อนกลับในขั้นที่ 2 และ 3 เป็นข้อความ ไม่มีกล่อง พื้นหลัง หรือขอบปุ่ม
@@ -137,7 +137,7 @@
 
 ## 8. โปรไฟล์ สื่อ และรายการที่บันทึก
 
-ไฟล์หลัก: `frontend/profile.html`, `frontend/assets/js/profile.js`
+ไฟล์หลัก: `frontend/profile.html`, `frontend/assets/js/profile/profile.js`
 
 - ปกสีน้ำเงิน รูปโปรไฟล์กลมขอบขาวซ้อนขอบปก ชื่อเล่น–โรล ชื่อผู้ใช้ แนะนำตัว และข้อมูลติดตาม
 - ปุ่มแก้ไขเป็นปุ่มกรอบบางสีน้ำเงิน ตำแหน่ง `.profile-edit-button` ผู้ใช้ปรับเอง ปัจจุบัน `top: 10px`

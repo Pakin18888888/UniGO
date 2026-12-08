@@ -232,7 +232,7 @@ function makeUniversityPage(pathname, deferDetail = false) {
     if (route === '/api/v1/universities/6/programs') return { success: true, data: universityPrograms };
     const error = new Error('not found'); error.status = 404; throw error;
   } };
-  page.run('frontend/assets/js/university-api.js'); page.run('frontend/assets/js/university-live.js');
+  page.run('frontend/assets/js/university-api.js'); page.run('frontend/assets/js/university/university-live.js');
   return { ...page, calls, content, completeDetail: () => completeDetail?.(), get url() { return page.url; } };
 }
 
@@ -287,7 +287,7 @@ test('University page shows controlled states for invalid and nonexistent databa
 });
 
 test('University admission detail cards override the generic oversized detail-card minimum height', () => {
-  assert.match(source('frontend/assets/js/university-live.js'), /university-detail-summary university-admission-summary/);
+  assert.match(source('frontend/assets/js/university/university-live.js'), /university-detail-summary university-admission-summary/);
   const css = source('frontend/assets/css/api-integration.css');
   assert.match(css, /\.university-body \.university-explorer\.is-detail \.university-detail-summary\.university-admission-summary\s*\{[^}]*min-height:\s*0/s);
 });

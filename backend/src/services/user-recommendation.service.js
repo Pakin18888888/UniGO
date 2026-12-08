@@ -1,8 +1,14 @@
+// เตรียมส่วนเชื่อมต่อและเงื่อนไขก่อนรับคำขอ
 'use strict';
 
 const { pool } = require('../config/database');
 
+// เลือกผู้ใช้ที่แนะนำให้บัญชีปัจจุบันติดตาม
 async function getRecommendedUsers(userId, limit) {
+  // ค่าที่รับมา: userId = รหัสผู้ใช้ / limit = จำนวนรายการต่อหน้า
+
+    // รอส่งคำสั่ง SQL พร้อมค่าที่แทนเครื่องหมาย ? ไปยังฐานข้อมูล แล้วรอข้อมูล แล้วเก็บผลไว้ใน [rows]
+    // CRUD: อ่านคอลัมน์ id, username, displayName, avatarUrl, educationType, mu... จากตาราง users, profiles, follows; เงื่อนไข candidate.is_active = 1 AND candidate.id <> ?...; ค่า String(userId), String(userId), String(userId), limit
     const [rows] = await pool.execute(
         `SELECT CAST(candidate.id AS CHAR) AS id, candidate.username,
                 profile.display_name AS displayName, profile.avatar_url AS avatarUrl,
@@ -25,6 +31,7 @@ async function getRecommendedUsers(userId, limit) {
          LIMIT ?`,
         [String(userId), String(userId), String(userId), limit]
     );
+    // ส่ง ออบเจ็กต์ที่รวม users กลับไปให้ส่วนที่เรียกฟังก์ชันนี้
     return {
         users: rows.map(row => ({
             id: String(row.id),

@@ -1,3 +1,4 @@
+// เส้นทาง API ของพอร์ตโฟลิโอ
 'use strict';
 
 const express = require('express');
@@ -28,9 +29,15 @@ const portfolioItemWriteLimiterOptions = {
     message: { success: false, message: 'Too many portfolio item requests.' }
 };
 if (isolatedPortfolioTestMode) {
+    // สร้างคีย์สำหรับนับจำนวนคำขอของผู้ใช้หรือการเชื่อมต่อ
     portfolioItemWriteLimiterOptions.keyGenerator = req => {
+      // ค่าที่รับมา: req = คำขอที่ส่งมาจากหน้าเว็บ
+
+        // เก็บ ค่าที่เลือกตามเงื่อนไข typeof req.authUser?.id เท่ากับ “string” ไว้ใน userId
         const userId = typeof req.authUser?.id === 'string' ? req.authUser.id : 'unauthenticated';
+        // เก็บ req.route?.path ถ้าเป็นค่าว่างหรือ false จึงใช้ ค่า req.path ไว้ใน routePath
         const routePath = req.route?.path || req.path;
+        // ส่ง ข้อความที่ประกอบจากค่าตัวแปรในเครื่องหมาย ${...} กลับไปให้ส่วนที่เรียกฟังก์ชันนี้
         return `portfolio-test:${userId}:${req.method}:${req.baseUrl}${routePath}`;
     };
 }

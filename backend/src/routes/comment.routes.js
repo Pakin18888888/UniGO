@@ -1,3 +1,4 @@
+// เส้นทาง API ของความคิดเห็น
 'use strict';
 
 const express = require('express');

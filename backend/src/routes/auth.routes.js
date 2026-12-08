@@ -1,3 +1,4 @@
+// เส้นทาง API ของบัญชีและการเข้าสู่ระบบ
 
 'use strict';
 
@@ -75,8 +76,11 @@ router.post(
 
 
 const security = require('../controllers/account-security.controller');
+// สร้างข้อจำกัดจำนวนคำขอของงานที่เกี่ยวกับบัญชี
 function securityLimiter() {
+    // ส่ง เรียก rateLimit() โดยส่ง { windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, // สร้า กลับไปให้ส่วนที่เรียกฟังก์ชันนี้
     return rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
+        // สร้างคีย์สำหรับนับจำนวนคำขอของผู้ใช้หรือการเชื่อมต่อ
         keyGenerator: req => String(req.authUser.id),
         message: { success: false, error: { code: 'RATE_LIMITED' }, message: 'ส่งคำขอบ่อยเกินไป' } });
 }

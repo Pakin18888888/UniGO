@@ -2,14 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('frontend/assets/js/university-live.js', 'utf8');
+const source = fs.readFileSync('frontend/assets/js/university/university-live.js', 'utf8');
 const start = source.indexOf('  async function renderFacultyDetail(id) {');
 const end = source.indexOf('  async function renderProgramDetail(id) {', start);
 
 test('Faculty detail loads full programs and admissions instead of the abbreviated catalog', async () => {
   const calls = [];
   const renderedPrograms = [];
-  const node = () => ({ append() {}, replaceChildren() {} });
+  const node = () => ({ append() {}, replaceChildren() {}, classList: { add() {} }, querySelector() { return node(); } });
   const program = { id: '30', name: 'วิศวกรรมคอมพิวเตอร์', admissions: [{ quotaSeats: 40, tcasRound: 1 }] };
   const context = {
     state: { request: 0 }, content: node(), pager: {},

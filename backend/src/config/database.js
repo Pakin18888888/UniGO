@@ -1,3 +1,4 @@
+// เตรียมการเชื่อมต่อฐานข้อมูลจากค่าที่ตั้งไว้
 
 'use strict';
 
@@ -75,9 +76,13 @@ const pool = mysql.createPool({
 // session timezone is set separately on every newly created pooled connection
 // so TIMESTAMP values and UTC-labelled API timestamps share the same basis.
 pool.on('connection', connection => {
+  // ส่งคำสั่ง SQL พร้อมค่าที่แทนเครื่องหมาย ? ไปยังฐานข้อมูล
   connection.query("SET SESSION time_zone = '+00:00'", error => {
+    // ถ้า error เป็นจริงหรือมีค่า ให้ทำคำสั่งในเงื่อนไขนี้
     if (error) {
+      // เรียก console.error() โดยส่ง “Database UTC session initialization failed:”, error.code || 'DB_ERROR'
       console.error('Database UTC session initialization failed:', error.code || 'DB_ERROR');
+      // เรียก connection.destroy()
       connection.destroy();
     }
   });

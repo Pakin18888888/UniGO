@@ -17,7 +17,7 @@ test('ตัวอย่างรูปโปรไฟล์คงรูปไ�
     window: { UniGoPublicProfiles: { getDisplayName: () => 'ผู้ใช้' } },
     document: { createElement: () => ({ setAttribute() {}, remove() { this.parent.children = []; } }) },
   });
-  const source = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/edit-profile.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/profile/edit-profile.js'), 'utf8');
   vm.runInContext(source.slice(source.indexOf('  function renderPreview('), source.indexOf('  // เติมข้อมูลจาก profile cache')), context);
   context.renderPreview('avatar', {}, 'blob:first');
   assert.equal(avatar.children.length, 1);
@@ -62,7 +62,7 @@ test('เปิดตัวอย่างรูปโปรไฟล์แล�
       createElement: () => ({ setAttribute() {}, remove() { this.parent.children = []; } }) },
     profileCoverUrl: '', profileCoverLoad: 0,
   });
-  const edit = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/edit-profile.js'), 'utf8');
+  const edit = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/profile/edit-profile.js'), 'utf8');
   vm.runInContext(edit.slice(edit.indexOf('  function renderPreview('), edit.indexOf('  // ล้าง error')), context);
   context.fillDraft(state, profile, assets);
   assert.equal(avatar.children[0].src, state.profile.avatarUrl);
@@ -72,7 +72,7 @@ test('เปิดตัวอย่างรูปโปรไฟล์แล�
   context.fillDraft(stateWithoutRemoteImages, noAvatarProfile, assets);
   assert.equal(avatar.children[0].src, 'blob:local-avatar');
   assert.equal(cover.children[0].src, 'blob:local-cover');
-  const profileSource = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/profile.js'), 'utf8');
+  const profileSource = fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/profile/profile.js'), 'utf8');
   vm.runInContext(profileSource.slice(profileSource.indexOf('  async function renderProfileCover('), profileSource.indexOf('  // ใช้การ์ดเดียวกับหน้าฟีด')), context);
   return (async () => {
     await context.renderProfileCover(state.profile);

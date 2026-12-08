@@ -19,7 +19,7 @@
   <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/settings-shell.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
-  <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/university/university-faculties.js" defer></script>
   <script src="assets/js/university-api.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
@@ -105,17 +105,22 @@
       <h2 id="report-title">รายงานปัญหาโพสต์</h2>
       <p>เลือกเหตุผลที่ต้องการแจ้ง</p>
       <form id="report-form">
-        <label class="report-choice"><input type="radio" name="reason" value="สแปมหรือโฆษณา" required> สแปมหรือโฆษณา</label>
-        <label class="report-choice"><input type="radio" name="reason" value="คุกคามหรือกลั่นแกล้ง"> คุกคามหรือกลั่นแกล้ง</label>
-        <label class="report-choice"><input type="radio" name="reason" value="เนื้อหาไม่เหมาะสม"> เนื้อหาไม่เหมาะสม</label>
-        <label class="report-choice"><input type="radio" name="reason" value="ข้อมูลผิดหรือชวนให้เข้าใจผิด"> ข้อมูลผิดหรือชวนให้เข้าใจผิด</label>
-        <label class="report-choice"><input type="radio" name="reason" value="อื่น ๆ"> อื่น ๆ</label>
+        <label class="report-choice"><input type="radio" name="reason" value="spam" required> สแปมหรือโฆษณา</label>
+        <label class="report-choice"><input type="radio" name="reason" value="harassment"> คุกคามหรือกลั่นแกล้ง</label>
+        <label class="report-choice"><input type="radio" name="reason" value="inappropriate"> เนื้อหาไม่เหมาะสม</label>
+        <label class="report-choice"><input type="radio" name="reason" value="misinformation"> ข้อมูลผิดหรือชวนให้เข้าใจผิด</label>
+        <label class="report-choice"><input type="radio" name="reason" value="other"> อื่น ๆ</label>
         <label for="report-detail">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
-        <textarea id="report-detail" name="detail" rows="3" maxlength="500" placeholder="อธิบายปัญหาเพิ่มเติม"></textarea>
-        <p class="report-note">ตอนนี้บันทึกคำรายงานไว้ในเบราว์เซอร์ ยังไม่ได้ส่งถึงทีมงาน</p>
-        <button class="primary-button" type="submit">บันทึกคำรายงาน</button>
+        <textarea id="report-detail" name="detail" rows="3" maxlength="1000" placeholder="อธิบายปัญหาเพิ่มเติม"></textarea>
+        <p class="report-note">รายงานจะถูกส่งให้ทีมงานตรวจสอบ</p>
+
       </form>
       <p id="report-status" role="status" hidden></p>
+      <div class="report-actions">
+        <button id="my-reports-button" class="secondary-button" type="button">ดูรายงานของฉัน</button>
+        <button class="primary-button" type="submit" form="report-form">ส่งรายงาน</button>
+      </div>
+      <div id="my-reports-list" class="my-reports-list" hidden></div>
     </section>
   </div>
   <div id="portfolio-viewer-overlay" class="portfolio-overlay portfolio-viewer-overlay" hidden>

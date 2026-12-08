@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const root = path.join(__dirname, '..', 'frontend/assets/js');
+const root = path.join(__dirname, '..', 'frontend/assets/js/auth');
 
 test('ปุ่มตาลงทะเบียนทั้งสองช่องกดแสดงและซ่อนซ้ำได้โดยไม่เปลี่ยนค่ารหัสผ่าน', () => {
   const nodes = new Map();

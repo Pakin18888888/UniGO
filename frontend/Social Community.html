@@ -19,7 +19,7 @@
   <script src="assets/js/routes.js" defer></script>
   <script src="assets/js/settings-shell.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
-  <script src="assets/js/university-faculties.js" defer></script>
+  <script src="assets/js/university/university-faculties.js" defer></script>
   <script src="assets/js/university-api.js" defer></script>
   <script src="assets/js/portfolio-options.js" defer></script>
   <script src="assets/js/portfolio-storage.js" defer></script>
@@ -102,10 +102,13 @@
         <label for="report-detail">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
         <textarea id="report-detail" name="detail" rows="3" maxlength="1000" placeholder="อธิบายปัญหาเพิ่มเติม"></textarea>
         <p class="report-note">รายงานจะถูกส่งให้ทีมงานตรวจสอบ</p>
-        <button class="primary-button" type="submit">ส่งรายงาน</button>
+
       </form>
       <p id="report-status" role="status" hidden></p>
-      <button id="my-reports-button" class="secondary-button" type="button">ดูรายงานของฉัน</button>
+      <div class="report-actions">
+        <button id="my-reports-button" class="secondary-button" type="button">ดูรายงานของฉัน</button>
+        <button class="primary-button" type="submit" form="report-form">ส่งรายงาน</button>
+      </div>
       <div id="my-reports-list" class="my-reports-list" hidden></div>
     </section>
   </div>

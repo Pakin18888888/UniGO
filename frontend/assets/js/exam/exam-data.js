@@ -32,6 +32,7 @@ window.EXAM_LIBRARY_DATA = {
       { id: "89", name: "ภาษาสเปน" }
     ]
   },
+  scheduleUpdatedAt: "2026-12-06",
   schedules: {
     TGAT: [
       { subject: "TGAT", startsAt: "2027-01-30T13:00:00+07:00", endsAt: "2027-01-30T16:00:00+07:00", source: "https://www.mytcas.com/venues/1606/" }

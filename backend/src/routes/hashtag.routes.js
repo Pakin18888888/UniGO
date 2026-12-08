@@ -1,3 +1,4 @@
+// เส้นทาง API ของแฮชแท็ก
 'use strict';
 
 const express = require('express');

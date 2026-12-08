@@ -15,7 +15,7 @@ const recommendationsSource = fs.readFileSync(path.join(root, 'frontend/assets/j
 const discoverySource = fs.readFileSync(path.join(root, 'frontend/assets/js/community-discovery.js'), 'utf8');
 const portfolioFeedSource = fs.readFileSync(path.join(root, 'frontend/assets/js/portfolio/portfolio-feed.js'), 'utf8');
 const socialHtml = fs.readFileSync(path.join(root, 'frontend/Social Community.html'), 'utf8');
-const profileSource = fs.readFileSync(path.join(root, 'frontend/assets/js/profile.js'), 'utf8');
+const profileSource = fs.readFileSync(path.join(root, 'frontend/assets/js/profile/profile.js'), 'utf8');
 
 function loadSocialApi(respond) {
   const calls = [];

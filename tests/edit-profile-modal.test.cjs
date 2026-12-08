@@ -38,7 +38,7 @@ function setup(saveProfile = async () => {}) {
   document: { querySelector: get, createElement: () => ({ setAttribute() {}, remove() {} }), contains: () => true,
       documentElement: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } } },
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/edit-profile.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'frontend/assets/js/profile/edit-profile.js'), 'utf8'), context);
   return { get, classes, open: () => get('#open-edit-profile').fire('click') };
 }
 

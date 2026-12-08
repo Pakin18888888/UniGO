@@ -943,6 +943,7 @@ window.UniGoEnglish = Object.freeze({
   "{} รายการจากข้อมูลมหาวิทยาลัย": "{} university records",
   "แสดง {} {} จาก API": "Showing {} {}",
   " · {} หลักสูตร": " · {} programs",
+  " · อัปเดตล่าสุด {}": " · Last updated {}",
   "แสดง {} รายการจาก API": "Showing {} records",
   "ตรา{}": "{} logo",
   "{} ปี": "{} years",

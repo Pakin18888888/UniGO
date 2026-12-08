@@ -67,7 +67,7 @@ test('เปิดรูปจากแท็บสื่อ ใช้ราย�
     CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } },
   });
   vm.runInContext(fs.readFileSync(path.join(root, 'assets/js/feed/post-detail.js'), 'utf8'), context);
-  const source = fs.readFileSync(path.join(root, 'assets/js/profile.js'), 'utf8');
+  const source = fs.readFileSync(path.join(root, 'assets/js/profile/profile.js'), 'utf8');
   vm.runInContext(source.slice(source.indexOf('  function openMediaViewer('), source.indexOf('  // เปลี่ยนแท็บโปรไฟล์')), context);
   await context.openMediaViewer({ sourcePostId: 'one', index: 1 }, thumbnail);
   const overlay = column.querySelector('.post-detail-overlay');
@@ -114,7 +114,7 @@ test('แท็บสื่อแสดงรูปแรกต่อโพส�
     document: { createElement: tag => new Element(tag), querySelector: () => empty },
     openMediaViewer: (item, opener) => opened.push({ item, opener }),
   });
-  const source = fs.readFileSync(path.join(root, 'assets/js/profile.js'), 'utf8');
+  const source = fs.readFileSync(path.join(root, 'assets/js/profile/profile.js'), 'utf8');
   vm.runInContext(source.slice(source.indexOf('  function renderProfileMedia('), source.indexOf('  // เปิดรูปในโพสต์ต้นทาง')), context);
   context.renderProfileMedia();
   assert.equal(mediaList.children.length, 2);
@@ -166,7 +166,7 @@ for (const images of [[], ['first.png', 'second.png']]) {
       CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } },
     });
     vm.runInContext(fs.readFileSync(path.join(root, 'assets/js/feed/post-detail.js'), 'utf8'), context);
-    const profile = fs.readFileSync(path.join(root, 'assets/js/profile.js'), 'utf8');
+    const profile = fs.readFileSync(path.join(root, 'assets/js/profile/profile.js'), 'utf8');
     vm.runInContext(profile.slice(profile.indexOf('  function openSavedPost('), profile.indexOf('  // ยกเลิกบันทึกแล้วโฟกัส')), context);
     window.UniGoSocialApi = { getPost: async id => ({ id, images, content: '', author: { id: '1' }, media: [] }) };
     await context.openSavedPost({ id: 'saved', images }, opener);
@@ -219,7 +219,7 @@ function createProfilePostEditorHarness({ save, reload }) {
     Event: class { constructor(type) { this.type = type; } },
     Set, Date, console
   });
-  const source = fs.readFileSync(path.join(root, 'assets/js/profile.js'), 'utf8');
+  const source = fs.readFileSync(path.join(root, 'assets/js/profile/profile.js'), 'utf8');
   const start = source.indexOf("  const editor = document.querySelector('#profile-post-editor');");
   const end = source.indexOf('  Object.defineProperties(profileApi', start);
   assert(start >= 0 && end > start, 'Profile edit handler block must exist.');

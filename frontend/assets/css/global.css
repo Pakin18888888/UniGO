@@ -5996,3 +5996,7 @@ html.post-detail-open, html.post-detail-open body { overflow: hidden; overscroll
     line-height: 1;
   }
 }
+.report-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; }
+.report-modal .report-actions > button { float: none; margin: 0; min-height: 34px; padding: 7px 18px; border-radius: 22px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.report-modal .report-actions > .secondary-button { border: 1px solid var(--blue); background: #fff; color: var(--blue); }
+.report-modal .report-actions > .primary-button { border: 1px solid var(--blue); }
